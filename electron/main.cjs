@@ -138,7 +138,7 @@ else {
       if (!isTrustedSender(event)) throw new Error("Untrusted sender");
       return listener(event, ...args);
     });
-    ai.register(handle, (channel, payload) => win?.webContents.send(channel, payload), { confirmLocal: confirmLocalAddress });
+    ai.register(handle, (channel, payload) => win?.webContents.send(channel, payload), { confirmLocal: confirmLocalAddress, dialog, getWindow: () => win });
     odoo.register(handle, { fetch: ai.guardedFetch, resolve: ai.resolveAddress, confirmLocal: confirmLocalAddress, file: ai.file, writeAtomic: ai.writeAtomic });
 
     localOdoo.register(handle, { file: ai.file, writeAtomic: ai.writeAtomic, dialog, getWindow: () => win,

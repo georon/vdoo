@@ -3,6 +3,7 @@ import { Modal } from "./Modal";
 import { CLAUDE_CODE_URL, PROVIDERS, savedProvider, saveAiPreference, signInChatGPT, type AiProvider } from "./ai";
 import { CustomEndpointSettings } from "./CustomEndpointSettings";
 import { OdooSettings } from "./OdooSettings";
+import { SkillsSettings } from "./SkillsSettings";
 import { LocalOdooSettings } from "./LocalOdoo";
 import { type Theme, THEMES } from "./theme";
 
@@ -66,6 +67,7 @@ export function Settings({ theme, onTheme, onClose }: { theme: Theme; onTheme: (
           </div>
         : <CustomEndpointSettings ai={ai} status={status.custom} onStatus={(custom) => setStatus({ ...status, custom })} />}
         {error && <p className="form-error" role="alert">{error}</p>}
+        <SkillsSettings ai={ai} />
       </>}
     </section>
     <section className="settings">

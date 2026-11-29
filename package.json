@@ -15,7 +15,7 @@
     "dist:win": "npm run build && electron-builder --win nsis portable --publish never",
     "dist:mac": "npm run build && electron-builder --mac --publish never",
     "dist:linux": "npm run build && electron-builder --linux --publish never",
-    "test": "vitest run && node --test scripts/test-claude-path.cjs scripts/test-files.cjs scripts/test-pdf.cjs scripts/test-odoo.cjs scripts/test-addon.cjs scripts/test-local-odoo.cjs scripts/test-import-odoo.cjs",
+    "test": "vitest run && node --test scripts/test-claude-path.cjs scripts/test-files.cjs scripts/test-pdf.cjs scripts/test-odoo.cjs scripts/test-addon.cjs scripts/test-local-odoo.cjs scripts/test-import-odoo.cjs scripts/test-ai-skills.cjs",
     "smoke": "node scripts/smoke-test.mjs"
   },
   "devDependencies": {

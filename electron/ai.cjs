@@ -15,6 +15,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { chatRequest, claudePrompt } = require("./ai-prompt.cjs");
 const { createCustomEndpoint } = require("./custom-endpoint.cjs");
+const { createSkills } = require("./ai-skills.cjs");
 const { guardSession, resolveDestination } = require("./network.cjs");
 const { claudeChildPath, findClaude: lookUpClaude } = require("./claude-path.cjs");
 
@@ -33,6 +34,7 @@ const file = (name) => path.join(dir(), name);
 let confirmLocalAddress = async () => false;
 const customEndpoint = createCustomEndpoint({ fetch: endpointFetch, resolve: (url) => resolveDestination(url, sessions.defaultSession),
   confirmLocal: (url, addresses) => confirmLocalAddress(url, addresses), safeStorage, file, writeAtomic });
+const skills = createSkills({ file, writeAtomic });
 const b64url = (buf) => Buffer.from(buf).toString("base64url");
 
 function writeAtomic(name, contents) {
@@ -335,8 +337,8 @@ async function chatgptModels() {
     .filter((m) => typeof m.id === "string");
 }
 
-async function askChatGPT({ model, document, messages }, emit, signal) {
-  const body = JSON.stringify(chatRequest(model, document, messages));
+async function askChatGPT({ model, document, messages, skills: skillText }, emit, signal) {
+  const body = JSON.stringify(chatRequest(model, document, messages, skillText));
   const send = (token) => net.fetch(`${API}/responses`, {
     method: "POST", signal, body,
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", Accept: "text/event-stream" },
@@ -463,11 +465,11 @@ function cleanStaleClaudeFolders() {
   } catch {}
 }
 
-async function askClaude({ model, document, messages }, emit, signal) {
+async function askClaude({ model, document, messages, skills: skillText }, emit, signal) {
   const exe = await findClaude();
   if (!exe) throw new Error("Claude Code isn't installed.");
   if (signal.aborted) return;
-  const prompt = claudePrompt(document, messages);
+  const prompt = claudePrompt(document, messages, skillText);
   // Claude reads and answers from a private working folder with settings, MCP servers, slash commands and tools disabled.
   const cwd = makeClaudeDir();
   const cleanup = () => { try { fs.rmSync(cwd, { recursive: true, force: true }); } catch {} };
@@ -553,8 +555,21 @@ function validRequest(req) {
 
 const MAX_ACTIVE = 2;
 
-function register(handle, send, { confirmLocal } = {}) {
+function register(handle, send, { confirmLocal, dialog, getWindow } = {}) {
   if (confirmLocal) confirmLocalAddress = confirmLocal;
+  handle("vdoo:ai-skills", async (_event, action, input) => {
+    if (action === "status") return skills.status();
+    if (action === "clear") return skills.setDir(null);
+    if (action === "toggle" && typeof input?.id === "string" && typeof input.enabled === "boolean") return skills.toggle(input.id, input.enabled);
+    if (action === "choose" && dialog) {
+      const current = skills.status().dir;
+      const result = await dialog.showOpenDialog(getWindow(), { title: "AI skills folder", buttonLabel: "Use this folder",
+        message: "Choose the folder that holds your skills (one folder per skill, each with a SKILL.md), or a project with .claude/skills.",
+        properties: ["openDirectory"], ...(current ? { defaultPath: current } : {}) });
+      return result.canceled || !result.filePaths[0] ? skills.status() : skills.setDir(result.filePaths[0]);
+    }
+    throw new Error("Unknown skills action.");
+  });
   cleanStaleClaudeFolders();
   handle("vdoo:ai-status", async () => ({ chatgpt: await chatgptStatus(), claude: await claudeStatus(), custom: customEndpoint.status() }));
   handle("vdoo:ai-custom-endpoint", async (_event, action, input) => {
@@ -595,7 +610,9 @@ function register(handle, send, { confirmLocal } = {}) {
     const { name, text, truncated, recognized } = req.document;
     const messages = req.messages.map(({ role, content, context }) => context
       ? { role, content, context: { text: context.text, page: context.page } } : { role, content });
-    Promise.resolve(ask({ model: req.model, document: { name, text, truncated, recognized }, messages }, emit, controller.signal))
+    let skillText = "";
+    try { skillText = skills.instructions(); } catch {}
+    Promise.resolve(ask({ model: req.model, document: { name, text, truncated, recognized }, messages, skills: skillText }, emit, controller.signal))
       .then(() => send("vdoo:ai-event", { id: req.id, type: "done" }))
       .catch((e) => send("vdoo:ai-event", controller.signal.aborted ? { id: req.id, type: "done" }
         : { id: req.id, type: "error", message: e.message || "Something went wrong.", code: e.code ?? "", link: e.link ?? "" }))

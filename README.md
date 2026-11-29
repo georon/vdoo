@@ -30,6 +30,9 @@ tabbed editor for the text, Markdown and HTML files that sit next to it.
   **Build the views in Studio**. Specs can copy or link the models of existing `.vdoomodel` and `.vdooview` files, and a
   build reads linked files again. Specs are saved as `.vdoospecs`. The same interview is a Claude Code skill,
   [grill-odoo-specs](.claude/skills/grill-odoo-specs/SKILL.md), that writes the `.vdoospecs` file from a chat.
+- **Odoo source from vdoo files:** the [vdoo-to-odoo](.claude/skills/vdoo-to-odoo/SKILL.md) skill creates or updates an
+  addon's source from `.vdooview`, `.vdoomodel` and `.vdoospecs` files with vdoo's own generator, merging with code
+  written by hand. **Settings › Ask AI › Skills folder** gives Ask AI the same skills as Claude Code, with every provider.
 - **Odoo diagrams:** [odoo_native_tables/](odoo_native_tables/README.md) has ER diagrams of the main Odoo 19 apps,
   generated from the Odoo source.
 

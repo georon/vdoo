@@ -547,9 +547,27 @@ design, explain it, or propose a new one.
 | Start over | The **+** (**New conversation**) button at the top of the panel |
 | Be interviewed about app specs | On the **Specs** tab, click **Grill me on this step**, or a suggestion. The AI asks one question at a time and replies with updated specs; click **Apply to specs** to use them. |
 | Use the AI's design | Click **Apply to diagram** under a proposed model. It goes into the Model tab, and **Ctrl+Z** undoes it. If you're on a Studio tab, vdoo asks first, and the Odoo views themselves are never changed. |
+| Get the Odoo source of a module | On a Studio tab, ask "Write the Odoo addon source for this module". The AI sees the module's models, views, actions and menus, and writes each file as a code block headed by its path. To write the files straight into an addon folder, use Claude Code with the `vdoo-to-odoo` skill (below). |
 
 The first time you use it, the panel walks you through connecting. For Claude, that means **Get Claude Code** and
 **Check again**. For ChatGPT it means **Continue with ChatGPT**, and for a custom endpoint, **Open AI settings**.
+
+### Skills
+
+**Settings › Ask AI › Skills folder** points Ask AI at a folder of skills: one folder per skill, each with a `SKILL.md`,
+the format Claude Code uses. Choose the folder itself, or a project that has a `.claude/skills` folder (vdoo's own repo
+has skills for the specs interview and for writing Odoo addons from vdoo files). Every provider then follows the skills
+that are ticked, and edits to a skill apply to the next question. Ask AI can't run the commands a skill names, so it
+writes the files in its answer or gives you the commands to run. Untick skills it doesn't need: each one makes every
+question longer.
+
+The same folder works in Claude Code, which can also run the skills' scripts:
+
+| Skill | What it does |
+|---|---|
+| `vdoo-to-odoo` | Creates an addon's source from a `.vdooview` (with its `.vdoomodel`), a `.vdoomodel` or a `.vdoospecs`, or updates an existing addon. vdoo keeps what it generated last time in the addon's `.vdoo/` folder, so code written by hand is kept and changes on both sides are merged. |
+| `grill-odoo-specs` | Interviews you about an app and writes the `.vdoospecs` file. |
+| `verify-odoo-addon` | Installs a generated addon into a throwaway database on a local Odoo and checks its views and buttons. |
 
 ---
 
@@ -598,7 +616,7 @@ Open **File › Settings…** or the **Settings** toolbar button.
 |---|---|
 | **Appearance** | The **Theme**: **System** (follows your computer), **Light** or **Dark**. The same choice is in the **View** menu. |
 | **Files** | The **Default directory** where the Open and Save dialogs start. **Choose…** sets it and **Clear** removes it. |
-| **Ask AI** | The AI provider. **Claude** uses your Claude subscription through Claude Code, and **Check again** re-detects it. **ChatGPT** uses "Sign in with ChatGPT", with **Sign out**. A **custom endpoint** takes a base URL, an optional key (kept in the OS credential store) and a model. |
+| **Ask AI** | The AI provider. **Claude** uses your Claude subscription through Claude Code, and **Check again** re-detects it. **ChatGPT** uses "Sign in with ChatGPT", with **Sign out**. A **custom endpoint** takes a base URL, an optional key (kept in the OS credential store) and a model. **Skills folder** is the folder of skills Ask AI follows, with a tick box per skill (see [Skills](#skills)). |
 | **Odoo** | The Odoo **URL** (for example `http://localhost:8069`), the **admin user** and, optionally, the **database**. **Save** stores them, and **Test connection** asks for the password and signs in. The password is never saved. Addresses must use https, except on this computer or your local network, where vdoo asks before connecting the first time. |
 | **Local Odoo commands** | The shell commands the **Odoo** menu runs: a **working folder** (empty for your home folder) and the **start**, **stop** and **install** commands. The install command must contain `{module}` or `$1`. Use `$1`, `$2` … for values vdoo asks for each time. **Save commands** shows them in a confirmation window first, because vdoo runs them as you, in a login shell (`bash -lc`, `cmd` on Windows). |
 

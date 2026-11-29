@@ -137,13 +137,13 @@ function createCustomEndpoint({ fetch, resolve, confirmLocal, safeStorage, file,
       fs.rmSync(file(LEGACY_KEY_FILE), { force: true });
     }),
     models: async () => listModels(await connection()),
-    ask: async ({ model, document, messages }, emit, signal) => {
+    ask: async ({ model, document, messages, skills }, emit, signal) => {
       if (!validModel(model)) throw new Error("Choose a model for your custom endpoint in Settings.");
       const endpoint = await connection();
       const passage = messages.at(-1)?.context;
       if (document.truncated && !passage) throw new Error("This schema is too large to send.");
       const { instructions, input } = chatRequest(model, passage
-        ? { ...document, text: `[Page ${passage.page}]\n${passage.text}`, truncated: true } : document, messages);
+        ? { ...document, text: `[Page ${passage.page}]\n${passage.text}`, truncated: true } : document, messages, skills);
       const body = JSON.stringify({ model, messages: [{ role: "system", content: instructions }, ...input], stream: true });
       const name = nameOf(endpoint.baseUrl), timer = AbortSignal.timeout(5 * 60_000);
       try {

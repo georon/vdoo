@@ -58,6 +58,8 @@ contextBridge.exposeInMainWorld("vdooDesktop", {
     customModels: () => ipcRenderer.invoke("vdoo:ai-custom-models"),
     ask: (request) => ipcRenderer.invoke("vdoo:ai-ask", request),
     cancel: (id) => ipcRenderer.invoke("vdoo:ai-cancel", id),
+    /** The skills folder Ask AI reads (Settings › Ask AI): "status", "choose", "clear" or "toggle" ({ id, enabled }). */
+    skills: (action, input) => ipcRenderer.invoke("vdoo:ai-skills", action, input),
     /** Called with { id, type: "delta" | "done" | "error", text?, message?, code?, link? } for every answer. */
     onEvent: (callback) => subscribe("vdoo:ai-event", callback),
   },

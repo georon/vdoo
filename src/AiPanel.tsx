@@ -4,6 +4,8 @@ import { AiMarkdown } from "./AiMarkdown";
 import { readSetting } from "./preferences";
 import type { Schema } from "./model";
 import { toMermaid } from "./mermaid";
+import type { OdooApp } from "./odoo/studioModel";
+import { viewsByName } from "./odoo/viewFile";
 import type { AppSpec } from "./specs/specModel";
 import type { StepId } from "./specs/questions";
 import { SPEC_SUGGESTIONS, specDocument } from "./specs/specAi";
@@ -30,11 +32,20 @@ function schemaDocument(schema: Schema) {
         foreignKey: r.columns.map((p) => `${child?.name}.${child?.columns.find((c) => c.id === p.fk)?.name} -> ${parent?.name}.${parent?.columns.find((c) => c.id === p.ref)?.name}`) };
     }),
   });
-  return { name: schema.name, text: `${toMermaid(schema).text}\nJSON:\n${json}`, truncated: false, recognized: false };
+  return { name: schema.name, text: `${toMermaid(schema).text}\nJSON:\n${json}${schema.odoo ? `\nOdoo module JSON:\n${moduleJson(schema.odoo)}` : ""}`,
+    truncated: false, recognized: false };
+}
+
+/** A Studio module as its files hold it: the .vdoomodel's manifest and models, and the .vdooview's views, actions and menus by name. */
+export function moduleJson(app: OdooApp) {
+  const { views, actions, menus, ...module } = app;
+  void views; void actions; void menus;
+  return JSON.stringify({ ...module, ...viewsByName(app) });
 }
 
 const SUGGESTIONS_EMPTY = ["Design a model for an online store", "Design a model for a library with members and loans", "Design a blog with posts, tags and comments"];
 const SUGGESTIONS = ["Review this model for problems", "Suggest indexes for common queries", "Normalize this model to 3NF", "Explain the relationships"];
+const MODULE_SUGGESTIONS = ["Write the Odoo addon source for this module", "Review this module for problems before export", "Explain the relationships"];
 
 /** While the specs tab is open the AI interviews the user about them ("grill me") instead of discussing the schema. */
 export interface SpecsContext { spec: AppSpec; step: StepId; name: string; onApply: (json: string) => void }
@@ -182,7 +193,7 @@ export function AiPanel({ schema, specs, prompt, onApply, onSettings, onClose }:
           {messages.length === 0 && <div className="ai-empty">
             {specs ? <p>AI can interview you about the specs of <strong>{specs.spec.name || "your app"}</strong>, one question at a time, and challenge the answers. Its updates come with an <em>Apply to specs</em> button.</p>
               : <p>Ask about <strong>{schema.name}</strong>, or have AI design or change it. Proposed models come with an <em>Apply to diagram</em> button.</p>}
-            <div className="suggestions">{(specs ? SPEC_SUGGESTIONS(specs.step) : schema.tables.length ? SUGGESTIONS : SUGGESTIONS_EMPTY).map((q) =>
+            <div className="suggestions">{(specs ? SPEC_SUGGESTIONS(specs.step) : schema.odoo?.models.length ? MODULE_SUGGESTIONS : schema.tables.length ? SUGGESTIONS : SUGGESTIONS_EMPTY).map((q) =>
               <button key={q} className="suggestion" onClick={() => void send(q)}>{q}</button>)}</div>
           </div>}
           {messages.map((m, i) => <div key={i} className={`msg ${m.role}`}>

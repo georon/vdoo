@@ -82,8 +82,13 @@ interface VdooAi {
   ask(request: { id: string; provider: "chatgpt" | "claude" | "custom"; model: string; document: { name: string; text: string; truncated: boolean; recognized: boolean };
     messages: AiMessage[] }): Promise<boolean>;
   cancel(id: string): Promise<boolean>;
+  skills(action: "status" | "choose" | "clear" | "toggle", input?: { id: string; enabled: boolean }): Promise<AiSkillsStatus>;
   onEvent(callback: (event: AiEvent) => void): () => void;
 }
+
+interface AiSkill { id: string; name: string; description: string; chars: number; enabled: boolean; note: string }
+/** `dir` is the folder picked; `root` the folder the skills were found in (it may be its .claude/skills). */
+interface AiSkillsStatus { dir: string | null; root: string | null; error: string; skills: AiSkill[] }
 
 interface ProviderModel { id: string; name: string; contextLength: number | null }
 
