@@ -2,7 +2,12 @@ interface SchemaFile { path: string; name: string; text: string }
 
 interface VdooDesktop {
   pendingFile(): Promise<SchemaFile | null>;
-  save(request: { text: string; file?: string | null; suggestedName: string; kind: "vdoo" | "vdooapp" | "vdoospecs" | "mermaid" | "sql" | "svg" }): Promise<{ path: string; name: string } | null>;
+  /** Saves to `file` when given (and of that kind), else asks where. `confirmReplace` asks before replacing a file that is there. */
+  save(request: { text: string; file?: string | null; suggestedName: string; kind: SaveKind; confirmReplace?: boolean }): Promise<{ path: string; name: string } | null>;
+  /** Asks where to save a new model or view file without writing it. Null when cancelled. */
+  chooseSavePath(request: { kind: "vdoomodel" | "vdooview" | "vdoospecs"; suggestedName: string }): Promise<string | null>;
+  readLinked(from: string, ref: string): Promise<SchemaFile | { error: string; missing?: boolean; path?: string; name?: string }>;
+  importOdoo(mode: "files" | "folder"): Promise<{ name: string; files: { path: string; text: string }[] } | null>;
   openLink(url: string): Promise<void>;
   close(): Promise<void>;
   /** View › Theme: the window frame and native controls follow it (Electron's nativeTheme). */
@@ -20,6 +25,8 @@ interface VdooDesktop {
   odoo: VdooOdoo;
   localOdoo: VdooLocalOdoo;
 }
+
+type SaveKind = "vdoomodel" | "vdooview" | "vdoospecs" | "mermaid" | "sql" | "svg";
 
 type EditCommand = "undo" | "redo" | "cut" | "copy" | "paste" | "selectAll";
 

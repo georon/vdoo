@@ -2,7 +2,7 @@
 // so a hand-edited file never crashes the specs page. Ids that are missing or repeated are replaced.
 import { type OdooVersion, type TType, type ViewMode, type ViewType, ODOO_VERSIONS, VIEW_TYPES, isViewMode, newId } from "../odoo/studioModel";
 import {
-  type AppSpec, type EntityKind, type MenuPlace, type NativeMatch, type SpecEntity, type SpecField, type SpecRelation, ENTITY_KINDS, MATCHES, MENU_PLACES, SPEC_TYPES, newSpec,
+  type AppSpec, type EntityKind, type MenuPlace, type NativeMatch, type SpecEntity, type SpecField, type SpecLink, type SpecRelation, ENTITY_KINDS, MATCHES, MENU_PLACES, SPEC_TYPES, newSpec,
 } from "./specModel";
 
 type Raw = Record<string, unknown>;
@@ -47,6 +47,7 @@ function entity(v: unknown, id: (v: unknown) => string, fieldId: (v: unknown) =>
     screens: r.screens === undefined ? ["list", "form"] : screens, defaultScreen,
     hints: { groupBy: str(h.groupBy), dateStart: str(h.dateStart), dateStop: str(h.dateStop), measure: str(h.measure) },
     menu: oneOf<MenuPlace>(r.menu, MENU_PLACES.map((m) => m.place), kind === "main" ? "main" : kind === "lookup" ? "configuration" : "none"),
+    link: str(r.link),
   };
 }
 
@@ -61,14 +62,22 @@ export function normalizeSpec(raw: unknown): AppSpec {
   for (const e of entities) e.usedBy = [...new Set(e.usedBy.filter((u) => ids.has(u) && u !== e.id))];
   const relations: SpecRelation[] = arr(r.relations).map((v) => {
     const x = obj(v);
-    return { id: relationId(x.id), masterId: str(x.masterId), detailId: str(x.detailId), label: str(x.label), cascade: bool(x.cascade, true) };
+    const name = str(x.name).trim();
+    return { id: relationId(x.id), masterId: str(x.masterId), detailId: str(x.detailId), label: str(x.label), cascade: bool(x.cascade, true), ...(name ? { name } : {}) };
   }).filter((x) => ids.has(x.masterId) && ids.has(x.detailId));
+  const linkId = idMaker();
+  const links: SpecLink[] = arr(r.links).map((v) => {
+    const x = obj(v);
+    return { id: linkId(x.id), path: str(x.path), kind: x.kind === "vdooview" ? "vdooview" : "vdoomodel", name: str(x.name) } as SpecLink;
+  }).filter((l) => l.path);
+  const linkIds = new Set(links.map((l) => l.id));
+  for (const e of entities) if (!linkIds.has(e.link)) e.link = "";
   return {
     ...base,
     name: str(r.name), technicalName: str(r.technicalName), summary: str(r.summary), description: str(r.description), category: str(r.category, base.category),
     odooVersion: oneOf<OdooVersion>(r.odooVersion, ODOO_VERSIONS, "19.0"), author: str(r.author),
     audience: str(r.audience), roles: str(r.roles), goals: str(r.goals), depends: [...new Set(strings(r.depends))],
-    entities, relations, openQuestions: str(r.openQuestions),
+    entities, relations, links, openQuestions: str(r.openQuestions),
   };
 }
 

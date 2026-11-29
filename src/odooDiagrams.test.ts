@@ -4,7 +4,7 @@ import { expect, test } from "vitest";
 import mermaid from "mermaid";
 import { deserialize, validate } from "./model";
 import { fromMermaid, toMermaid } from "./mermaid";
-const files = import.meta.glob<string>("../odoo_native_tables/*.vdoo", { query: "?raw", import: "default", eager: true });
+const files = import.meta.glob<string>("../odoo_native_tables/*.vdoomodel", { query: "?raw", import: "default", eager: true });
 for (const [file, source] of Object.entries(files)) {
   test(file.split("/").pop()!, async () => {
     const schema = deserialize(source);

@@ -3,7 +3,7 @@
 Bills of materials, work centers and manufacturing orders. A manufacturing order consumes components and
 produces finished goods through ordinary stock moves, so Inventory sees every quantity it uses or makes.
 
-- **Diagram:** [09_manufacturing.vdoo](09_manufacturing.vdoo) (open it in vdoo)
+- **Diagram:** [09_manufacturing.vdoomodel](09_manufacturing.vdoomodel) (open it in vdoo)
 - **Install:** `mrp`
 - **Source:** Odoo 19.0 Community, read from the model definitions with these modules and their dependencies installed
 - **Size:** 10 tables, 0 many2many tables, 4 reference tables, 36 relationships

@@ -3,7 +3,7 @@
 The To-do app has no tables of its own: a to-do is a private task, a row of `project_task` with no project and no
 parent. It reuses the Project tables for assignees, personal stages and tags, and `mail_activity` for reminders.
 
-- **Diagram:** [14_todo.vdoo](14_todo.vdoo) (open it in vdoo)
+- **Diagram:** [14_todo.vdoomodel](14_todo.vdoomodel) (open it in vdoo)
 - **Install:** `project_todo`
 - **Source:** Odoo 19.0 Community, read from the model definitions with these modules and their dependencies installed
 - **Size:** 5 tables, 1 many2many tables, 4 reference tables, 11 relationships

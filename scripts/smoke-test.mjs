@@ -224,7 +224,7 @@ try {
   await richPlain.waitFor();
   assert.equal(await richPlain.innerHTML(), "line one<br>line &lt;two&gt;<br>");
   assert.doesNotMatch((await openTabs()).join("|"), /plain\.txt •/, "looking at a file in another mode is not an edit");
-  await page.getByRole("menuitem", { name: "Mode" }).click();
+  await page.getByRole("menuitem", { name: "Mode", exact: true }).click();
   assert.equal(await page.getByRole("menuitemcheckbox", { name: "Rich text" }).getAttribute("aria-checked"), "true");
   await page.getByRole("menuitemcheckbox", { name: "Text", exact: false }).first().click();
   await plain.waitFor();
@@ -417,7 +417,7 @@ try {
 
   // Uses your real AI provider (and a little of your plan), so only when asked: VDOO_SMOKE_AI=1.
   if (process.env.VDOO_SMOKE_AI === "1") {
-    const composer = page.getByPlaceholder("Ask about this schema…");
+    const composer = page.getByPlaceholder("Ask about this model…");
     await composer.waitFor({ timeout: 30_000 });
     await composer.fill("Add a review table for products with a 1-5 rating and the customer who wrote it. Reply with the full revised schema.");
     await page.keyboard.press("Enter");
@@ -431,7 +431,7 @@ try {
   }
 
   // The schema tab's close icon asks (the test accepts) and leaves an empty schema; then there is nothing to close.
-  await tabs.getByRole("button", { name: /^Close (Unsaved schema|.*\.vdoo)$/ }).click();
+  await tabs.getByRole("button", { name: /^Close (Unsaved model|.*\.vdoomodel)$/ }).click();
   await page.locator(".diagram-empty").waitFor();
   assert.equal(await tabs.locator(".doc-tab").first().locator(".doc-tab-close").count(), 0);
   console.log("ok  the schema tab's close icon closes the schema");

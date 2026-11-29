@@ -1,6 +1,7 @@
 // The condition builder's rows <-> an Odoo 17+ modifier expression such as `state != 'draft' and amount > 1000`.
 // Only flat AND or OR lists of simple comparisons round-trip; anything else stays editable as raw code.
 import type { OdooField } from "./studioModel";
+import { type Py, parsePy } from "./pyLiteral";
 
 export type Operator = "==" | "!=" | ">" | "<" | ">=" | "<=" | "set" | "not set" | "in" | "not in";
 export const OPERATORS: { op: Operator; label: string }[] = [
@@ -108,4 +109,58 @@ export function conditionToDomain(expr: string, fields: OdooField[]): string | n
   });
   const prefix = cond.join === "or" ? Array(terms.length - 1).fill("'|'") : [];
   return `[${[...prefix, ...terms].join(", ")}]`;
+}
+
+const EXPR_OP: Record<string, string> = { "=": "==", "==": "==", "!=": "!=", "<>": "!=", ">": ">", "<": "<", ">=": ">=", "<=": "<=", in: "in", "not in": "not in" };
+
+function pyValue(v: Py): string | null {
+  switch (v.k) {
+    case "str": return pyString(v.v);
+    case "num": return String(v.v);
+    case "bool": return v.v ? "True" : "False";
+    case "none": return "None";
+    case "name": return v.v === "uid" ? "uid" : null;
+    case "list": case "tuple": {
+      const items = v.items.map(pyValue);
+      return items.every((x) => x !== null) ? `[${items.join(", ")}]` : null;
+    }
+    default: return null;
+  }
+}
+
+/**
+ * The expression for a domain, as a search filter stores it: `[('state', '=', 'draft')]` → `state == 'draft'`. Handles
+ * `|`, `&` and `!` in prefix notation and the comparison operators; null for anything else (ilike, child_of, dotted
+ * paths or computed values such as context_today()), which the caller reports.
+ */
+export function domainToCondition(domain: string): string | null {
+  const parsed = parsePy(domain);
+  if (parsed.k !== "list") return null;
+  const items = parsed.items;
+  let i = 0;
+  type Node = { expr: string; op: "and" | "or" | "term" };
+  const term = (): Node | null => {
+    const it = items[i++];
+    if (!it) return null;
+    if (it.k === "str" && (it.v === "|" || it.v === "&")) {
+      const a = term(), b = term();
+      if (!a || !b) return null;
+      const op = it.v === "|" ? "or" : "and";
+      const wrap = (n: Node) => (n.op === "term" || n.op === op ? n.expr : `(${n.expr})`);
+      return { expr: `${wrap(a)} ${op} ${wrap(b)}`, op };
+    }
+    if (it.k === "str" && it.v === "!") { const a = term(); return a ? { expr: `not (${a.expr})`, op: "term" } : null; }
+    if ((it.k !== "tuple" && it.k !== "list") || it.items.length !== 3) return null;
+    const [f, o, value] = it.items;
+    if (f.k !== "str" || o.k !== "str" || !/^[a-z_]\w*$/.test(f.v)) return null;
+    const op = EXPR_OP[o.v];
+    if (!op) return null;
+    if (value.k === "bool" && !value.v && (op === "==" || op === "!=")) return { expr: op === "==" ? `not ${f.v}` : f.v, op: "term" };
+    const lit = pyValue(value);
+    return lit === null ? null : { expr: `${f.v} ${op} ${lit}`, op: "term" };
+  };
+  const parts: Node[] = [];
+  while (i < items.length) { const n = term(); if (!n) return null; parts.push(n); }
+  if (!parts.length) return null;
+  return parts.length === 1 ? parts[0].expr : parts.map((n) => (n.op === "or" ? `(${n.expr})` : n.expr)).join(" and ");
 }

@@ -10,7 +10,7 @@ import {
   type AppSpec, type EntityKind, type NativeMatch, type SpecEntity, type SpecField, type SpecRelation,
   MATCHES, MENU_PLACES, NATIVE_MODELS, ODOO_APPS, SPEC_TYPES,
   addEntity, addSpecField, entitiesOf, entityById, fieldName, isNative, kindLabel, nativeModel, newEntity, newSpecField, removeEntity, removeSpecField,
-  setScreens, specTechnicalName, statusKeys, suggestNative, targetLabel, updateEntity, updateField,
+  removeLink, setScreens, specTechnicalName, statusKeys, suggestNative, targetLabel, updateEntity, updateField,
 } from "./specModel";
 import "../studio/studio.css";
 import "./specs.css";
@@ -20,20 +20,22 @@ interface Props {
   onSpec: (spec: AppSpec) => void;
   step: StepId;
   onStep: (step: StepId) => void;
-  /** Builds the app and opens it in Studio. */
+  /** Builds the models and views and opens them in Studio. */
   onBuild: () => void;
   onSave: () => void;
   /** Has the AI interview the user about this step. */
   onGrill: (step: StepId) => void;
+  /** Copies (or links) the models of a .vdoomodel or .vdooview file into the specs. Desktop only. */
+  onBringIn?: (link: boolean) => void;
 }
 
-type StepProps = { spec: AppSpec; onSpec: (spec: AppSpec) => void };
+type StepProps = { spec: AppSpec; onSpec: (spec: AppSpec) => void; onBringIn?: (link: boolean) => void };
 
-export function SpecsView({ spec, onSpec, step, onStep, onBuild, onSave, onGrill }: Props) {
+export function SpecsView({ spec, onSpec, step, onStep, onBuild, onSave, onGrill, onBringIn }: Props) {
   const problems = useMemo(() => specProblems(spec), [spec]);
   const index = stepIndex(step), current = STEPS[index];
   const here = problems.filter((p) => p.step === step);
-  const props = { spec, onSpec };
+  const props = { spec, onSpec, onBringIn };
   return <div className="studio specs">
     <nav className="st-nav sp-steps" aria-label="Interview steps">
       <div className="st-app-name">{spec.name.trim() || "New app"}<small>App specs · step {index + 1} of {STEPS.length}</small></div>
@@ -48,7 +50,7 @@ export function SpecsView({ spec, onSpec, step, onStep, onBuild, onSave, onGrill
       })}</ol>
       <span className="spacer" />
       <button className="btn ghost" onClick={onSave}>Save specs</button>
-      <button className="btn primary st-export" onClick={onBuild}>Build the app in Studio</button>
+      <button className="btn primary st-export" onClick={onBuild}>Build the views in Studio</button>
     </nav>
 
     <section className="st-main">
@@ -85,7 +87,7 @@ export function SpecsView({ spec, onSpec, step, onStep, onBuild, onSave, onGrill
           <span className="spacer" />
           {index < STEPS.length - 1
             ? <button className="btn primary" onClick={() => onStep(STEPS[index + 1].id)}>{STEPS[index + 1].title} →</button>
-            : <button className="btn primary" onClick={onBuild}>Build the app in Studio</button>}
+            : <button className="btn primary" onClick={onBuild}>Build the views in Studio</button>}
         </footer>
       </div>
     </section>
@@ -160,7 +162,31 @@ const KIND_HELP: Record<EntityKind, { empty: string; placeholder: string }> = {
   supporting: { empty: "Add lines, logs and other records the main entities need.", placeholder: "e.g. Request line" },
 };
 
-function EntitiesStep({ spec, onSpec, kind }: StepProps & { kind: EntityKind }) {
+/** Models that already exist (a .vdoomodel, or the models behind a .vdooview) as a starting point: copied, or followed. */
+function BringIn({ spec, onSpec, onBringIn }: StepProps) {
+  if (!onBringIn) return null;
+  const linked = (id: string) => spec.entities.filter((e) => e.link === id).length;
+  return <div className="sp-card sp-bring-in">
+    <div className="sp-bring-in-head">
+      <div><strong>Start from existing models</strong>
+        <p className="hint">Take the models and fields of a <code>.vdoomodel</code> file, or of the models behind a <code>.vdooview</code> (with its screens).
+          <em> Copy</em> brings them in once. <em>Link</em> follows the file: every build reads it again, and a view file's own views are used.</p></div>
+      <div className="sp-bring-in-actions">
+        <button className="btn ghost" onClick={() => onBringIn(false)}>Copy from a file…</button>
+        <button className="btn ghost" onClick={() => onBringIn(true)}>Link a file…</button>
+      </div>
+    </div>
+    {spec.links.length > 0 && <ul className="sp-links">{spec.links.map((l) => <li key={l.id}>
+      <span className="st-tag">{l.kind === "vdooview" ? "Views" : "Model"}</span>
+      <span className="sp-link-name" title={l.path}>{l.name || l.path}</span>
+      <small>{linked(l.id)} linked {linked(l.id) === 1 ? "entity" : "entities"}</small>
+      <span className="spacer" />
+      <button className="btn ghost small" title="Keep the entities as copies and stop reading this file" onClick={() => onSpec(removeLink(spec, l.id))}>Stop following</button>
+    </li>)}</ul>}
+  </div>;
+}
+
+function EntitiesStep({ spec, onSpec, kind, onBringIn }: StepProps & { kind: EntityKind }) {
   const [name, setName] = useState("");
   const list = entitiesOf(spec, kind);
   const add = () => {
@@ -171,6 +197,7 @@ function EntitiesStep({ spec, onSpec, kind }: StepProps & { kind: EntityKind }) 
     setName("");
   };
   return <>
+    {kind === "main" && <BringIn spec={spec} onSpec={onSpec} onBringIn={onBringIn} />}
     {kind === "lookup" && <p className="hint">A lookup is a list that users keep up to date, like categories. A list that never changes is better as a <em>Choice</em> field on the entity.</p>}
     {!list.length && <p className="sp-empty">{KIND_HELP[kind].empty}</p>}
     {list.map((e) => <EntityCard key={e.id} spec={spec} entity={e} onSpec={onSpec} />)}
@@ -190,6 +217,8 @@ function EntityCard({ spec, entity: e, onSpec }: StepProps & { entity: SpecEntit
       <CommitInput className="sp-entity-name" aria-label="Entity name" value={e.name} onCommit={(name) => set({ name })} />
       <span className="st-tag">{kindLabel(e.kind)}</span>
       {isNative(e) && <span className="st-tag">Odoo: {e.nativeModel || "?"}</span>}
+      {e.link && <span className="st-tag sp-linked" title="Its fields, statuses and screens are read again from this file at every build">
+        Linked: {spec.links.find((l) => l.id === e.link)?.name ?? "file"}</span>}
       <span className="spacer" />
       <button className="btn ghost small danger-text" onClick={() => { if (window.confirm(`Remove ${e.name || "this entity"} and everything that points at it?`)) onSpec(removeEntity(spec, e.id)); }}>Remove</button>
     </header>
@@ -426,7 +455,7 @@ function ReviewStep({ spec, onSpec, problems, onStep, onBuild, onSave }: StepPro
       {appProblems.length ? `; Studio will list ${appProblems.length} thing${appProblems.length > 1 ? "s" : ""} to fix before the addon installs.` : ", ready to export as an addon."}</p>
     <Prop label="Open questions" hint="Anything still to decide, for the next interview."><CommitInput multiline value={spec.openQuestions} onCommit={(openQuestions) => onSpec({ ...spec, openQuestions })} /></Prop>
     <div className="sp-actions">
-      <button className="btn primary" onClick={onBuild}>Build the app in Studio</button>
+      <button className="btn primary" onClick={onBuild}>Build the views in Studio</button>
       <button className="btn ghost" onClick={onSave}>Save specs (.vdoospecs)</button>
     </div>
   </>;

@@ -3,7 +3,7 @@
 Requests for quotation and purchase orders (`purchase_order`, `purchase_order_line`) and vendor prices
 (`product_supplierinfo`). Vendor bill lines point back to the purchase line they bill.
 
-- **Diagram:** [04_purchase.vdoo](04_purchase.vdoo) (open it in vdoo)
+- **Diagram:** [04_purchase.vdoomodel](04_purchase.vdoomodel) (open it in vdoo)
 - **Install:** `purchase`
 - **Source:** Odoo 19.0 Community, read from the model definitions with these modules and their dependencies installed
 - **Size:** 3 tables, 1 many2many tables, 8 reference tables, 17 relationships

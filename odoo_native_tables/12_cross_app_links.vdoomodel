@@ -1,5 +1,5 @@
 {
-  "format": "vdoo",
+  "format": "vdoomodel",
   "version": 1,
   "name": "Cross-app links",
   "tables": [

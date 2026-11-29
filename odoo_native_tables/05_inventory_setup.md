@@ -3,7 +3,7 @@
 The configuration that transfers and moves follow: warehouses, the location tree, operation types, routes and
 their rules, and reordering rules. 05_inventory_operations has the transfers and stock levels.
 
-- **Diagram:** [05_inventory_setup.vdoo](05_inventory_setup.vdoo) (open it in vdoo)
+- **Diagram:** [05_inventory_setup.vdoomodel](05_inventory_setup.vdoomodel) (open it in vdoo)
 - **Install:** `stock`
 - **Source:** Odoo 19.0 Community, read from the model definitions with these modules and their dependencies installed
 - **Size:** 6 tables, 1 many2many tables, 3 reference tables, 25 relationships

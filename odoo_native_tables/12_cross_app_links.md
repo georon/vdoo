@@ -4,7 +4,7 @@ How the apps connect when they are installed together. These columns come from t
 installs automatically (`sale_stock`, `purchase_stock`, `sale_crm`, `sale_project`, `sale_mrp`, `stock_account`,
 `pos_sale`). Each table shows only the columns that link it to another app.
 
-- **Diagram:** [12_cross_app_links.vdoo](12_cross_app_links.vdoo) (open it in vdoo)
+- **Diagram:** [12_cross_app_links.vdoomodel](12_cross_app_links.vdoomodel) (open it in vdoo)
 - **Install:** `sale_crm`, `sale_stock`, `purchase_stock`, `sale_project`, `sale_mrp`, `stock_account`, `pos_sale`, `website_sale`
 - **Source:** Odoo 19.0 Community, read from the model definitions with these modules and their dependencies installed
 - **Size:** 14 tables, 1 many2many tables, 5 reference tables, 37 relationships

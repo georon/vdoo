@@ -55,7 +55,7 @@ export function appToSchema(app: OdooApp, previous?: Schema): Pick<Schema, "tabl
       if (f.ttype === "many2many" && f.comodel) {
         // The relation table the ORM creates (as the addon names it), with one column per side.
         const other = target(f.comodel);
-        const rel = m2mRelation(m.name, f);
+        const rel = m2mRelation(m.name, f, m.fields);
         const relId = `m2m_${m.id}_${f.id}`;
         const c1 = { id: `${relId}.1`, name: rel.column1, type: "int", pk: true, nullable: false, unique: false, comment: "" };
         const c2 = { id: `${relId}.2`, name: rel.column2, type: "int", pk: true, nullable: false, unique: false, comment: "" };

@@ -4,7 +4,7 @@ Double-entry bookkeeping. Invoices, bills, credit notes, payments and miscellane
 entries (`account_move`) with balanced journal items (`account_move_line`). Taxes, payment terms, fiscal positions,
 reconciliation and bank statements build on them.
 
-- **Diagram:** [06_accounting.vdoo](06_accounting.vdoo) (open it in vdoo)
+- **Diagram:** [06_accounting.vdoomodel](06_accounting.vdoomodel) (open it in vdoo)
 - **Install:** `account`
 - **Source:** Odoo 19.0 Community, read from the model definitions with these modules and their dependencies installed
 - **Size:** 16 tables, 2 many2many tables, 2 reference tables, 43 relationships

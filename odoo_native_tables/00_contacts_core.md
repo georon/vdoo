@@ -4,7 +4,7 @@ The `base` tables every other app points to: contacts (`res_partner`), users, co
 currencies, countries and bank accounts. A customer, a vendor, an employee's work contact, a company's address and a
 user's identity are all rows of `res_partner`; the other apps never store names or addresses of their own.
 
-- **Diagram:** [00_contacts_core.vdoo](00_contacts_core.vdoo) (open it in vdoo)
+- **Diagram:** [00_contacts_core.vdoomodel](00_contacts_core.vdoomodel) (open it in vdoo)
 - **Install:** `contacts`
 - **Source:** Odoo 19.0 Community, read from the model definitions with these modules and their dependencies installed
 - **Size:** 11 tables, 4 many2many tables, 0 reference tables, 28 relationships

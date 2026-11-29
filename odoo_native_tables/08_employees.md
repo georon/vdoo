@@ -3,7 +3,7 @@
 Employees, departments, job positions and work locations. In Odoo 19 the contract-like and private details of an
 employee are versioned in `hr_version`: each version is dated, and the employee points to the current one.
 
-- **Diagram:** [08_employees.vdoo](08_employees.vdoo) (open it in vdoo)
+- **Diagram:** [08_employees.vdoomodel](08_employees.vdoomodel) (open it in vdoo)
 - **Install:** `hr`
 - **Source:** Odoo 19.0 Community, read from the model definitions with these modules and their dependencies installed
 - **Size:** 10 tables, 1 many2many tables, 2 reference tables, 26 relationships

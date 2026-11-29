@@ -8,10 +8,13 @@ export const DEFAULT_NAMES: Record<DocMode, string> = { text: "Untitled.txt", ri
 export const modeForPath = (path: string | null | undefined): DocMode =>
   /\.html?$/i.test(path ?? "") ? "rich" : /\.(md|markdown)$/i.test(path ?? "") ? "markdown" : "text";
 
-/** Files that hold a schema open in the diagram editor instead of a file tab. */
-export const isSchemaPath = (path: string) => /\.(vdoo|mmd|mermaid)$/i.test(path);
-/** Files that hold an Odoo app: they open in the Studio and app-diagram tabs. */
-export const isAppPath = (path: string) => /\.vdooapp$/i.test(path);
+/** Files that hold a model (an ER diagram, or Odoo models) instead of text: .vdoomodel, the older .vdoo, and Mermaid. */
+export const isSchemaPath = (path: string) => /\.(vdoomodel|vdoo|mmd|mermaid)$/i.test(path);
+/** Files that hold an Odoo module's views (.vdooview, or an older .vdooapp app): they open in Studio. */
+export const isAppPath = (path: string) => /\.(vdooview|vdooapp)$/i.test(path);
+/** The current file types, which vdoo saves in place; older .vdoo and .vdooapp files are saved under the new ones. */
+export const isModelFile = (path: string) => /\.vdoomodel$/i.test(path);
+export const isViewFile = (path: string) => /\.vdooview$/i.test(path);
 /** Files that hold an Odoo app's specs (the step-by-step interview): they open in the Specs tab. */
 export const isSpecsPath = (path: string) => /\.vdoospecs$/i.test(path);
 

@@ -5,11 +5,13 @@ import { generateAddon } from "../odoo/generateAddon";
 import { validateApp } from "../odoo/validateApp";
 import { modelByName, viewOf } from "../odoo/studioModel";
 import { exampleSpecs } from "./exampleSpecs";
+import { exampleApp } from "../odoo/exampleApp";
+import { applyLinkedViews, copyIntoSpec, refreshLinked } from "./fromModels";
 import { specProblems, specToApp } from "./buildApp";
 import { normalizeSpec, parseSpec } from "./normalizeSpec";
 import { STEPS } from "./questions";
 import {
-  addEntity, entitiesOf, fieldName, newEntity, newSpec, newSpecField, removeEntity, removeSpecField, serializeSpec, setScreens, suggestNative, updateEntity,
+  addEntity, entitiesOf, fieldName, newEntity, newSpec, newSpecField, removeEntity, removeLink, removeSpecField, serializeSpec, setScreens, suggestNative, updateEntity,
 } from "./specModel";
 
 const model = (spec = exampleSpecs(), name: string) => modelByName(specToApp(spec), name)!;
@@ -194,5 +196,76 @@ describe("the grill-odoo-specs skill", () => {
   it.skipIf(!existsSync(SKILL))("asks the same steps as the specs page", () => {
     const skill = readFileSync(SKILL, "utf8");
     for (const step of STEPS) expect(skill, `the skill should have the step "${step.title}"`).toContain(`. ${step.title}`);
+  });
+});
+
+describe("models and views brought into the specs", () => {
+  const source = exampleApp();
+  const request = source.models.find((m) => m.name === "x_purchase_request.request")!;
+
+  it("copy each model as an entity: fields, statuses, screens and master-detail lines", () => {
+    const spec = copyIntoSpec(newSpec("Requests"), source);
+    expect(spec.links).toEqual([]);
+    const e = spec.entities.find((x) => x.technicalName === "x_purchase_request.request")!;
+    const line = spec.entities.find((x) => x.technicalName === "x_purchase_request.line")!;
+    expect(e).toMatchObject({ kind: "main", name: request.description, match: "new", chatter: true, link: "" });
+    expect(line.kind).toBe("supporting");
+    // The state selection becomes the statuses; one2many lines become a master-detail pair.
+    expect(e.statuses).toEqual(request.fields.find((f) => f.name === "state")!.selection.map(([, label]) => label));
+    expect(e.fields.some((f) => f.name === "state")).toBe(false);
+    expect(spec.relations).toMatchObject([{ masterId: e.id, detailId: line.id }]);
+    expect(e.screens).toEqual(expect.arrayContaining(["form", "list", "kanban", "calendar", "pivot", "graph", "search"]));
+    // Screen hints point at the copied fields: the calendar's start date.
+    expect(e.fields.find((f) => f.id === e.hints.dateStart)?.name).toBe("request_date");
+    // Built again, the models have the same fields.
+    const built = specToApp(spec);
+    for (const m of source.models) {
+      const names = modelByName(built, m.name)!.fields.map((f) => f.name);
+      expect(names).toEqual(expect.arrayContaining(m.fields.map((f) => f.name).filter((n) => n !== "line_count")));
+    }
+    expect(validateApp(built)).toEqual([]);
+  });
+
+  it("copy into an entity already there instead of adding a second one", () => {
+    const once = copyIntoSpec(newSpec("Requests"), source);
+    const twice = copyIntoSpec(once, source);
+    expect(twice.entities.map((e) => e.id)).toEqual(once.entities.map((e) => e.id));
+    expect(twice.relations).toHaveLength(1);
+    expect(twice).toBe(once);
+  });
+
+  it("link a file: a build reads it again, keeping the entity's ids and name", () => {
+    const link = { id: "lnk00001", path: "requests.vdooview", kind: "vdooview" as const, name: "requests.vdooview" };
+    const spec = copyIntoSpec(newSpec("Requests"), source, link);
+    const e = spec.entities.find((x) => x.technicalName === request.name)!;
+    expect(e.link).toBe("lnk00001");
+    const renamed = updateEntity(spec, e.id, { name: "Purchase ask" });
+    // The file gains a field.
+    const changed = { ...source, models: source.models.map((m) => (m.id === request.id ? { ...m, fields: [...m.fields, { ...m.fields[0], id: "newf0001", name: "x_urgent", ttype: "boolean" as const, string: "Urgent" }] } : m)) };
+    const refreshed = refreshLinked(renamed, new Map([["lnk00001", changed]]));
+    const after = refreshed.entities.find((x) => x.id === e.id)!;
+    expect(after.name).toBe("Purchase ask");
+    expect(after.fields.map((f) => f.name)).toContain("x_urgent");
+    // Fields already there keep their ids.
+    expect(after.fields.find((f) => f.name === "amount")!.id).toBe(e.fields.find((f) => f.name === "amount")!.id);
+    expect(refreshLinked(refreshed, new Map([["lnk00001", changed]]))).toBe(refreshed);
+    // The linked views replace the default ones the builder makes.
+    const { app, warnings } = applyLinkedViews(specToApp(refreshed), refreshed, new Map([["lnk00001", changed]]));
+    expect(warnings, warnings.join("\n")).toEqual([]);
+    const form = viewOf(app, modelByName(app, request.name)!.id, "form")!.arch;
+    expect(form.buttons.map((b) => b.string)).toEqual(viewOf(source, request.id, "form")!.arch.buttons.map((b) => b.string));
+    // Stopping the link keeps the entities.
+    const unlinked = removeLink(refreshed, "lnk00001");
+    expect(unlinked.links).toEqual([]);
+    expect(unlinked.entities.every((x) => x.link === "")).toBe(true);
+  });
+
+  it("are kept in the file, and a link to nothing is dropped", () => {
+    const spec = copyIntoSpec(newSpec("Requests"), source, { id: "lnk00001", path: "../m/requests.vdoomodel", kind: "vdoomodel", name: "requests.vdoomodel" });
+    const read = parseSpec(serializeSpec(spec));
+    expect(read.links).toEqual(spec.links);
+    expect(read.entities.map((e) => e.link)).toEqual(spec.entities.map(() => "lnk00001"));
+    const dangling = normalizeSpec({ ...spec, links: [] });
+    expect(dangling.entities.every((e) => e.link === "")).toBe(true);
   });
 });

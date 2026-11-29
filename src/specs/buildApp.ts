@@ -95,7 +95,7 @@ export function buildFields(spec: AppSpec): Map<string, OdooField[]> {
     }
     const masterFields = out.get(master.id);
     if (masterFields && !masterFields.some((f) => f.ttype === "one2many" && f.comodel === names.get(detail.id) && f.inverseName === link!.name))
-      masterFields.push(newField({ id: derivedId("ml", r.id), name: uniqueName(masterFields, `${slug(detail.name || "line")}_ids`),
+      masterFields.push(newField({ id: derivedId("ml", r.id), name: uniqueName(masterFields, r.name && FIELD_NAME.test(r.name) ? r.name : `${slug(detail.name || "line")}_ids`),
         string: r.label.trim() || plural(detail.name || "Lines"), ttype: "one2many", comodel: names.get(detail.id)!, inverseName: link.name }));
   }
   return out;

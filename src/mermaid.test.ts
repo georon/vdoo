@@ -48,7 +48,7 @@ describe("model", () => {
   it("files round-trip and reject other JSON", () => {
     const schema = shop();
     expect(deserialize(serialize(schema))).toEqual(schema);
-    expect(() => deserialize('{"tables":[]}')).toThrow(/isn't a vdoo schema/);
+    expect(() => deserialize('{"tables":[]}')).toThrow(/isn't a vdoo model/);
   });
 });
 

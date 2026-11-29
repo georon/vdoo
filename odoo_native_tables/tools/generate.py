@@ -1,4 +1,4 @@
-"""Builds the vdoo ER diagrams (.vdoo) and their Markdown docs from spec.py and the Odoo source.
+"""Builds the vdoo ER diagrams (.vdoomodel) and their Markdown docs from spec.py and the Odoo source.
 
     python3 tools/generate.py                       # Odoo source in ~/projects/odoo
     ODOO_SRC=/path/to/odoo python3 tools/generate.py
@@ -198,7 +198,7 @@ class Diagram:
         for name, fname in self.app.get("m2m", []):
             self.add_m2m(name, fname)
         self.link()
-        return {"format": "vdoo", "version": 1, "name": self.app["title"], "tables": self.tables, "relations": self.relations}
+        return {"format": "vdoomodel", "version": 1, "name": self.app["title"], "tables": self.tables, "relations": self.relations}
 
 
 def md_escape(text: str) -> str:
@@ -211,7 +211,7 @@ def markdown(app: dict, diagram: Diagram, version: str) -> str:
     rels = [doc for doc in d.docs if doc.get("m2m")]
     refs = [doc for doc in d.docs if doc["reference"]]
     lines = [f"# {app['title']}", "", app["summary"].strip(), "",
-             f"- **Diagram:** [{app['slug']}.vdoo]({app['slug']}.vdoo) (open it in vdoo)",
+             f"- **Diagram:** [{app['slug']}.vdoomodel]({app['slug']}.vdoomodel) (open it in vdoo)",
              f"- **Install:** {', '.join(f'`{m}`' for m in app['modules'])}",
              f"- **Source:** Odoo {version} Community, read from the model definitions with these modules and their dependencies installed",
              f"- **Size:** {len(own)} tables, {len(rels)} many2many tables, {len(refs)} reference tables, {len(d.relations)} relationships", ""]
@@ -259,7 +259,7 @@ def main():
         except SpecError as e:
             errors.append(str(e))
             continue
-        with open(os.path.join(OUT, f"{app['slug']}.vdoo"), "w", encoding="utf-8") as fh:
+        with open(os.path.join(OUT, f"{app['slug']}.vdoomodel"), "w", encoding="utf-8") as fh:
             fh.write(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
         with open(os.path.join(OUT, f"{app['slug']}.md"), "w", encoding="utf-8") as fh:
             fh.write(markdown(app, diagram, version))

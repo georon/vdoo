@@ -3,7 +3,7 @@
 Quotations and sales orders (`sale_order`, `sale_order_line`), quotation templates, and the links to taxes and
 invoice lines. Delivery and invoicing state is kept on each line (`qty_delivered`, `qty_invoiced`).
 
-- **Diagram:** [03_sales.vdoo](03_sales.vdoo) (open it in vdoo)
+- **Diagram:** [03_sales.vdoomodel](03_sales.vdoomodel) (open it in vdoo)
 - **Install:** `sale_management`
 - **Source:** Odoo 19.0 Community, read from the model definitions with these modules and their dependencies installed
 - **Size:** 4 tables, 3 many2many tables, 11 reference tables, 25 relationships

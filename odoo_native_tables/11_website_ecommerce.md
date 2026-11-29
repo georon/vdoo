@@ -3,7 +3,7 @@
 Websites, pages and menus, the shop's catalogue fields, and the cart. A cart is a draft sales order with a
 `website_id`; checkout confirms it like any other order.
 
-- **Diagram:** [11_website_ecommerce.vdoo](11_website_ecommerce.vdoo) (open it in vdoo)
+- **Diagram:** [11_website_ecommerce.vdoomodel](11_website_ecommerce.vdoomodel) (open it in vdoo)
 - **Install:** `website_sale`
 - **Source:** Odoo 19.0 Community, read from the model definitions with these modules and their dependencies installed
 - **Size:** 10 tables, 1 many2many tables, 4 reference tables, 25 relationships

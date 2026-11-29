@@ -4,7 +4,7 @@ Shop and restaurant tills. A POS configuration (`pos_config`) is opened as a ses
 cashier; orders, lines and payments are recorded per session and posted to accounting and inventory when the
 session closes.
 
-- **Diagram:** [10_point_of_sale.vdoo](10_point_of_sale.vdoo) (open it in vdoo)
+- **Diagram:** [10_point_of_sale.vdoomodel](10_point_of_sale.vdoomodel) (open it in vdoo)
 - **Install:** `point_of_sale`
 - **Source:** Odoo 19.0 Community, read from the model definitions with these modules and their dependencies installed
 - **Size:** 7 tables, 3 many2many tables, 8 reference tables, 32 relationships

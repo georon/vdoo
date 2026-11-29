@@ -3,7 +3,7 @@
 Projects and tasks: stages, assignees, tags, milestones, dependencies and status updates. Tasks move through
 stages shared between projects, and each assignee can also sort tasks in personal stages.
 
-- **Diagram:** [07_project.vdoo](07_project.vdoo) (open it in vdoo)
+- **Diagram:** [07_project.vdoomodel](07_project.vdoomodel) (open it in vdoo)
 - **Install:** `project`
 - **Source:** Odoo 19.0 Community, read from the model definitions with these modules and their dependencies installed
 - **Size:** 9 tables, 4 many2many tables, 3 reference tables, 28 relationships

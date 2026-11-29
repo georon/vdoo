@@ -3,7 +3,7 @@
 Leads and opportunities in one table, `crm_lead`, moved through stages by sales teams. Marketing attribution
 uses the UTM tables (campaign, medium, source) shared with Sales, Website and Email Marketing.
 
-- **Diagram:** [02_crm.vdoo](02_crm.vdoo) (open it in vdoo)
+- **Diagram:** [02_crm.vdoomodel](02_crm.vdoomodel) (open it in vdoo)
 - **Install:** `crm`
 - **Source:** Odoo 19.0 Community, read from the model definitions with these modules and their dependencies installed
 - **Size:** 9 tables, 2 many2many tables, 2 reference tables, 18 relationships

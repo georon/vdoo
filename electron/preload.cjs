@@ -10,6 +10,11 @@ const subscribe = (channel, callback) => {
 contextBridge.exposeInMainWorld("vdooDesktop", {
   pendingFile: () => ipcRenderer.invoke("vdoo:pending-file"),
   save: (request) => ipcRenderer.invoke("vdoo:save", request),
+  chooseSavePath: (request) => ipcRenderer.invoke("vdoo:choose-save-path", request),
+  /** Reads a .vdoomodel or .vdooview that a document links to, by its path relative to that document. */
+  readLinked: (from, ref) => ipcRenderer.invoke("vdoo:read-linked", from, ref),
+  /** Asks for .py/.xml files ("files") or an addon folder ("folder") and returns their text. Null when cancelled. */
+  importOdoo: (mode) => ipcRenderer.invoke("vdoo:import-odoo", mode),
   openLink: (url) => ipcRenderer.invoke("vdoo:open-link", url),
   close: () => ipcRenderer.invoke("vdoo:close"),
   setTheme: (theme) => ipcRenderer.invoke("vdoo:set-theme", theme),

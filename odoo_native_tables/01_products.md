@@ -4,7 +4,7 @@ The product catalogue shared by Sales, Purchase, Inventory, Manufacturing and Po
 template (`product_template`: name, type, unit, sales price) with one or more variants (`product_product`). Documents
 always reference the variant. Attributes (size, colour) generate the variants, and pricelists compute prices.
 
-- **Diagram:** [01_products.vdoo](01_products.vdoo) (open it in vdoo)
+- **Diagram:** [01_products.vdoomodel](01_products.vdoomodel) (open it in vdoo)
 - **Install:** `product`
 - **Source:** Odoo 19.0 Community, read from the model definitions with these modules and their dependencies installed
 - **Size:** 11 tables, 3 many2many tables, 0 reference tables, 23 relationships

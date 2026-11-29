@@ -294,3 +294,8 @@ table.columns tr.is-fk { background: var(--fk-bg); }
 .color-palette .swatch[aria-checked="true"] { outline: 2px solid var(--accent); outline-offset: 2px; }
 .settings-path { overflow-wrap: anywhere; }
 .settings + .settings { margin-top: 18px; }
+
+/* Import report: what an import of Odoo code left out or changed, by file. */
+.import-notes { display: grid; gap: 10px; max-height: 50vh; overflow: auto; padding-right: 4px; }
+.import-notes h4 { margin: 0 0 4px; font: 600 12.5px/1.4 ui-monospace, "Cascadia Code", Consolas, monospace; color: var(--text-2); word-break: break-all; }
+.import-notes ul { margin: 0; padding-left: 18px; display: grid; gap: 3px; font-size: 13px; }

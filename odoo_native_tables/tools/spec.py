@@ -731,7 +731,7 @@ TABLE_NOTES = {
 }
 
 def readme(version: str, index: list) -> str:
-    rows = "\n".join(f"| [{app['title']}]({app['slug']}.md) | [{app['slug']}.vdoo]({app['slug']}.vdoo) | "
+    rows = "\n".join(f"| [{app['title']}]({app['slug']}.md) | [{app['slug']}.vdoomodel]({app['slug']}.vdoomodel) | "
                      f"{', '.join(f'`{m}`' for m in app['modules'])} | {own} | {rels} |" for app, own, rels in index)
     return f"""# Odoo {version} native tables
 
@@ -745,7 +745,7 @@ modules and their dependencies installed, so names, types and nullability match 
 
 ¹ The app's tables including its many2many tables; reference copies of other apps' tables are not counted.
 
-Open a `.vdoo` file in vdoo (File › Open, or the Files pane) to see the diagram; click a table or line to see its
+Open a `.vdoomodel` file in vdoo (File › Open, or the Files pane) to see the diagram; click a table or line to see its
 columns and keys. Each guide (`.md`) explains how the data flows and lists every column shown with its meaning, and
 can be exported to PDF from vdoo (File › Export as PDF).
 
@@ -793,7 +793,7 @@ python3 tools/list_fields.py stock stock.picking   # every stored column of a mo
 ```
 
 The generator stops if a column listed in the spec doesn't exist or isn't stored in that Odoo version. It overwrites
-the `.vdoo` and `.md` files, so make lasting changes in `spec.py` (or save an edited diagram under another name).
+the `.vdoomodel` and `.md` files, so make lasting changes in `spec.py` (or save an edited diagram under another name).
 
 ## Limits
 

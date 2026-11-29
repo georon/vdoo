@@ -74,6 +74,20 @@ export interface SpecEntity {
   defaultScreen: ViewMode;
   hints: ScreenHints;
   menu: MenuPlace;
+  /** The id of the SpecLink this entity comes from, or "": a linked entity is read again from its file at every build. */
+  link: string;
+}
+
+/**
+ * A .vdoomodel or .vdooview file the specs follow. Its models are entities here (with `link` set), and each build reads
+ * the file again, so changes made there reach the build; a .vdooview's own views replace the default ones.
+ */
+export interface SpecLink {
+  id: string;
+  /** The file, relative to the specs file (absolute until the specs are saved). */
+  path: string;
+  kind: "vdoomodel" | "vdooview";
+  name: string;
 }
 
 /** A master-detail pair: the detail's records belong to one master record and show as its lines. */
@@ -85,6 +99,8 @@ export interface SpecRelation {
   label: string;
   /** Deleting the master deletes its lines. */
   cascade: boolean;
+  /** The technical name of the master's one2many; empty means it is made from the detail's name. Kept from copied models. */
+  name?: string;
 }
 
 export interface AppSpec {
@@ -109,6 +125,8 @@ export interface AppSpec {
   depends: string[];
   entities: SpecEntity[];
   relations: SpecRelation[];
+  /** Model and view files the specs follow (Copy or link models…). */
+  links: SpecLink[];
   /** Anything still to decide. */
   openQuestions: string;
 }
@@ -165,7 +183,7 @@ export const SPEC_TYPES: TType[] = ["char", "text", "html", "integer", "float", 
 
 export function newSpec(name = ""): AppSpec {
   return { format: "vdoospecs", version: 1, name, technicalName: "", summary: "", description: "", category: "Custom", odooVersion: "19.0", author: "",
-    audience: "", roles: "", goals: "", depends: [], entities: [], relations: [], openQuestions: "" };
+    audience: "", roles: "", goals: "", depends: [], entities: [], relations: [], links: [], openQuestions: "" };
 }
 
 export function newSpecField(partial: Partial<SpecField> = {}): SpecField {
@@ -180,7 +198,7 @@ export function newEntity(kind: EntityKind, name: string, partial: Partial<SpecE
     fields: [newSpecField({ label: "Name", name: "name", required: true })],
     usedBy: [], multiple: false, statuses: [], chatter: kind === "main", screens: DEFAULT_SCREENS[kind], defaultScreen: "list",
     hints: { groupBy: "", dateStart: "", dateStop: "", measure: "" }, menu: kind === "main" ? "main" : kind === "lookup" ? "configuration" : "none",
-    ...partial,
+    link: "", ...partial,
   };
 }
 
@@ -241,6 +259,10 @@ export function removeSpecField(s: AppSpec, entityId: string, fieldId: string): 
   const hints = Object.fromEntries(Object.entries(e.hints).map(([k, v]) => [k, v === fieldId ? "" : v])) as unknown as ScreenHints;
   return updateEntity(s, entityId, { fields: e.fields.filter((f) => f.id !== fieldId), hints });
 }
+
+/** Stops following a file: its entities stay, as copies. */
+export const removeLink = (s: AppSpec, id: string): AppSpec =>
+  ({ ...s, links: s.links.filter((l) => l.id !== id), entities: s.entities.map((e) => (e.link === id ? { ...e, link: "" } : e)) });
 
 /** Sets the screens, keeping the default one among them. */
 export function setScreens(s: AppSpec, entityId: string, screens: ViewType[]): AppSpec {

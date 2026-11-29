@@ -5,7 +5,7 @@ grouped into transfers (`stock_picking`) and carried out by move lines (`stock_m
 and sub-locations). On-hand quantities are kept per location, lot and package in `stock_quant`. Warehouses,
 locations, operation types and routes are in 05_inventory_setup.
 
-- **Diagram:** [05_inventory_operations.vdoo](05_inventory_operations.vdoo) (open it in vdoo)
+- **Diagram:** [05_inventory_operations.vdoomodel](05_inventory_operations.vdoomodel) (open it in vdoo)
 - **Install:** `stock`
 - **Source:** Odoo 19.0 Community, read from the model definitions with these modules and their dependencies installed
 - **Size:** 7 tables, 2 many2many tables, 4 reference tables, 34 relationships

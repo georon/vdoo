@@ -4,7 +4,7 @@ Meetings and their attendees, reminders, tags and recurrence rules. A meeting is
 invited contact gets a `calendar_attendee` row holding their answer. The Calendar module also ties meetings to
 activities (`mail_activity`), so a "Meeting" activity on any record and its calendar entry stay in step.
 
-- **Diagram:** [13_calendar.vdoo](13_calendar.vdoo) (open it in vdoo)
+- **Diagram:** [13_calendar.vdoomodel](13_calendar.vdoomodel) (open it in vdoo)
 - **Install:** `calendar`
 - **Source:** Odoo 19.0 Community, read from the model definitions with these modules and their dependencies installed
 - **Size:** 9 tables, 3 many2many tables, 3 reference tables, 23 relationships

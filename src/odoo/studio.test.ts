@@ -12,11 +12,18 @@ import { dependencies, fieldLine, generateAddon, m2mRelation } from "./generateA
 import { validateApp } from "./validateApp";
 import { conditionToDomain, formatCondition, parseCondition } from "./conditions";
 import { appToSchema, schemaToApp } from "./convert";
+import { joinViews, parseViews, serializeViews } from "./viewFile";
 import {
   type FormNode, addModel, addView, removeView, expressionNames, fieldNode, groupNode, insertNode, modelByName, moveNode, newApp, newField, removeField, renameInExpression, replaceField, viewOf, BODY,
 } from "./studioModel";
 
 const file = (app: ReturnType<typeof exampleApp>, path: string) => generateAddon(app).find((f) => f.path === path)?.content ?? "";
+
+/** Saves an app as its two files (.vdoomodel and .vdooview) and opens them again, as Save and Open do. */
+function saveAndOpen(app: ReturnType<typeof exampleApp>) {
+  const model = deserialize(serialize({ ...emptySchema(app.name), ...appToSchema(app), odoo: app }));
+  return joinViews({ ...model.odoo!, views: [], actions: [], menus: [] }, parseViews(serializeViews(app, "requests.vdoomodel")));
+}
 
 const python = (() => { try { execFileSync("python3", ["--version"]); return true; } catch { return false; } })();
 
@@ -86,13 +93,38 @@ describe("example app", () => {
     expect(file(exampleApp(), "security/ir.model.access.csv")).toContain("access_x_purchase_request_request_user,x_purchase_request.request.user,model_x_purchase_request_request,base.group_user,1,1,1,1");
   });
 
-  it("round-trips through a .vdoo file", () => {
+  it("round-trips through a .vdoomodel and the .vdooview that links to it", () => {
     const app = exampleApp();
     const schema = { ...emptySchema("Requests"), ...appToSchema(app), odoo: app };
-    const text = serialize(schema);
-    expect(JSON.parse(text).version).toBe(2);
-    expect(deserialize(text)).toEqual(schema);
-    expect(JSON.parse(serialize(emptySchema())).version).toBe(1);
+    const model = JSON.parse(serialize(schema));
+    expect(model.format).toBe("vdoomodel");
+    // The model file holds the models and module settings; the views, actions and menus are in the view file.
+    expect(model.odoo.models).toHaveLength(app.models.length);
+    expect(model.odoo.views).toBeUndefined();
+    expect(model.odoo.menus).toBeUndefined();
+    const views = JSON.parse(serializeViews(app, "requests.vdoomodel"));
+    expect(views).toMatchObject({ format: "vdooview", version: 1, model: "requests.vdoomodel" });
+    // Models and fields are named the way Odoo's XML names them, not by vdoo's ids.
+    const form = views.views.find((v: { type: string }) => v.type === "form");
+    expect(form.model).toBe("x_purchase_request.request");
+    expect(form.arch.statusbarFieldId).toBe("state");
+    expect(JSON.stringify(form.arch)).not.toMatch(new RegExp(app.models[0].fields[0].id));
+    expect(views.actions[0].model).toBe("x_purchase_request.request");
+    const opened = saveAndOpen(app);
+    expect(opened.warnings).toEqual([]);
+    expect(opened.app).toEqual(app);
+    expect(deserialize(serialize(emptySchema())).odoo).toBeUndefined();
+  });
+
+  it("opens views whose model has lost a field, with a placeholder and a warning", () => {
+    const app = exampleApp();
+    const model = app.models[0];
+    const amount = model.fields.find((f) => f.name === "amount")!;
+    const trimmed = { ...app, views: [], actions: [], menus: [], models: [{ ...model, fields: model.fields.filter((f) => f !== amount) }, ...app.models.slice(1)] };
+    const { app: opened, warnings } = joinViews(trimmed, parseViews(serializeViews(app, "m.vdoomodel")));
+    expect(warnings.join("\n")).toMatch(/amount isn't in the model, so it was added as text/);
+    expect(modelByName(opened, model.name)!.fields.find((f) => f.name === "amount")?.ttype).toBe("char");
+    expect(opened.views).toHaveLength(app.views.length);
   });
 
   it("still reads an app saved in a .vdoo file before .vdooapp existed", () => {
@@ -192,7 +224,7 @@ describe("kanban, calendar, pivot, graph and search views", () => {
     const app = newApp("Old");
     const v1 = generateAddon(app).find((f) => f.path.endsWith("_views.xml"))!.content;
     const old = { ...app, views: app.views.filter((v) => v.type === "form" || v.type === "list") };
-    expect(deserialize(serialize({ ...emptySchema("Old"), odoo: old })).odoo).toEqual(old);
+    expect(saveAndOpen(old).app).toEqual(old);
     expect(v1).toContain("<search");
     expect(v1).not.toContain("<separator");
   });
@@ -321,6 +353,11 @@ describe("many2many tables", () => {
     expect(rel).toEqual({ table: "x_equipment_maintenance_maintenance_request_tag_ids_rel", column1: "maintenance_request_id", column2: "tag_id", explicit: true });
     expect(rel.table.length).toBeLessThanOrEqual(63);
     expect(fieldLine(f, false, "x_equipment_maintenance.maintenance_request")).toContain('relation="x_equipment_maintenance_maintenance_request_tag_ids_rel", column1="maintenance_request_id", column2="tag_id"');
+    // Two many2many fields to the same model each get a table of their own.
+    const editors = newField({ name: "editor_ids", ttype: "many2many", comodel: "res.users" }), readers = newField({ name: "reader_ids", ttype: "many2many", comodel: "res.users" });
+    expect(m2mRelation("x_app.list", editors, [editors, readers])).toEqual({ table: "x_app_list_editor_ids_rel", column1: "list_id", column2: "users_id", explicit: true });
+    expect(m2mRelation("x_app.list", readers, [editors, readers]).table).toBe("x_app_list_reader_ids_rel");
+    expect(m2mRelation("x_app.list", editors, [editors]).explicit).toBe(false);
     const self = m2mRelation("x_app.task", newField({ name: "blocked_by_ids", ttype: "many2many", comodel: "x_app.task" }));
     expect(self).toMatchObject({ table: "x_app_task_blocked_by_ids_rel", column1: "task_id", column2: "related_task_id", explicit: true });
     const long = m2mRelation(`x_${"a".repeat(70)}.b`, newField({ name: "c_ids", ttype: "many2many", comodel: "res.partner" }));

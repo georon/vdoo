@@ -33,8 +33,8 @@ function schemaDocument(schema: Schema) {
   return { name: schema.name, text: `${toMermaid(schema).text}\nJSON:\n${json}`, truncated: false, recognized: false };
 }
 
-const SUGGESTIONS_EMPTY = ["Design a schema for an online store", "Design a schema for a library with members and loans", "Design a blog with posts, tags and comments"];
-const SUGGESTIONS = ["Review this schema for problems", "Suggest indexes for common queries", "Normalize this schema to 3NF", "Explain the relationships"];
+const SUGGESTIONS_EMPTY = ["Design a model for an online store", "Design a model for a library with members and loans", "Design a blog with posts, tags and comments"];
+const SUGGESTIONS = ["Review this model for problems", "Suggest indexes for common queries", "Normalize this model to 3NF", "Explain the relationships"];
 
 /** While the specs tab is open the AI interviews the user about them ("grill me") instead of discussing the schema. */
 export interface SpecsContext { spec: AppSpec; step: StepId; name: string; onApply: (json: string) => void }
@@ -181,7 +181,7 @@ export function AiPanel({ schema, specs, prompt, onApply, onSettings, onClose }:
       : <>
           {messages.length === 0 && <div className="ai-empty">
             {specs ? <p>AI can interview you about the specs of <strong>{specs.spec.name || "your app"}</strong>, one question at a time, and challenge the answers. Its updates come with an <em>Apply to specs</em> button.</p>
-              : <p>Ask about <strong>{schema.name}</strong>, or have AI design or change it. Proposed schemas come with an <em>Apply to diagram</em> button.</p>}
+              : <p>Ask about <strong>{schema.name}</strong>, or have AI design or change it. Proposed models come with an <em>Apply to diagram</em> button.</p>}
             <div className="suggestions">{(specs ? SPEC_SUGGESTIONS(specs.step) : schema.tables.length ? SUGGESTIONS : SUGGESTIONS_EMPTY).map((q) =>
               <button key={q} className="suggestion" onClick={() => void send(q)}>{q}</button>)}</div>
           </div>}
@@ -200,7 +200,7 @@ export function AiPanel({ schema, specs, prompt, onApply, onSettings, onClose }:
 
     <footer className="ai-foot">
       <form className="composer" onSubmit={(e) => { e.preventDefault(); void send(input); }}>
-        <textarea value={input} rows={3} disabled={!ready} placeholder={ready ? (specs ? "Answer, or ask about the specs…" : "Ask about this schema…") : "Connect an AI provider to ask questions"}
+        <textarea value={input} rows={3} disabled={!ready} placeholder={ready ? (specs ? "Answer, or ask about the specs…" : "Ask about this model…") : "Connect an AI provider to ask questions"}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(input); } }} />
         {busy ? <button type="button" className="btn ghost" onClick={() => void ai?.cancel(busy)}>Stop</button>

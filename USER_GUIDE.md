@@ -1,7 +1,7 @@
 # vdoo User Guide
 
-vdoo is a desktop app with three tools in one window: a text editor, a database schema editor, and an Odoo app
-designer. An AI assistant works alongside all three. This guide covers what each tool does and where to find its
+vdoo is a desktop app with three tools in one window: a text editor, a model editor (ER diagrams), and an Odoo
+designer (Studio) for models and views. An AI assistant works alongside all three. This guide covers what each tool does and where to find its
 controls: a menu item, a toolbar button, a tab, or a link.
 
 In this guide, **Menu › Item** means "open the menu, then choose the item", and **bold** names the button or link to
@@ -10,9 +10,9 @@ click.
 ## Contents
 
 1. [Text editor](#1-text-editor): plain text, rich text and Markdown files
-2. [DB schema editor](#2-db-schema-editor): tables, relationships and the ER diagram
-3. [Odoo app designer (Studio)](#3-odoo-app-designer-studio): app specs step by step, models, fields, views (form, list, kanban, calendar, pivot, graph, search), menus, addon export
-4. [Ask AI](#4-ask-ai): an assistant that reviews and designs schemas
+2. [Model editor](#2-model-editor): tables, relationships and the ER diagram
+3. [Odoo designer (Studio)](#3-odoo-designer-studio): specs step by step, models, fields, views (form, list, kanban, calendar, pivot, graph, search), menus, importing Odoo code, addon export
+4. [Ask AI](#4-ask-ai): an assistant that reviews and designs models
 5. [Files and folders](#5-files-and-folders): opening, saving, the Files pane and file types
 6. [Settings](#6-settings): theme, AI provider, default folder and Odoo connection
 7. [Keyboard shortcuts](#7-keyboard-shortcuts)
@@ -21,19 +21,19 @@ click.
 
 | Area | Where | What it holds |
 |---|---|---|
-| Menu bar | Top | **File**, **Edit**, **Schema**, **Studio**, **Mode** and **View** menus |
+| Menu bar | Top | **File**, **Edit**, **Model**, **Studio**, **Odoo**, **Mode** and **View** menus |
 | Toolbar | Under the menu bar | Common commands. It changes with the active tab. |
-| Sidebar | Left | Three tabs: **Files** (folder tree), **Tables** (outline of the schema) and **Mermaid** (diagram source). **View › Sidebar** or **Ctrl+Shift+B** shows or hides it. |
-| Tabs | Above the work area | The schema tab (◈), the app's **Studio:** (◧) and **Diagram:** tabs while an app is open, then one tab per text file. A **•** marks unsaved changes. |
+| Sidebar | Left | Three tabs: **Files** (folder tree), **Tables** (outline of the model) and **Mermaid** (diagram source). **View › Sidebar** or **Ctrl+Shift+B** shows or hides it. |
+| Tabs | Above the work area | The Model tab (◈), the **Studio:** (◧) and **Diagram:** tabs while Odoo views are open, then one tab per text file. A **•** marks unsaved changes. |
 | Ask AI panel | Right | The AI assistant. Show or hide it with the **Ask AI** toolbar button or **View › Ask AI**. |
 | Theme | **View** menu, or **Settings › Appearance** | **System theme** follows your computer's light or dark setting; **Light theme** and **Dark theme** fix it. vdoo remembers the choice. |
-| Status bar | Bottom | Table and relationship counts and any problems for the schema or app, or the editor mode and file path for a text file. |
+| Status bar | Bottom | Table and relationship counts and any problems for the model or the Odoo module, or the editor mode and file path for a text file. |
 
 ---
 
 ## 1. Text editor
 
-Every file that isn't a schema or an app (for example `.txt`, `.md` or `.html`) opens in its own tab in the text
+Every file that isn't a model, views or specs (for example `.txt`, `.md` or `.html`) opens in its own tab in the text
 editor. You can have as many open as you like.
 
 ### Creating, opening and closing files
@@ -91,26 +91,28 @@ and `.htm` as rich text, and anything else as text.
 
 ---
 
-## 2. DB schema editor
+## 2. Model editor
 
-The schema editor designs a database: tables, columns, keys and relationships, drawn as an ER (entity-relationship)
-diagram. It always occupies the **first tab** (◈). Schemas are saved as **`.vdoo`** files.
+The model editor designs a database: tables, columns, keys and relationships, drawn as an ER (entity-relationship)
+diagram. It always occupies the **first tab** (◈ **Model**). Models are saved as **`.vdoomodel`** files. (Older
+`.vdoo` files still open; Save stores them as `.vdoomodel`.) A `.vdoomodel` that holds Odoo models opens in Studio
+instead (see the next section).
 
-### Starting a schema
+### Starting a model
 
 | To… | Use |
 |---|---|
-| Start a new, empty schema | **File › New schema** or **Ctrl+Shift+N** |
-| Open a schema | **File › Open file…** and pick a `.vdoo`, `.mmd` or `.mermaid` file, or click one in the **Files** tab |
-| Try an example | The **Open an example** link in the sidebar's **Tables** tab (shown while the schema is empty) |
-| Have AI design one | Ask in the **Ask AI** panel, for example "Design a schema for a library", then click **Apply to diagram** |
-| Close the schema | The **×** on the schema tab. This leaves an empty schema, because the first tab is always the schema. |
+| Start a new, empty model | **File › New model** or **Ctrl+Shift+N** |
+| Open a model | **File › Open file…** and pick a `.vdoomodel` (or older `.vdoo`), `.mmd` or `.mermaid` file, or click one in the **Files** tab |
+| Try an example | The **Open an example** link in the sidebar's **Tables** tab (shown while the model is empty) |
+| Have AI design one | Ask in the **Ask AI** panel, for example "Design a model for a library", then click **Apply to diagram** |
+| Close the model | The **×** on the Model tab. This leaves an empty model, because the first tab is always the Model tab. |
 
 ### Tables
 
 | To… | Use |
 |---|---|
-| Add a table | The **+ Table** toolbar button or **Schema › Add table** |
+| Add a table | The **+ Table** toolbar button or **Model › Add table** |
 | Edit a table | Click the table in the diagram, or click it in the sidebar's **Tables** tab |
 
 The **table editor** opens as a dialog with:
@@ -132,7 +134,7 @@ The **table editor** opens as a dialog with:
 
 | To… | Use |
 |---|---|
-| Add a relationship | The **+ Relationship** toolbar button or **Schema › Add relationship** |
+| Add a relationship | The **+ Relationship** toolbar button or **Model › Add relationship** |
 | Edit a relationship | Click its line or its label in the diagram, or click it in the sidebar's **Tables** tab |
 
 The **relationship editor** has these settings:
@@ -146,15 +148,15 @@ The **relationship editor** has these settings:
 ### The diagram
 
 - **Zoom** with the **−**, **+** and percentage buttons in the bottom-right corner of the diagram, or with Ctrl+scroll.
-  **Fit** shows the whole diagram. A schema that's larger than the window opens already fitted.
-- **View › Column comments in diagram** shows or hides column comments in the drawing. They stay in the schema, and
+  **Fit** shows the whole diagram. A model that's larger than the window opens already fitted.
+- **View › Column comments in diagram** shows or hides column comments in the drawing. They stay in the model, and
   hiding them makes big diagrams much narrower.
 
 ### The sidebar: Tables and Mermaid
 
 - **Tables** tab: an outline of every table (🔑 marks a primary key, ↗ a foreign key) and every relationship. Click
   any item to edit it.
-- **Mermaid** tab: the schema as Mermaid `erDiagram` text. Edit it or paste a diagram in, then click **Apply**
+- **Mermaid** tab: the model as Mermaid `erDiagram` text. Edit it or paste a diagram in, then click **Apply**
   (or press **Ctrl+Enter**). **Revert** throws your edits away, and **Copy** copies the text. Applying replaces the
   diagram, and **Ctrl+Z** undoes it.
 
@@ -163,36 +165,45 @@ The **relationship editor** has these settings:
 | To… | Use |
 |---|---|
 | Undo / Redo | **Edit › Undo** / **Edit › Redo**, the **Undo** / **Redo** buttons, or **Ctrl+Z** / **Ctrl+Y** (Ctrl+Shift+Z also redoes) |
-| Save as `.vdoo` | **File › Save** / **Save as…** or **Ctrl+S** / **Ctrl+Shift+S** while the schema tab is active |
-| Export Mermaid (`.mmd`) | **File › Export schema as Mermaid…** or the toolbar's **Export…** list › **Mermaid (.mmd)** |
-| Export SQL (`.sql`) | **File › Export schema as SQL…** or **Export…** › **SQL (.sql)**. This writes `CREATE TABLE` statements with their keys. |
-| Export an image (`.svg`) | **File › Export schema as image (SVG)…** or **Export…** › **Image (.svg)** |
-| Turn the schema into an Odoo app | **Studio › Make an Odoo app from the schema diagram…** (see the next section). The schema itself stays as it is. |
+| Save as `.vdoomodel` | **File › Save** / **Save as…** or **Ctrl+S** / **Ctrl+Shift+S** while the Model tab is active |
+| Export Mermaid (`.mmd`) | **File › Export model as Mermaid…** or the toolbar's **Export…** list › **Mermaid (.mmd)** |
+| Export SQL (`.sql`) | **File › Export model as SQL…** or **Export…** › **SQL (.sql)**. This writes `CREATE TABLE` statements with their keys. |
+| Export an image (`.svg`) | **File › Export model as image (SVG)…** or **Export…** › **Image (.svg)** |
+| Turn the model into Odoo models and views | **Studio › Make Odoo views from the model diagram…** (see the next section). The Model tab stays as it is. |
 
 > **Ready-made Odoo diagrams:** the [odoo_native_tables/](odoo_native_tables/README.md) folder has ER diagrams of the
-> main Odoo 19 apps. Open any of its `.vdoo` files to explore them.
+> main Odoo 19 apps. Open any of its `.vdoomodel` files to explore them.
 
 ---
 
-## 3. Odoo app designer (Studio)
+## 3. Odoo designer (Studio)
 
-Studio builds an Odoo app without code: its models, fields, views (form, list, kanban, calendar, pivot, graph and
-search), menus and actions. It then exports
-the app as an **addon** (a module folder) that you install in Odoo, Community or Enterprise. Apps are saved as
-**`.vdooapp`** files.
+Studio builds an Odoo module without code: its models, fields, views (form, list, kanban, calendar, pivot, graph and
+search), menus and actions. It can also import an existing module's Python and XML. It then exports the module as an
+**addon** (a module folder) that you install in Odoo, Community or Enterprise.
 
-An app opens in **two tabs** next to the schema tab, so you can work on a schema and an app at the same time:
+Like an Odoo addon, a module in vdoo is kept in **two files**:
 
-- **◧ Studio: *app name***: the designer.
-- **◈ Diagram: *app name***: the ER diagram of the tables the app's models create. Click a table to open that model
-  in Studio, or click a line to open the field behind it. Zoom and Fit work as in the schema editor.
+| File | Holds | In an Odoo addon |
+|---|---|---|
+| **`.vdoomodel`** | The models and their fields, and the module's settings (name, version, dependencies…) | `models/*.py` and `__manifest__.py` |
+| **`.vdooview`** | The views, window actions and menus. It links to its `.vdoomodel`, which it names by a path relative to itself. | `views/*.xml` |
 
-The schema and the app each have their own file, Save, undo history and unsaved-changes dot.
+A view file names models and fields by their technical names, as Odoo's XML does, so it still fits its model after the
+model changes (for example after you import the Python again). Several view files can link to one model file.
+
+The module opens in **two tabs** next to the Model tab, so you can work on both at the same time:
+
+- **◧ Studio: *name***: the designer. Its tooltip shows the two files.
+- **◈ Diagram: *name***: the ER diagram of the tables the module's models create. Click a table to open that model
+  in Studio, or click a line to open the field behind it. Zoom and Fit work as in the model editor.
+
+The Model tab and Studio each have their own files, Save, undo history and unsaved-changes dot.
 
 ### Starting from specs, step by step
 
-When you aren't sure yet what the app needs, start with its **specs**. **Studio › New app, step by step (specs)…** (also
-**File › New Odoo app, step by step…**) opens a **✎ Specs:** tab that interviews you in ten steps:
+When you aren't sure yet what the module needs, start with its **specs**. **Studio › New views, step by step (specs)…** (also
+**File › New Odoo views, step by step…**) opens a **✎ Specs:** tab that interviews you in ten steps:
 
 | Step | What it settles |
 |---|---|
@@ -212,35 +223,47 @@ When you aren't sure yet what the app needs, start with its **specs**. **Studio 
   Its updated specs come with an **Apply to specs** button, and **Ctrl+Z** undoes it.
 - **Progress:** a step gets a ✓ when it is answered, and a count when something needs fixing; **Review and build**
   lists everything left, with links to the steps.
-- **Build the app in Studio** (on the specs page, in the toolbar, or **Studio › Build the app from the specs**) makes the
-  app and opens it in Studio, while the specs stay open in their tab:
+- **Start from existing models** (on step 3, **Main entities and fields**): bring in models that already exist, from a
+  `.vdoomodel` file or from the model behind a `.vdooview`.
+  - **Copy from a file…** turns each model into an entity once: its fields, its `state` choices as statuses, its
+    one2many lines as master-detail pairs, its views as screens and its menus. A model the specs already have (by
+    technical name) is updated rather than added twice.
+  - **Link a file…** does the same and keeps following the file. Its entities show **Linked: *file***, and every build
+    reads the file again, so changes made there reach the build. A linked `.vdooview`'s own views replace the default
+    ones. Names and descriptions you give a linked entity in the specs are kept. **Stop following** keeps the entities
+    as copies. Links are saved relative to the specs file.
+- **Build the views in Studio** (on the specs page, in the toolbar, or **Studio › Build the views from the specs**) makes
+  the models and views and opens them in Studio, while the specs stay open in their tab:
   - each entity becomes a model;
   - each lookup becomes a many2one field (a many2many for "several") on the entities that use it;
   - each master-detail pair becomes a required many2one on the detail and a one2many (a tab of lines) on the master;
   - statuses become a status bar with a button for each next step, and "Back to" the first one;
   - screens become views, actions and menus, with lookups under **Configuration**.
   
-  Build again after changing the specs; the result is the same app each time for the same answers. Changes you make in
-  Studio aren't copied back to the specs.
+  Build again after changing the specs; the result is the same each time for the same answers (and the same linked
+  files). Changes you make in Studio aren't copied back to the specs.
 - **Saving:** specs are saved as **`.vdoospecs`** files (JSON). **Studio › Open the example specs** shows a complete
   set, for an equipment maintenance app.
 
-### Creating, opening and closing an app
+### Creating, opening and closing views
 
 | To… | Use |
 |---|---|
-| Create an app step by step | **Studio › New app, step by step (specs)…**; see above |
-| Create a blank app | **Studio › New blank Odoo app…**, then enter the app name, its first model and the Odoo version, and click **Create** |
-| Make an app from the schema | **Studio › Make an Odoo app from the schema diagram…**. Each table becomes a model, each foreign key becomes a many2one field with a one2many back, and every model gets a form, a list and a menu. |
-| Try the example | **Studio › Open the example app** (a Purchase Requests app) |
-| Open a saved app | **File › Open file…** and pick a `.vdooapp` file, or click one in the **Files** tab |
-| Go to the designer / the diagram | Click the tabs, or use **Studio › Open Studio** / **Studio › Open the app's diagram** |
-| Save as `.vdooapp` | **File › Save** / **Save as…** or **Ctrl+S** while either app tab is active |
-| Copy the app's tables to the schema tab | **Studio › Copy the app's diagram to the schema tab**. The app stays open. |
-| Close the app | The **×** on the Studio tab, **Studio › Close the app**, or **Ctrl+W** on an app tab |
+| Start step by step | **Studio › New views, step by step (specs)…**; see above |
+| Start blank | **Studio › New blank Odoo views…**, then enter the module name, its first model and the Odoo version, and click **Create** |
+| Start from the model diagram | **Studio › Make Odoo views from the model diagram…**. Each table becomes a model, each foreign key becomes a many2one field with a one2many back, and every model gets a form, a list and a menu. |
+| Start from existing Odoo code | **File › Import an Odoo addon folder…** or **Import Odoo models and views (.py, .xml)…**; see [Importing Odoo code](#importing-odoo-code) |
+| Try the example | **Studio › Open the example views** (a Purchase Requests module) |
+| Open saved views | **File › Open file…** and pick a `.vdooview` file (its `.vdoomodel` is read too), or a `.vdoomodel` that holds Odoo models, or click one in the **Files** tab |
+| Go to the designer / the diagram | Click the tabs, or use **Studio › Open Studio** / **Studio › Open the model diagram** |
+| Save | **File › Save** or **Ctrl+S** while either Studio tab is active. The first Save asks where to put the `.vdooview`, and writes the `.vdoomodel` next to it with the same name (asking first if one is already there). After that, Save writes both files in place. While there are no views, actions or menus yet, only the `.vdoomodel` is saved. **Save as…** asks for a new `.vdooview` that links to the same model file. |
+| Copy the module's tables to the Model tab | **Studio › Copy the model diagram to the Model tab**. Studio stays open. |
+| Close the views | The **×** on the Studio tab, **Studio › Close the views**, or **Ctrl+W** on a Studio tab |
 
-> **Older files:** a `.vdoo` file saved with an app inside it (before `.vdooapp` existed) still opens in Studio. Its
-> first Save asks for a `.vdooapp` name, and the old file is left untouched.
+> **Older files:** a `.vdooapp` file (and a `.vdoo` saved with an app inside it) still opens in Studio. Its first Save
+> asks for a `.vdooview` name and splits it into a `.vdooview` and a `.vdoomodel`; the old file is left untouched.
+> A `.vdooview` whose `.vdoomodel` is missing still opens, with placeholder models; Save writes the model file where the
+> view file expects it.
 
 ### Studio's navigation
 
@@ -248,7 +271,7 @@ Studio has its own navigation column on the left (the sidebar steps aside while 
 
 | Item | What it opens |
 |---|---|
-| **⚙ App settings** | The app's details and a list of its models |
+| **⚙ Module settings** | The module's details (its manifest) and a list of its models |
 | **☰ Menus & actions** | The menu tree and the window actions |
 | ***Model name*** (under **Models**) | The model's **Fields** page. Below it are the model's views (**Form view**, **List view**, **Kanban view** and so on) and **+ Add view ▾** (see [Adding and removing views](#adding-and-removing-views)). A model marked ⊕ extends an existing Odoo model. A red number counts its problems. |
 | **+ New model** | Adds a model. Type its description, for example "Equipment". |
@@ -256,10 +279,10 @@ Studio has its own navigation column on the left (the sidebar steps aside while 
 | **</> Generated code** | Every file of the addon, as it will be exported |
 | **Export addon…** | Writes the addon folder (see [Exporting the addon](#exporting-the-addon)) |
 
-If the app has problems that would stop Odoo installing it, a **⚠ N problems to fix** bar appears at the top. Click it
+If the module has problems that would stop Odoo installing it, a **⚠ N problems to fix** bar appears at the top. Click it
 to list them, then click a problem to jump to the field concerned.
 
-### App settings
+### Module settings
 
 Here you set the app's **Name**, **Technical name** (the addon's folder name), **Odoo version**, **Version**,
 **Summary**, **Category**, **Author**, **License** and **Other modules it needs**. The modules `base`, `mail` and those
@@ -342,13 +365,13 @@ Studio's navigation and choose **Kanban**, **Calendar**, **Pivot**, **Graph** or
 types the model doesn't have yet. vdoo then does three things:
 
 - creates the view with a starting layout taken from the model's fields
-- ticks it in the model's actions, so the app's menus offer it
+- ticks it in the model's actions, so the module's menus offer it
 - opens its designer
 
 To remove a view, open it and click **Remove this view** at the top of its properties panel. The model's actions stop
 offering it, and **Ctrl+Z** brings it back.
 
-The new view types are written for **Odoo 19 and later**. If the app's Odoo version is 17.0 or 18.0, Studio lists
+The new view types are written for **Odoo 19 and later**. If the module's Odoo version is 17.0 or 18.0, Studio lists
 this as a problem.
 
 ### Kanban view designer
@@ -414,7 +437,7 @@ view › Search** starts from that default and lets you change it.
 
 **☰ Menus & actions** shows:
 
-- **Menus**: a tree in which the top menu is the app's icon on the Odoo home screen.
+- **Menus**: a tree in which the top menu is the module's icon on the Odoo home screen.
   - **+ Top menu** adds a top-level menu, and **+ Submenu under…** adds one under the selected menu.
   - In the right panel, set the menu's **Name**, **Under** (its parent), **Opens** (an action, or nothing for a menu
     that holds submenus) and **Sequence** (lower comes first). **Remove** deletes it.
@@ -438,10 +461,53 @@ Use **Export addon…** in Studio's navigation or on the Generated code page, th
 the Studio tab, or **File › Export Odoo addon…** / **Studio › Export Odoo addon…**.
 
 1. Pick a folder, such as your Odoo `addons` path. vdoo writes the addon there in a folder named after its technical
-   name. If the app still has problems, vdoo warns you first.
+   name. If the module still has problems, vdoo warns you first.
 2. In Odoo, update the Apps list and install the module, or run `odoo-bin -i <technical_name>`.
 
 Exporting needs the desktop app. In the browser version, copy the files from **Generated code** instead.
+
+### Importing Odoo code
+
+Existing Odoo code can be brought into Studio, edited there, and saved as a `.vdoomodel` and a `.vdooview`.
+
+| To import… | Use |
+|---|---|
+| A whole addon | **File › Import an Odoo addon folder…** (also in **Studio**), then pick the folder that holds `__manifest__.py`. vdoo reads the manifest, every `.py` file and every `.xml` file, and skips `tests`, `static`, `i18n` and `migrations`. |
+| Some files | **File › Import Odoo models and views (.py, .xml)…**, then pick one or more files: model files (`.py`) and view files (`.xml`). |
+
+If Studio already has views open, vdoo asks whether to **add** the imported models and views to them (OK) or open them
+as a **new module** (Cancel). A model that is already there gets the fields it doesn't have yet, and an imported view
+replaces the view of the same type for that model.
+
+**What comes in:**
+
+- **Models** (`.py`): each `models.Model` class with its `_name`, `_description`, `_order` and `_rec_name`. A class
+  with only `_inherit` extends an Odoo model (⊕). A model with `mail.thread` gets the chatter, and the fields of an
+  abstract mixin imported with it are added to the models that inherit it.
+- **Fields**: every `fields.Char(…)`, `Many2one(…)`, `Selection(…)` and so on, with their label, required, readonly,
+  index, tracking, help, related model, inverse field, `ondelete`, currency field, choices, and a plain default (text,
+  number, true or false, today, now, the current user, company or currency). A related selection takes its choices from
+  the field it follows.
+- **Views** (`.xml`): form, list (or `tree`), kanban, calendar, pivot, graph and search views, with their `invisible`,
+  `readonly` and `required` conditions. A form's header buttons, status bar, title, groups, notebook pages and
+  separators come in. So do a list's columns, sums, optional columns, inline editing and row colours, and a search
+  view's fields, filters and group-bys (a domain becomes the filter's condition).
+- **Buttons**: a header button whose Python method only writes one field becomes a button that sets that field. A
+  smart button that counts a one2many or many2many becomes a Studio smart button.
+- **Window actions and menus**, nested as in the XML, with their actions.
+
+**What is left out** is listed in a report when the import ends, file by file. It covers:
+
+- wizards (`TransientModel`), Python methods (computes, onchanges and actions), SQL constraints, and `Properties` fields;
+- inherited views (`inherit_id`), activity and other view types, buttons that open an action, and smart buttons that
+  don't count records;
+- `attrs` and `states` conditions (Odoo 16 and older);
+- filters whose domain uses `ilike`, a dotted path or a computed value;
+- the chatter's own fields and filters ("My activities"), which Studio's chatter brings back by itself.
+
+Computed and related fields come in as plain stored fields. A selection whose choices come from a method comes in
+empty, and Studio's problem list asks for its choices. A view whose model wasn't imported belongs to another module and
+is left out. When you import only XML, the models it names are added with placeholder text fields for you to correct.
 
 #### Running Odoo on this computer
 
@@ -449,7 +515,7 @@ The **Odoo** menu runs your own shell commands for a local Odoo server: **Start 
 **Install a module…**. Set the commands first in **Settings › Local Odoo commands** (also **Odoo › Local Odoo
 commands…**). Each one opens a window that shows the command's output and whether it worked.
 
-- **Install a module…** asks for the module name, filled in with the open app's technical name. It replaces `{module}`
+- **Install a module…** asks for the module name, filled in with the open module's technical name. It replaces `{module}`
   in the install command, for example `python3 odoo-bin -c odoo.conf -d odoo -i {module} --stop-after-init --no-http`.
   With no `{module}`, the module name is `$1` instead, as in `bash installModule.sh $1`. The name may have only
   letters, digits and underscores.
@@ -468,7 +534,7 @@ Running commands needs the desktop app.
 
 ## 4. Ask AI
 
-The **Ask AI** panel on the right is an assistant that can see the schema or app you're working on. It can review a
+The **Ask AI** panel on the right is an assistant that can see the model or the Odoo module you're working on. It can review a
 design, explain it, or propose a new one.
 
 | To… | Use |
@@ -477,10 +543,10 @@ design, explain it, or propose a new one.
 | Choose the provider | The provider list at the top of the panel (Claude, ChatGPT or a custom endpoint), or **Settings › Ask AI** |
 | Choose the model | The **Model** list under the message box |
 | Ask a question | Type it and click **Send**. Click **Stop** to cancel an answer. |
-| Use a suggestion | Click one of the suggested questions, such as "Review this schema for problems" or "Normalize this schema to 3NF" |
+| Use a suggestion | Click one of the suggested questions, such as "Review this model for problems" or "Normalize this model to 3NF" |
 | Start over | The **+** (**New conversation**) button at the top of the panel |
 | Be interviewed about app specs | On the **Specs** tab, click **Grill me on this step**, or a suggestion. The AI asks one question at a time and replies with updated specs; click **Apply to specs** to use them. |
-| Use the AI's design | Click **Apply to diagram** under a proposed schema. It goes into the schema tab, and **Ctrl+Z** undoes it. If you're on an app tab, vdoo asks first, and the app itself is never changed. |
+| Use the AI's design | Click **Apply to diagram** under a proposed model. It goes into the Model tab, and **Ctrl+Z** undoes it. If you're on a Studio tab, vdoo asks first, and the Odoo views themselves are never changed. |
 
 The first time you use it, the panel walks you through connecting. For Claude, that means **Get Claude Code** and
 **Check again**. For ChatGPT it means **Continue with ChatGPT**, and for a custom endpoint, **Open AI settings**.
@@ -501,21 +567,25 @@ The first time you use it, the panel walks you through connecting. For Claude, t
 
 | File type | Opens in |
 |---|---|
-| `.vdoo` | The schema tab (DB schema editor) |
-| `.vdooapp` | The **Studio:** and **Diagram:** tabs (Odoo app designer) |
-| `.vdoospecs` | The **Specs:** tab (an Odoo app's specs, answered step by step) |
-| `.mmd`, `.mermaid` | The schema tab, read from Mermaid. Saving stores it as a `.vdoo` file. |
+| `.vdoomodel` | The Model tab (model editor), or Studio when it holds Odoo models |
+| `.vdooview` | The **Studio:** and **Diagram:** tabs, with the `.vdoomodel` it links to |
+| `.vdoospecs` | The **Specs:** tab (an Odoo module's specs, answered step by step) |
+| `.mmd`, `.mermaid` | The Model tab, read from Mermaid. Saving stores it as a `.vdoomodel` file. |
+| `.vdoo`, `.vdooapp` (older) | Like `.vdoomodel` and `.vdooview`. Save stores them under the new types and leaves the old file as it is. |
 | `.md`, `.markdown` | A file tab in Markdown mode |
 | `.html`, `.htm` | A file tab in rich text mode |
 | Anything else (text) | A file tab in text mode |
 
-**What Save does:** it acts on the active tab. On the schema tab it writes `.vdoo`, on either app tab it writes
-`.vdooapp`, on the specs tab it writes `.vdoospecs`, and on a file tab it writes the file. vdoo never saves an app over a `.vdoo` schema file, or the reverse.
+**What Save does:** it acts on the active tab. On the Model tab it writes `.vdoomodel`; on either Studio tab it writes
+the `.vdoomodel` and the `.vdooview`; on the specs tab it writes `.vdoospecs`; and on a file tab it writes the file. vdoo
+only saves a file over one of the same type, so a view file never overwrites a model file, or the reverse.
 
 **Limits:** for safety, vdoo only reads and writes inside the folder you opened and the files you picked in a dialog.
+The one exception is a link between vdoo files: a `.vdooview` reads the `.vdoomodel` it names, and specs read the files
+they follow, and only those vdoo file types can be read that way.
 It doesn't open binary files, or files over 10 MB.
 
-**Exiting:** **File › Exit**, or close the window. If anything is unsaved (the schema, the app, the specs or a file), vdoo lists
+**Exiting:** **File › Exit**, or close the window. If anything is unsaved (the model, the Odoo views, the specs or a file), vdoo lists
 it and asks before closing.
 
 ---
@@ -538,10 +608,10 @@ Open **File › Settings…** or the **Settings** toolbar button.
 
 | Action | Shortcut |
 |---|---|
-| New file / New schema | Ctrl+N / Ctrl+Shift+N |
+| New file / New model | Ctrl+N / Ctrl+Shift+N |
 | Open file / Open folder | Ctrl+O / Ctrl+Shift+O |
 | Save / Save as (the active tab) | Ctrl+S / Ctrl+Shift+S |
-| Close tab (or the app, on an app tab) | Ctrl+W |
+| Close tab (or the views, on a Studio tab) | Ctrl+W |
 | Undo / Redo | Ctrl+Z / Ctrl+Y (or Ctrl+Shift+Z) |
 | Export the file tab as PDF | Ctrl+P |
 | Find in the file (Enter: next, Shift+Enter: previous, Esc: close) | Ctrl+F |

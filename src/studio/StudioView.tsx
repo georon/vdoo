@@ -43,7 +43,7 @@ export function StudioView({ app, onApp, problems, onExport, page: wanted, onPag
   return <div className="studio">
     <nav className="st-nav" aria-label="Studio">
       <div className="st-app-name" title={app.technicalName}>{app.name}<small>{app.technicalName} · Odoo {app.odooVersion}</small></div>
-      <NavItem active={page.kind === "app"} onClick={() => go({ kind: "app" })}>⚙ App settings</NavItem>
+      <NavItem active={page.kind === "app"} onClick={() => go({ kind: "app" })}>⚙ Module settings</NavItem>
       <NavItem active={page.kind === "menus"} onClick={() => go({ kind: "menus" })}>☰ Menus & actions</NavItem>
       <h3>Models</h3>
       {app.models.map((m) => {
@@ -126,7 +126,7 @@ function AddModel({ app, onAdd }: { app: OdooApp; onAdd: (app: OdooApp, modelId:
 function AppSettings({ app, onApp, onOpen }: { app: OdooApp; onApp: (app: OdooApp) => void; onOpen: (id: string) => void }) {
   const set = (patch: Partial<OdooApp>) => onApp({ ...app, ...patch });
   return <div className="st-page">
-    <h2>App settings</h2>
+    <h2>Module settings</h2>
     <div className="st-form-grid">
       <Prop label="Name"><CommitInput value={app.name} onCommit={(name) => set({ name })} /></Prop>
       <Prop label="Technical name" hint={MODULE_NAME.test(app.technicalName) ? "The addon's folder name." : "Lowercase letters, digits and underscores."}>
@@ -334,17 +334,17 @@ export function NewAppDialog({ fromDiagram, onCreate, onClose, onStepByStep }: {
   const [version, setVersion] = useState<OdooVersion>("19.0");
   const ok = name.trim().length > 0 && (fromDiagram || model.trim().length > 0);
   const submit = () => { if (ok) onCreate({ name: name.trim(), model: model.trim(), version }); };
-  return <Modal title={fromDiagram ? "Make an Odoo app from this diagram" : "New Odoo app"} onClose={onClose} footer={<>
+  return <Modal title={fromDiagram ? "Make Odoo views from this diagram" : "New Odoo views"} onClose={onClose} footer={<>
     <span className="spacer" /><button className="btn ghost" onClick={onClose}>Cancel</button>
     <button className="btn primary" disabled={!ok} onClick={submit}>Create</button></>}>
     <form className="form-grid" onSubmit={(e) => { e.preventDefault(); submit(); }}>
-      <label>App name<input autoFocus value={name} placeholder="e.g. Equipment" onChange={(e) => setName(e.target.value)} /></label>
+      <label>Module name<input autoFocus value={name} placeholder="e.g. Equipment" onChange={(e) => setName(e.target.value)} /></label>
       {!fromDiagram && <label>First model<input value={model} placeholder="e.g. Equipment item" onChange={(e) => setModel(e.target.value)} /></label>}
       <label>Odoo version<select value={version} onChange={(e) => setVersion(e.target.value as OdooVersion)}>{ODOO_VERSIONS.map((v) => <option key={v} value={v}>Odoo {v}</option>)}</select></label>
       <button type="submit" hidden />
     </form>
     <p className="hint">{fromDiagram ? "Each table becomes a model, foreign keys become many2one fields with a one2many back, and every model gets a form, a list and a menu."
-      : "The app gets a top menu, and the model a name field, a form view, a list view and a menu. Design them in Studio, then export an installable addon."}</p>
+      : "The module gets a top menu, and the model a name field, a form view, a list view and a menu. Design them in Studio, then export an installable addon."}</p>
     {!fromDiagram && onStepByStep && <p className="hint">Not sure yet what it needs? <button className="link" onClick={onStepByStep}>Answer questions step by step</button>{" "}
       (entities, fields, Odoo's own models, lookups, statuses and screens), then build the app from the answers.</p>}
   </Modal>;

@@ -1,4 +1,5 @@
-// The schema vdoo edits. The .vdoo file holds this as JSON; the Mermaid text and SQL are generated from it.
+// The model vdoo edits: an ER diagram, and (for an Odoo module) its Odoo models. The .vdoomodel file holds it as JSON
+// (older files are .vdoo); the Mermaid text and SQL are generated from it. The module's views live in a .vdooview file.
 import type { OdooApp } from "./odoo/studioModel";
 import { normalizeApp } from "./odoo/normalize";
 
@@ -45,7 +46,10 @@ export interface Schema {
   name: string;
   tables: Table[];
   relations: Relation[];
-  /** An Odoo app designed in Studio. When set, the tables and relationships are derived from it. */
+  /**
+   * An Odoo module designed in Studio. When set, the tables and relationships are derived from its models. A .vdoomodel
+   * file keeps its models and settings; its views, actions and menus are saved in the .vdooview that links to it.
+   */
   odoo?: OdooApp;
 }
 
@@ -185,23 +189,31 @@ export function connect(schema: Schema, parentId: string, childId: string): { sc
   return { schema: { ...withChild, relations: [...withChild.relations, relation] }, relation };
 }
 
-/** A schema that carries an Odoo app (saved as .vdooapp) rather than a plain ER diagram (.vdoo). */
+/** A model file that carries Odoo models (opened in Studio) rather than a plain ER diagram. */
 export const isAppSchema = (schema: Schema): schema is Schema & { odoo: NonNullable<Schema["odoo"]> } => !!schema.odoo;
 
 // ── Files ──────────────────────────────────────────────────────────────────────────────────
+export const MODEL_FORMAT = "vdoomodel";
+
+/** A .vdoomodel file: the diagram, plus the Odoo models and module settings without views, actions and menus. */
 export function serialize(schema: Schema) {
   const { odoo, ...rest } = schema;
-  // Version 2 only adds the optional "odoo" key, so plain diagrams stay version 1 files.
-  return JSON.stringify(odoo ? { format: "vdoo", version: 2, ...rest, odoo } : { format: "vdoo", version: 1, ...rest }, null, 2) + "\n";
+  if (!odoo) return JSON.stringify({ format: MODEL_FORMAT, version: 1, ...rest }, null, 2) + "\n";
+  const { views: _v, actions: _a, menus: _m, ...models } = odoo;
+  return JSON.stringify({ format: MODEL_FORMAT, version: 1, ...rest, odoo: models }, null, 2) + "\n";
 }
 
 const str = (v: unknown, fallback = "") => (typeof v === "string" ? v : fallback);
 const CARDS = new Set(Object.keys(CARDINALITY));
 
-/** Reads a .vdoo file, keeping only fields vdoo knows. Throws on anything that isn't one. */
+/**
+ * Reads a .vdoomodel file, or an older .vdoo or .vdooapp (format "vdoo", which kept an app's views in the same file),
+ * keeping only fields vdoo knows. Throws on anything that isn't one.
+ */
 export function deserialize(text: string): Schema {
   const data = JSON.parse(text);
-  if (!data || data.format !== "vdoo" || !Array.isArray(data.tables) || !Array.isArray(data.relations)) throw new Error("This isn't a vdoo schema file.");
+  if (!data || (data.format !== MODEL_FORMAT && data.format !== "vdoo") || !Array.isArray(data.tables) || !Array.isArray(data.relations))
+    throw new Error("This isn't a vdoo model file.");
   const tables: Table[] = data.tables.map((t: Record<string, unknown>) => ({
     id: str(t.id, newId()), name: str(t.name, "table"), comment: str(t.comment), color: isTableColor(t.color) ? t.color.toLowerCase() : "",
     columns: (Array.isArray(t.columns) ? t.columns : []).map((c: Record<string, unknown>) => ({

@@ -6,26 +6,26 @@ modules and their dependencies installed, so names, types and nullability match 
 
 | App | Diagram | Modules | Own tables¹ | Relationships |
 |---|---|---|---|---|
-| [Contacts, users and companies](00_contacts_core.md) | [00_contacts_core.vdoo](00_contacts_core.vdoo) | `contacts` | 15 | 28 |
-| [Products, variants, units and pricelists](01_products.md) | [01_products.vdoo](01_products.vdoo) | `product` | 14 | 23 |
-| [CRM](02_crm.md) | [02_crm.vdoo](02_crm.vdoo) | `crm` | 11 | 18 |
-| [Sales](03_sales.md) | [03_sales.vdoo](03_sales.vdoo) | `sale_management` | 7 | 25 |
-| [Purchase](04_purchase.md) | [04_purchase.vdoo](04_purchase.vdoo) | `purchase` | 4 | 17 |
-| [Inventory: transfers, moves and stock](05_inventory_operations.md) | [05_inventory_operations.vdoo](05_inventory_operations.vdoo) | `stock` | 9 | 34 |
-| [Inventory: warehouses, locations and routes](05_inventory_setup.md) | [05_inventory_setup.vdoo](05_inventory_setup.vdoo) | `stock` | 7 | 25 |
-| [Accounting and invoicing](06_accounting.md) | [06_accounting.vdoo](06_accounting.vdoo) | `account` | 18 | 43 |
-| [Project](07_project.md) | [07_project.vdoo](07_project.vdoo) | `project` | 13 | 28 |
-| [Employees](08_employees.md) | [08_employees.vdoo](08_employees.vdoo) | `hr` | 11 | 26 |
-| [Manufacturing](09_manufacturing.md) | [09_manufacturing.vdoo](09_manufacturing.vdoo) | `mrp` | 10 | 36 |
-| [Point of Sale](10_point_of_sale.md) | [10_point_of_sale.vdoo](10_point_of_sale.vdoo) | `point_of_sale` | 10 | 32 |
-| [Website and eCommerce](11_website_ecommerce.md) | [11_website_ecommerce.vdoo](11_website_ecommerce.vdoo) | `website_sale` | 11 | 25 |
-| [Cross-app links](12_cross_app_links.md) | [12_cross_app_links.vdoo](12_cross_app_links.vdoo) | `sale_crm`, `sale_stock`, `purchase_stock`, `sale_project`, `sale_mrp`, `stock_account`, `pos_sale`, `website_sale` | 15 | 37 |
-| [Calendar](13_calendar.md) | [13_calendar.vdoo](13_calendar.vdoo) | `calendar` | 12 | 23 |
-| [To-do](14_todo.md) | [14_todo.vdoo](14_todo.vdoo) | `project_todo` | 6 | 11 |
+| [Contacts, users and companies](00_contacts_core.md) | [00_contacts_core.vdoomodel](00_contacts_core.vdoomodel) | `contacts` | 15 | 28 |
+| [Products, variants, units and pricelists](01_products.md) | [01_products.vdoomodel](01_products.vdoomodel) | `product` | 14 | 23 |
+| [CRM](02_crm.md) | [02_crm.vdoomodel](02_crm.vdoomodel) | `crm` | 11 | 18 |
+| [Sales](03_sales.md) | [03_sales.vdoomodel](03_sales.vdoomodel) | `sale_management` | 7 | 25 |
+| [Purchase](04_purchase.md) | [04_purchase.vdoomodel](04_purchase.vdoomodel) | `purchase` | 4 | 17 |
+| [Inventory: transfers, moves and stock](05_inventory_operations.md) | [05_inventory_operations.vdoomodel](05_inventory_operations.vdoomodel) | `stock` | 9 | 34 |
+| [Inventory: warehouses, locations and routes](05_inventory_setup.md) | [05_inventory_setup.vdoomodel](05_inventory_setup.vdoomodel) | `stock` | 7 | 25 |
+| [Accounting and invoicing](06_accounting.md) | [06_accounting.vdoomodel](06_accounting.vdoomodel) | `account` | 18 | 43 |
+| [Project](07_project.md) | [07_project.vdoomodel](07_project.vdoomodel) | `project` | 13 | 28 |
+| [Employees](08_employees.md) | [08_employees.vdoomodel](08_employees.vdoomodel) | `hr` | 11 | 26 |
+| [Manufacturing](09_manufacturing.md) | [09_manufacturing.vdoomodel](09_manufacturing.vdoomodel) | `mrp` | 10 | 36 |
+| [Point of Sale](10_point_of_sale.md) | [10_point_of_sale.vdoomodel](10_point_of_sale.vdoomodel) | `point_of_sale` | 10 | 32 |
+| [Website and eCommerce](11_website_ecommerce.md) | [11_website_ecommerce.vdoomodel](11_website_ecommerce.vdoomodel) | `website_sale` | 11 | 25 |
+| [Cross-app links](12_cross_app_links.md) | [12_cross_app_links.vdoomodel](12_cross_app_links.vdoomodel) | `sale_crm`, `sale_stock`, `purchase_stock`, `sale_project`, `sale_mrp`, `stock_account`, `pos_sale`, `website_sale` | 15 | 37 |
+| [Calendar](13_calendar.md) | [13_calendar.vdoomodel](13_calendar.vdoomodel) | `calendar` | 12 | 23 |
+| [To-do](14_todo.md) | [14_todo.vdoomodel](14_todo.vdoomodel) | `project_todo` | 6 | 11 |
 
 ¹ The app's tables including its many2many tables; reference copies of other apps' tables are not counted.
 
-Open a `.vdoo` file in vdoo (File › Open, or the Files pane) to see the diagram; click a table or line to see its
+Open a `.vdoomodel` file in vdoo (File › Open, or the Files pane) to see the diagram; click a table or line to see its
 columns and keys. Each guide (`.md`) explains how the data flows and lists every column shown with its meaning, and
 can be exported to PDF from vdoo (File › Export as PDF).
 
@@ -73,7 +73,7 @@ python3 tools/list_fields.py stock stock.picking   # every stored column of a mo
 ```
 
 The generator stops if a column listed in the spec doesn't exist or isn't stored in that Odoo version. It overwrites
-the `.vdoo` and `.md` files, so make lasting changes in `spec.py` (or save an edited diagram under another name).
+the `.vdoomodel` and `.md` files, so make lasting changes in `spec.py` (or save an edited diagram under another name).
 
 ## Limits
 

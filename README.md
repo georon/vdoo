@@ -1,41 +1,48 @@
 # vdoo
 
-A desktop editor for database schemas. Design tables and relationships, see them as a Mermaid ER diagram, and ask AI
-(Claude, ChatGPT, or any OpenAI-compatible endpoint) to review or change the design. Around the schema it is also a
-small tabbed editor for the text, Markdown and HTML files that sit next to it.
+A desktop editor for data models and Odoo modules. Design tables and relationships, see them as a Mermaid ER diagram,
+and ask AI (Claude, ChatGPT, or any OpenAI-compatible endpoint) to review or change the design. Design Odoo models and
+views in Studio, or import an existing addon, and export an installable addon. Around the model it is also a small
+tabbed editor for the text, Markdown and HTML files that sit next to it.
 
-- **Diagram:** the schema is drawn with Mermaid's `erDiagram`. Click a table to edit its columns, or click a
+- **Diagram:** the model is drawn with Mermaid's `erDiagram`. Click a table to edit its columns, or click a
   relationship line or its label to edit the relationship. Ctrl+scroll or the zoom buttons zoom; **Fit** shows the
-  whole diagram, and an opened schema that is larger than the window starts fitted. View › Column comments in
-  diagram hides the comments in the drawing (they stay in the schema), which makes big diagrams much narrower.
+  whole diagram, and an opened model that is larger than the window starts fitted. View › Column comments in
+  diagram hides the comments in the drawing (they stay in the model), which makes big diagrams much narrower.
 - **Table editor:** every column with its data type, primary key (PK), foreign key (FK, with the column it
   references), nullability, uniqueness and comment. Reorder, add or remove columns.
 - **Relationship editor:** parent and child tables, cardinality on each side, identifying or not, label, and the
   foreign key column pairs. It can create the FK column for you.
-- **Mermaid tab:** the schema as Mermaid text. Edit it or paste a diagram and choose Apply. Mermaid has no syntax for
+- **Mermaid tab:** the model as Mermaid text. Edit it or paste a diagram and choose Apply. Mermaid has no syntax for
   which column a foreign key uses, so vdoo keeps the keys a relationship already had, reads a label that names the
   FK column (`partner_invoice_id`), and otherwise matches names such as `customer_id`, or `order_id` for `sale_order`.
-- **Ask AI:** the assistant sees the current schema. When it proposes changes, choose **Apply to diagram**; Ctrl+Z
+- **Ask AI:** the assistant sees the current model. When it proposes changes, choose **Apply to diagram**; Ctrl+Z
   undoes it.
-- **Files:** schemas are saved as `.vdoo` (JSON). Open `.mmd` Mermaid files too. Export Mermaid, SQL (`CREATE TABLE`
+- **Files:** models are saved as `.vdoomodel` (JSON; older `.vdoo` files still open). Open `.mmd` Mermaid files too. Export Mermaid, SQL (`CREATE TABLE`
   with keys) or an SVG image. File › Export as PDF (Ctrl+P) saves the active file tab as a PDF: Markdown rendered,
   rich text formatted, plain text as is. Images from the web or from file paths are not included in the PDF.
-- **Odoo apps:** Studio designs an Odoo app (models, fields, views, menus) and exports it as an installable addon.
-  **Studio › New app, step by step** starts with the app's specs instead: ten steps of questions (entities and fields,
+- **Odoo models and views:** Studio designs an Odoo module (models, fields, views, menus) and exports it as an
+  installable addon. Like an addon, it is kept as a `.vdoomodel` (the models, as in `models/*.py`) and a `.vdooview`
+  (views, actions and menus, as in `views/*.xml`) that links to it. **File › Import an Odoo addon folder** (or single
+  `.py` and `.xml` files) brings existing Odoo code into Studio, with a report of anything it can't design.
+  **Studio › New views, step by step** starts with the specs instead: ten steps of questions (entities and fields,
   which are Odoo's own models, lookups, master-detail lines, statuses, screens), an AI that can grill you on them, and
-  **Build the app in Studio**. Specs are saved as `.vdoospecs`. The same interview is a Claude Code skill,
+  **Build the views in Studio**. Specs can copy or link the models of existing `.vdoomodel` and `.vdooview` files, and a
+  build reads linked files again. Specs are saved as `.vdoospecs`. The same interview is a Claude Code skill,
   [grill-odoo-specs](.claude/skills/grill-odoo-specs/SKILL.md), that writes the `.vdoospecs` file from a chat.
 - **Odoo diagrams:** [odoo_native_tables/](odoo_native_tables/README.md) has ER diagrams of the main Odoo 19 apps,
   generated from the Odoo source.
 
 ## Files, tabs and editor modes
 
-- **Menu bar and toolbar:** File, Edit, Schema, Mode and View menus across the top, with a toolbar of the common
-  commands below it. The toolbar follows the active tab: schema tools on the Schema tab, the mode switch on a file tab.
+- **Menu bar and toolbar:** File, Edit, Model, Studio, Odoo, Mode and View menus across the top, with a toolbar of
+  the common commands below it. The toolbar follows the active tab: diagram tools on the Model tab, the mode switch on
+  a file tab.
 - **Files pane:** File › Open folder shows the folder as a tree in the left pane (the **Files** tab, next to Tables
   and Mermaid). Sub-folders load when opened. The folder is reopened the next time vdoo starts.
-- **Tabs:** every file opens in its own tab; a • marks unsaved changes. The first tab is always the schema.
-  `.vdoo`, `.mmd` and `.mermaid` files open there; everything else gets a file tab.
+- **Tabs:** every file opens in its own tab; a • marks unsaved changes. The first tab is always the Model tab.
+  `.vdoomodel`, `.mmd` and `.mermaid` files open there, `.vdooview` files in Studio's tabs, and everything else gets a
+  file tab.
 - **Three modes per file tab,** from the Mode menu or the toolbar:
   - **Text:** plain text.
   - **Rich text:** WYSIWYG with a formatting bar (bold, italic, underline, strikethrough, font size, lists,
@@ -47,7 +54,7 @@ small tabbed editor for the text, Markdown and HTML files that sit next to it.
 
 | Action | Shortcut |
 |---|---|
-| New file / New schema | Ctrl+N / Ctrl+Shift+N |
+| New file / New model | Ctrl+N / Ctrl+Shift+N |
 | Open file / Open folder | Ctrl+O / Ctrl+Shift+O |
 | Save / Save as (the active tab) | Ctrl+S / Ctrl+Shift+S |
 | Close tab | Ctrl+W |
@@ -93,7 +100,7 @@ https, except on this computer or your local network, where vdoo asks before the
 ```
 npm test            # model, Mermaid, SQL, text-editing and PDF tests, the Odoo diagrams; Claude Code lookup, file access and Odoo connection tests
 npm run build && npm run smoke              # drives the built app in a hidden window
-VDOO_SMOKE_AI=1 npm run smoke               # also asks your AI provider to change the schema
+VDOO_SMOKE_AI=1 npm run smoke               # also asks your AI provider to change the model
 ```
 
 On Windows, run the tests from a path with a capital drive letter (`C:\projects\vdoo`, as PowerShell and cmd do).

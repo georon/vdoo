@@ -9,6 +9,7 @@ const odoo = require("./odoo.cjs");
 const pdf = require("./pdf.cjs");
 const addon = require("./addon.cjs");
 const localOdoo = require("./local-odoo.cjs");
+const importOdoo = require("./import-odoo.cjs");
 const { csp } = require("./csp.cjs");
 
 const DIST = path.join(__dirname, "..", "dist");
@@ -20,9 +21,18 @@ const isAppUrl = (url) => {
   try { return url.startsWith("app://vdoo/") || (!!DEV_URL && new URL(url).origin === DEV_URL); } catch { return false; }
 };
 const CSP = csp();
-// Files vdoo opens from the command line or the OS: schemas (.vdoo), Odoo apps (.vdooapp) and app specs (.vdoospecs).
-const SCHEMA_FILE = /\.vdoo(app|specs)?$/i;
-const SAVE_EXT = { vdoo: /\.vdoo$/i, vdooapp: /\.vdooapp$/i, vdoospecs: /\.vdoospecs$/i };
+// Files vdoo opens from the command line or the OS: models (.vdoomodel), views (.vdooview) and specs (.vdoospecs), and the
+// older .vdoo schemas and .vdooapp apps.
+const SCHEMA_FILE = /\.vdoo(model|view|specs|app)?$/i;
+const SAVE_EXT = { vdoomodel: /\.vdoomodel$/i, vdooview: /\.vdooview$/i, vdoospecs: /\.vdoospecs$/i };
+const SAVE_FILTERS = {
+  vdoomodel: [{ name: "vdoo model", extensions: ["vdoomodel"] }],
+  vdooview: [{ name: "vdoo Odoo views", extensions: ["vdooview"] }],
+  vdoospecs: [{ name: "vdoo Odoo specs", extensions: ["vdoospecs"] }],
+  mermaid: [{ name: "Mermaid ER diagram", extensions: ["mmd"] }],
+  sql: [{ name: "SQL script", extensions: ["sql"] }],
+  svg: [{ name: "SVG image", extensions: ["svg"] }],
+};
 const MAX_FILE_BYTES = 20 * 1024 * 1024;
 
 protocol.registerSchemesAsPrivileged([
@@ -140,32 +150,41 @@ else {
     });
     const fileAccess = files.register(handle, { dialog, getWindow: () => win, statePath: path.join(app.getPath("userData"), "workspace.json") });
     addon.register(handle, { dialog, getWindow: () => win, startDir: () => fileAccess.folder || fileAccess.startDir() });
+    importOdoo.register(handle, { dialog, getWindow: () => win, startDir: () => fileAccess.folder || fileAccess.startDir(),
+      allowFile: (file) => fileAccess.addFile(file) });
     pdf.register(handle, { dialog, getWindow: () => win, BrowserWindow, session, locale: () => app.getLocale(),
       startDir: () => fileAccess.folder || fileAccess.startDir() });
     // The Edit menu acts on whatever has the focus in the page.
     handle("vdoo:edit", (_event, command) => {
       if (["undo", "redo", "cut", "copy", "paste", "selectAll"].includes(command)) win?.webContents[command]();
     });
-    // Saves to `file` when the page already has one (it came from an open or save dialog), else asks where.
-    handle("vdoo:save", async (_event, { text, file, suggestedName, kind }) => {
+    const askPath = async (kind, suggestedName) => {
+      const name = String(suggestedName || "model").replace(/[\\/:*?"<>|]/g, "_");
+      const start = fileAccess.folder || fileAccess.startDir();
+      const result = await dialog.showSaveDialog(win, { title: "Save", defaultPath: start ? path.join(start, name) : name, filters: SAVE_FILTERS[kind] });
+      return result.canceled || !result.filePath ? null : result.filePath;
+    };
+    // Where a new view file goes, so its model file can be saved next to it before either is written. Null when cancelled.
+    handle("vdoo:choose-save-path", (_event, { kind, suggestedName }) => {
+      if (!SAVE_EXT[kind]) throw new Error("Unknown file type.");
+      return askPath(kind, suggestedName);
+    });
+    // Saves to `file` when the page already has one (it came from an open or save dialog), else asks where. With
+    // `confirmReplace`, a file that is already there (a model saved next to a new view file) is replaced only if the person says so.
+    handle("vdoo:save", async (_event, { text, file, suggestedName, kind, confirmReplace }) => {
       if (typeof text !== "string" || text.length > MAX_FILE_BYTES) throw new Error("Nothing to save.");
-      const filters = {
-        vdoo: [{ name: "vdoo schema", extensions: ["vdoo"] }],
-        vdooapp: [{ name: "vdoo Odoo app", extensions: ["vdooapp"] }],
-        vdoospecs: [{ name: "vdoo Odoo app specs", extensions: ["vdoospecs"] }],
-        mermaid: [{ name: "Mermaid ER diagram", extensions: ["mmd"] }],
-        sql: [{ name: "SQL script", extensions: ["sql"] }],
-        svg: [{ name: "SVG image", extensions: ["svg"] }],
-      }[kind];
-      if (!filters) throw new Error("Unknown file type.");
-      // Saves in place only over a file of the same kind, so an app never overwrites a .vdoo schema (or the reverse).
+      if (!SAVE_FILTERS[kind]) throw new Error("Unknown file type.");
+      // Saves in place only over a file of the same kind, so a view file never overwrites a model (or the reverse).
       let target = SAVE_EXT[kind] && typeof file === "string" && SAVE_EXT[kind].test(file) && path.isAbsolute(file) ? file : null;
+      if (target && confirmReplace && fs.existsSync(target)) {
+        const { response } = await dialog.showMessageBox(win, { type: "question", title: "Replace file?", message: `${path.basename(target)} already exists. Replace it?`,
+          detail: `The views link to this model file:\n${target}`, buttons: ["Replace", "Save elsewhere…", "Cancel"], defaultId: 1, cancelId: 2 });
+        if (response === 2) return null;
+        if (response === 1) target = null;
+      }
       if (!target) {
-        const name = String(suggestedName || "schema").replace(/[\\/:*?"<>|]/g, "_");
-        const start = fileAccess.folder || fileAccess.startDir();
-        const result = await dialog.showSaveDialog(win, { title: "Save", defaultPath: start ? path.join(start, name) : name, filters });
-        if (result.canceled || !result.filePath) return null;
-        target = result.filePath;
+        target = await askPath(kind, suggestedName);
+        if (!target) return null;
       }
       fs.writeFileSync(target + ".tmp", text, "utf8");
       fs.renameSync(target + ".tmp", target);
