@@ -235,6 +235,9 @@ table.columns tr.is-fk { background: var(--fk-bg); }
 .odoo-settings .odoo-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 7px 10px; }
 .odoo-settings .odoo-fields label { display: grid; gap: 4px; font-size: 12.5px; color: var(--text-2); }
 .odoo-settings .odoo-fields label:first-child { grid-column: 1 / -1; }
+.local-odoo-fields { display: grid; gap: 7px; }
+.local-odoo-fields label { display: grid; gap: 4px; font-size: 12.5px; color: var(--text-2); }
+.local-odoo-fields textarea { font: 12.5px/1.45 ui-monospace, "Cascadia Code", Consolas, monospace; resize: vertical; }
 .odoo-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .odoo-password { display: grid; gap: 10px; }
 .odoo-password p { margin: 0; overflow-wrap: anywhere; }

@@ -35,6 +35,26 @@ export const className = (model: string) => model.split(/[._]/).filter(Boolean).
 /** The model's table name, which is also how Odoo names its ir.model XML id. */
 export const tableName = (model: string) => model.replace(/\./g, "_");
 
+/** PostgreSQL cuts names at 63 bytes, and Odoo refuses longer table names. */
+const PG_NAME_MAX = 63;
+
+/**
+ * The table a many2many field keeps its pairs in. Odoo's own name is `<a>_<b>_rel` (the two tables sorted), with a
+ * `<table>_id` column per side. That fails for long model names (over 63 characters) and for a model linked to itself,
+ * so those get a name of their own, written into the field as relation/column1/column2.
+ */
+export function m2mRelation(modelName: string, f: OdooField): { table: string; column1: string; column2: string; explicit: boolean } {
+  const own = tableName(modelName), other = tableName(f.comodel);
+  const [a, b] = [own, other].sort();
+  const table = `${a}_${b}_rel`, column1 = `${own}_id`, column2 = `${other}_id`;
+  if (own !== other && table.length <= PG_NAME_MAX && column1.length <= PG_NAME_MAX && column2.length <= PG_NAME_MAX)
+    return { table, column1, column2, explicit: false };
+  const suffix = `_${f.name}_rel`;
+  const last = (model: string) => model.split(".").pop()!.slice(0, 50);
+  const c1 = `${last(modelName)}_id`, c2 = `${last(f.comodel)}_id`;
+  return { table: `${own.slice(0, PG_NAME_MAX - suffix.length)}${suffix}`, column1: c1, column2: c1 === c2 ? `related_${c2}` : c2, explicit: true };
+}
+
 /** Modules that define common comodels, so depending on them is automatic. */
 const COMODEL_MODULES: [RegExp, string][] = [
   [/^(res|ir|base)\./, "base"], [/^mail\./, "mail"], [/^product\./, "product"], [/^uom\./, "uom"], [/^sale\./, "sale"], [/^purchase\./, "purchase"],
@@ -102,12 +122,19 @@ function defaultValue(f: OdooField): string | null {
   }
 }
 
-/** `expand`: the field groups a kanban that shows every column, so it gets group_expand. */
-export function fieldLine(f: OdooField, expand = false): string {
+/**
+ * `expand`: the field groups a kanban that shows every column, so it gets group_expand. `modelName` is the model the field
+ * belongs to, so a many2many whose default table name would be too long gets one of its own.
+ */
+export function fieldLine(f: OdooField, expand = false, modelName?: string): string {
   const args: string[] = [];
   if (f.ttype === "selection") args.push(`[${f.selection.map(([k, l]) => `(${py(k)}, ${py(l)})`).join(", ")}]`);
   if (f.ttype === "many2one" || f.ttype === "one2many" || f.ttype === "many2many") args.push(py(f.comodel));
   if (f.ttype === "one2many") args.push(py(f.inverseName));
+  if (f.ttype === "many2many" && modelName && f.comodel) {
+    const rel = m2mRelation(modelName, f);
+    if (rel.explicit) args.push(`relation=${py(rel.table)}`, `column1=${py(rel.column1)}`, `column2=${py(rel.column2)}`);
+  }
   args.push(`string=${py(f.string || titleCase(f.name))}`);
   if (f.required) args.push("required=True");
   if (f.readonly) args.push("readonly=True");
@@ -181,7 +208,7 @@ function modelPy(app: OdooApp, model: OdooModel): string {
     if (rec && rec.name !== "name") head.push(`    _rec_name = ${py(rec.name)}`);
   }
   const expanded = new Set(app.views.flatMap((v) => (v.modelId === model.id && v.type === "kanban" && v.arch.expandGroups ? [v.arch.groupByFieldId] : [])));
-  const body = [...model.fields.map((f) => fieldLine(f, expanded.has(f.id))), ...extra.fields].map((l) => `    ${l}`);
+  const body = [...model.fields.map((f) => fieldLine(f, expanded.has(f.id), model.name)), ...extra.fields].map((l) => `    ${l}`);
   const methods = extra.methods.map((m) => m.map((l) => `    ${l}`).join("\n"));
   const imports = `from odoo import ${extra.usesApi ? "api, " : ""}fields, models`;
   return [imports, "", "", [...head, "", ...body].join("\n") + (methods.length ? "\n\n" + methods.join("\n\n") : ""), ""].join("\n");

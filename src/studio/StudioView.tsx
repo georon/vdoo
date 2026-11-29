@@ -327,7 +327,8 @@ function CodeView({ app, problems, onExport }: { app: OdooApp; problems: Problem
 }
 
 // ── New app ──────────────────────────────────────────────────────────────────────────────
-export function NewAppDialog({ fromDiagram, onCreate, onClose }: { fromDiagram: boolean; onCreate: (input: { name: string; model: string; version: OdooVersion }) => void; onClose: () => void }) {
+export function NewAppDialog({ fromDiagram, onCreate, onClose, onStepByStep }: { fromDiagram: boolean; onCreate: (input: { name: string; model: string; version: OdooVersion }) => void;
+  onClose: () => void; onStepByStep?: () => void }) {
   const [name, setName] = useState("");
   const [model, setModel] = useState("");
   const [version, setVersion] = useState<OdooVersion>("19.0");
@@ -344,5 +345,7 @@ export function NewAppDialog({ fromDiagram, onCreate, onClose }: { fromDiagram: 
     </form>
     <p className="hint">{fromDiagram ? "Each table becomes a model, foreign keys become many2one fields with a one2many back, and every model gets a form, a list and a menu."
       : "The app gets a top menu, and the model a name field, a form view, a list view and a menu. Design them in Studio, then export an installable addon."}</p>
+    {!fromDiagram && onStepByStep && <p className="hint">Not sure yet what it needs? <button className="link" onClick={onStepByStep}>Answer questions step by step</button>{" "}
+      (entities, fields, Odoo's own models, lookups, statuses and screens), then build the app from the answers.</p>}
   </Modal>;
 }

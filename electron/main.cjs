@@ -8,6 +8,7 @@ const files = require("./files.cjs");
 const odoo = require("./odoo.cjs");
 const pdf = require("./pdf.cjs");
 const addon = require("./addon.cjs");
+const localOdoo = require("./local-odoo.cjs");
 const { csp } = require("./csp.cjs");
 
 const DIST = path.join(__dirname, "..", "dist");
@@ -19,9 +20,9 @@ const isAppUrl = (url) => {
   try { return url.startsWith("app://vdoo/") || (!!DEV_URL && new URL(url).origin === DEV_URL); } catch { return false; }
 };
 const CSP = csp();
-// Files vdoo opens from the command line or the OS: schemas (.vdoo) and Odoo apps (.vdooapp).
-const SCHEMA_FILE = /\.vdoo(app)?$/i;
-const SAVE_EXT = { vdoo: /\.vdoo$/i, vdooapp: /\.vdooapp$/i };
+// Files vdoo opens from the command line or the OS: schemas (.vdoo), Odoo apps (.vdooapp) and app specs (.vdoospecs).
+const SCHEMA_FILE = /\.vdoo(app|specs)?$/i;
+const SAVE_EXT = { vdoo: /\.vdoo$/i, vdooapp: /\.vdooapp$/i, vdoospecs: /\.vdoospecs$/i };
 const MAX_FILE_BYTES = 20 * 1024 * 1024;
 
 protocol.registerSchemesAsPrivileged([
@@ -130,6 +131,9 @@ else {
     ai.register(handle, (channel, payload) => win?.webContents.send(channel, payload), { confirmLocal: confirmLocalAddress });
     odoo.register(handle, { fetch: ai.guardedFetch, resolve: ai.resolveAddress, confirmLocal: confirmLocalAddress, file: ai.file, writeAtomic: ai.writeAtomic });
 
+    localOdoo.register(handle, { file: ai.file, writeAtomic: ai.writeAtomic, dialog, getWindow: () => win,
+      logPath: path.join(app.getPath("userData"), "local-odoo.log") });
+
     handle("vdoo:pending-file", () => {
       const file = pendingFiles.shift();
       try { return file ? readSchemaFile(file) : null; } catch { return null; }
@@ -148,6 +152,7 @@ else {
       const filters = {
         vdoo: [{ name: "vdoo schema", extensions: ["vdoo"] }],
         vdooapp: [{ name: "vdoo Odoo app", extensions: ["vdooapp"] }],
+        vdoospecs: [{ name: "vdoo Odoo app specs", extensions: ["vdoospecs"] }],
         mermaid: [{ name: "Mermaid ER diagram", extensions: ["mmd"] }],
         sql: [{ name: "SQL script", extensions: ["sql"] }],
         svg: [{ name: "SVG image", extensions: ["svg"] }],

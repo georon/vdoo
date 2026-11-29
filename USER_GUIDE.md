@@ -11,7 +11,7 @@ click.
 
 1. [Text editor](#1-text-editor): plain text, rich text and Markdown files
 2. [DB schema editor](#2-db-schema-editor): tables, relationships and the ER diagram
-3. [Odoo app designer (Studio)](#3-odoo-app-designer-studio): models, fields, views (form, list, kanban, calendar, pivot, graph, search), menus, addon export
+3. [Odoo app designer (Studio)](#3-odoo-app-designer-studio): app specs step by step, models, fields, views (form, list, kanban, calendar, pivot, graph, search), menus, addon export
 4. [Ask AI](#4-ask-ai): an assistant that reviews and designs schemas
 5. [Files and folders](#5-files-and-folders): opening, saving, the Files pane and file types
 6. [Settings](#6-settings): theme, AI provider, default folder and Odoo connection
@@ -189,11 +189,48 @@ An app opens in **two tabs** next to the schema tab, so you can work on a schema
 
 The schema and the app each have their own file, Save, undo history and unsaved-changes dot.
 
+### Starting from specs, step by step
+
+When you aren't sure yet what the app needs, start with its **specs**. **Studio › New app, step by step (specs)…** (also
+**File › New Odoo app, step by step…**) opens a **✎ Specs:** tab that interviews you in ten steps:
+
+| Step | What it settles |
+|---|---|
+| 1. The app | Name, short description, description, category and Odoo version |
+| 2. Users and goals | Who uses it, their roles, the problem it solves, and the Odoo apps it works with |
+| 3. Main entities and fields | The few things the app is about, and each one's fields (label, type, links, choices, required) |
+| 4. Odoo's own models | For each entity: new, similar to an Odoo model, the same plus extra fields (extend), or the same as it is (use) |
+| 5. Lookups | The lists users pick from (categories, tags), which entities use them, and whether a record picks one or several |
+| 6. Supporting entities | Lines, logs and the like |
+| 7. Master and detail | Which records belong to another and show as its lines, and what deleting the master does |
+| 8. Statuses and tracking | The steps a record goes through, and the chatter |
+| 9. Screens | List, form, kanban, calendar, pivot, graph and search for each entity; the kanban columns, calendar dates and the number to total; the menu it sits in |
+| 10. Review and build | A summary, what still needs an answer, and open questions |
+
+- **The questions:** each step lists the questions to answer, and the answers to push back on, beside the inputs.
+- **Grill me on this step:** opens **Ask AI**, which asks you those questions one at a time and challenges vague answers.
+  Its updated specs come with an **Apply to specs** button, and **Ctrl+Z** undoes it.
+- **Progress:** a step gets a ✓ when it is answered, and a count when something needs fixing; **Review and build**
+  lists everything left, with links to the steps.
+- **Build the app in Studio** (on the specs page, in the toolbar, or **Studio › Build the app from the specs**) makes the
+  app and opens it in Studio, while the specs stay open in their tab:
+  - each entity becomes a model;
+  - each lookup becomes a many2one field (a many2many for "several") on the entities that use it;
+  - each master-detail pair becomes a required many2one on the detail and a one2many (a tab of lines) on the master;
+  - statuses become a status bar with a button for each next step, and "Back to" the first one;
+  - screens become views, actions and menus, with lookups under **Configuration**.
+  
+  Build again after changing the specs; the result is the same app each time for the same answers. Changes you make in
+  Studio aren't copied back to the specs.
+- **Saving:** specs are saved as **`.vdoospecs`** files (JSON). **Studio › Open the example specs** shows a complete
+  set, for an equipment maintenance app.
+
 ### Creating, opening and closing an app
 
 | To… | Use |
 |---|---|
-| Create a new app | **Studio › New Odoo app…**, then enter the app name, its first model and the Odoo version, and click **Create** |
+| Create an app step by step | **Studio › New app, step by step (specs)…**; see above |
+| Create a blank app | **Studio › New blank Odoo app…**, then enter the app name, its first model and the Odoo version, and click **Create** |
 | Make an app from the schema | **Studio › Make an Odoo app from the schema diagram…**. Each table becomes a model, each foreign key becomes a many2one field with a one2many back, and every model gets a form, a list and a menu. |
 | Try the example | **Studio › Open the example app** (a Purchase Requests app) |
 | Open a saved app | **File › Open file…** and pick a `.vdooapp` file, or click one in the **Files** tab |
@@ -406,6 +443,27 @@ the Studio tab, or **File › Export Odoo addon…** / **Studio › Export Odoo 
 
 Exporting needs the desktop app. In the browser version, copy the files from **Generated code** instead.
 
+#### Running Odoo on this computer
+
+The **Odoo** menu runs your own shell commands for a local Odoo server: **Start local Odoo**, **Stop local Odoo** and
+**Install a module…**. Set the commands first in **Settings › Local Odoo commands** (also **Odoo › Local Odoo
+commands…**). Each one opens a window that shows the command's output and whether it worked.
+
+- **Install a module…** asks for the module name, filled in with the open app's technical name. It replaces `{module}`
+  in the install command, for example `python3 odoo-bin -c odoo.conf -d odoo -i {module} --stop-after-init --no-http`.
+  With no `{module}`, the module name is `$1` instead, as in `bash installModule.sh $1`. The name may have only
+  letters, digits and underscores.
+- **Parameters:** a command that uses `$1`, `$2` … (or `${1}`) asks for those values each time you run it, starting
+  from the values you gave last time. A command with no parameters runs straight away. The values reach the shell
+  as arguments, not as part of the command, so spaces or symbols in them are passed through as they are; quote them
+  in the command as usual (`"$1"`). Write `\$1` for a literal `$1`. Parameters need bash, so they don't work on Windows.
+- A start command should put Odoo in the background (end it with `&`). vdoo waits up to 30 seconds for a start
+  command, a minute for a stop command and 15 minutes for an install, then stops waiting and leaves the command running.
+- Only one command runs at a time. Commands run without input, so a script that asks a question (`read`) gets an
+  empty answer.
+
+Running commands needs the desktop app.
+
 ---
 
 ## 4. Ask AI
@@ -421,6 +479,7 @@ design, explain it, or propose a new one.
 | Ask a question | Type it and click **Send**. Click **Stop** to cancel an answer. |
 | Use a suggestion | Click one of the suggested questions, such as "Review this schema for problems" or "Normalize this schema to 3NF" |
 | Start over | The **+** (**New conversation**) button at the top of the panel |
+| Be interviewed about app specs | On the **Specs** tab, click **Grill me on this step**, or a suggestion. The AI asks one question at a time and replies with updated specs; click **Apply to specs** to use them. |
 | Use the AI's design | Click **Apply to diagram** under a proposed schema. It goes into the schema tab, and **Ctrl+Z** undoes it. If you're on an app tab, vdoo asks first, and the app itself is never changed. |
 
 The first time you use it, the panel walks you through connecting. For Claude, that means **Get Claude Code** and
@@ -444,18 +503,19 @@ The first time you use it, the panel walks you through connecting. For Claude, t
 |---|---|
 | `.vdoo` | The schema tab (DB schema editor) |
 | `.vdooapp` | The **Studio:** and **Diagram:** tabs (Odoo app designer) |
+| `.vdoospecs` | The **Specs:** tab (an Odoo app's specs, answered step by step) |
 | `.mmd`, `.mermaid` | The schema tab, read from Mermaid. Saving stores it as a `.vdoo` file. |
 | `.md`, `.markdown` | A file tab in Markdown mode |
 | `.html`, `.htm` | A file tab in rich text mode |
 | Anything else (text) | A file tab in text mode |
 
 **What Save does:** it acts on the active tab. On the schema tab it writes `.vdoo`, on either app tab it writes
-`.vdooapp`, and on a file tab it writes the file. vdoo never saves an app over a `.vdoo` schema file, or the reverse.
+`.vdooapp`, on the specs tab it writes `.vdoospecs`, and on a file tab it writes the file. vdoo never saves an app over a `.vdoo` schema file, or the reverse.
 
 **Limits:** for safety, vdoo only reads and writes inside the folder you opened and the files you picked in a dialog.
 It doesn't open binary files, or files over 10 MB.
 
-**Exiting:** **File › Exit**, or close the window. If anything is unsaved (the schema, the app or a file), vdoo lists
+**Exiting:** **File › Exit**, or close the window. If anything is unsaved (the schema, the app, the specs or a file), vdoo lists
 it and asks before closing.
 
 ---
@@ -470,6 +530,7 @@ Open **File › Settings…** or the **Settings** toolbar button.
 | **Files** | The **Default directory** where the Open and Save dialogs start. **Choose…** sets it and **Clear** removes it. |
 | **Ask AI** | The AI provider. **Claude** uses your Claude subscription through Claude Code, and **Check again** re-detects it. **ChatGPT** uses "Sign in with ChatGPT", with **Sign out**. A **custom endpoint** takes a base URL, an optional key (kept in the OS credential store) and a model. |
 | **Odoo** | The Odoo **URL** (for example `http://localhost:8069`), the **admin user** and, optionally, the **database**. **Save** stores them, and **Test connection** asks for the password and signs in. The password is never saved. Addresses must use https, except on this computer or your local network, where vdoo asks before connecting the first time. |
+| **Local Odoo commands** | The shell commands the **Odoo** menu runs: a **working folder** (empty for your home folder) and the **start**, **stop** and **install** commands. The install command must contain `{module}` or `$1`. Use `$1`, `$2` … for values vdoo asks for each time. **Save commands** shows them in a confirmation window first, because vdoo runs them as you, in a login shell (`bash -lc`, `cmd` on Windows). |
 
 ---
 

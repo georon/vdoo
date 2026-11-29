@@ -2,7 +2,7 @@ interface SchemaFile { path: string; name: string; text: string }
 
 interface VdooDesktop {
   pendingFile(): Promise<SchemaFile | null>;
-  save(request: { text: string; file?: string | null; suggestedName: string; kind: "vdoo" | "vdooapp" | "mermaid" | "sql" | "svg" }): Promise<{ path: string; name: string } | null>;
+  save(request: { text: string; file?: string | null; suggestedName: string; kind: "vdoo" | "vdooapp" | "vdoospecs" | "mermaid" | "sql" | "svg" }): Promise<{ path: string; name: string } | null>;
   openLink(url: string): Promise<void>;
   close(): Promise<void>;
   /** View › Theme: the window frame and native controls follow it (Electron's nativeTheme). */
@@ -18,6 +18,7 @@ interface VdooDesktop {
   files: VdooFiles;
   ai: VdooAi;
   odoo: VdooOdoo;
+  localOdoo: VdooLocalOdoo;
 }
 
 type EditCommand = "undo" | "redo" | "cut" | "copy" | "paste" | "selectAll";
@@ -92,6 +93,24 @@ interface VdooOdoo {
   save(input: { url: string; user: string; database: string }): Promise<{ ok: boolean; status?: OdooStatus; error?: string }>;
   /** Signs in with the saved URL and user. The password is used for this call and not kept. */
   connect(password: string): Promise<{ ok: boolean; connection?: OdooConnection; error?: string }>;
+}
+
+type LocalOdooAction = "start" | "stop" | "install";
+
+/** The saved commands; `install` holds {module} (or $1) where the module name goes. An empty cwd means the home folder. */
+interface LocalOdooCommands { start: string; stop: string; install: string; cwd: string }
+
+/** Which command is running, and the $N parameters each command asks for (e.g. ["$1", "$2"]). */
+interface LocalOdooStatus extends LocalOdooCommands { running: LocalOdooAction | null; params: Record<LocalOdooAction, string[]> }
+
+interface LocalOdooRun { ok: boolean; error?: string; needsSetup?: boolean; code?: number | null; stillRunning?: boolean; output?: string; command?: string }
+
+interface VdooLocalOdoo {
+  status(): Promise<LocalOdooStatus>;
+  /** New or changed commands are shown in a native dialog and saved only if the person approves them. */
+  save(input: LocalOdooCommands): Promise<{ ok: boolean; status?: LocalOdooStatus; error?: string }>;
+  /** Runs a saved command with `args` for its $N parameters; resolves when it exits (or, if it keeps going, after a while) with the end of its output. */
+  run(action: LocalOdooAction, moduleName?: string, args?: string[]): Promise<LocalOdooRun>;
 }
 
 interface Window {

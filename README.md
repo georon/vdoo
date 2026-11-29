@@ -20,6 +20,11 @@ small tabbed editor for the text, Markdown and HTML files that sit next to it.
 - **Files:** schemas are saved as `.vdoo` (JSON). Open `.mmd` Mermaid files too. Export Mermaid, SQL (`CREATE TABLE`
   with keys) or an SVG image. File › Export as PDF (Ctrl+P) saves the active file tab as a PDF: Markdown rendered,
   rich text formatted, plain text as is. Images from the web or from file paths are not included in the PDF.
+- **Odoo apps:** Studio designs an Odoo app (models, fields, views, menus) and exports it as an installable addon.
+  **Studio › New app, step by step** starts with the app's specs instead: ten steps of questions (entities and fields,
+  which are Odoo's own models, lookups, master-detail lines, statuses, screens), an AI that can grill you on them, and
+  **Build the app in Studio**. Specs are saved as `.vdoospecs`. The same interview is a Claude Code skill,
+  [grill-odoo-specs](.claude/skills/grill-odoo-specs/SKILL.md), that writes the `.vdoospecs` file from a chat.
 - **Odoo diagrams:** [odoo_native_tables/](odoo_native_tables/README.md) has ER diagrams of the main Odoo 19 apps,
   generated from the Odoo source.
 

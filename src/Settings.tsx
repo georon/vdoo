@@ -3,6 +3,7 @@ import { Modal } from "./Modal";
 import { CLAUDE_CODE_URL, PROVIDERS, savedProvider, saveAiPreference, signInChatGPT, type AiProvider } from "./ai";
 import { CustomEndpointSettings } from "./CustomEndpointSettings";
 import { OdooSettings } from "./OdooSettings";
+import { LocalOdooSettings } from "./LocalOdoo";
 import { type Theme, THEMES } from "./theme";
 
 export function Settings({ theme, onTheme, onClose }: { theme: Theme; onTheme: (theme: Theme) => void; onClose: () => void }) {
@@ -71,6 +72,11 @@ export function Settings({ theme, onTheme, onClose }: { theme: Theme; onTheme: (
       <h3>Odoo</h3>
       {!window.vdooDesktop?.odoo ? <p className="hint">The Odoo connection is available in the desktop app.</p>
         : <OdooSettings odoo={window.vdooDesktop.odoo} />}
+    </section>
+    <section className="settings">
+      <h3>Local Odoo commands</h3>
+      {!window.vdooDesktop?.localOdoo ? <p className="hint">Running commands on this computer is available in the desktop app.</p>
+        : <LocalOdooSettings local={window.vdooDesktop.localOdoo} />}
     </section>
   </Modal>;
 }

@@ -4,6 +4,7 @@ import { TableEditor } from "./TableEditor";
 import { RelationEditor } from "./RelationEditor";
 import { AiPanel } from "./AiPanel";
 import { Settings } from "./Settings";
+import { LocalOdooDialog } from "./LocalOdoo";
 import { type Schema, CARDINALITY, deserialize, emptySchema, foreignKeysOf, newTable, serialize, tableById, validate } from "./model";
 import { fromMermaid, toMermaid } from "./mermaid";
 import { toSql } from "./sql";
@@ -14,7 +15,7 @@ import { Explorer } from "./Explorer";
 import { type Doc, DocEditor, FIND_EVENT } from "./DocEditor";
 import { docToPrintHtml, pdfName, printInBrowser } from "./exportPdf";
 import { highlight } from "./ColorPicker";
-import { type DocMode, DEFAULT_NAMES, MODE_LABELS, baseName, isAppPath, isSchemaPath, modeForPath } from "./textEdit";
+import { type DocMode, DEFAULT_NAMES, MODE_LABELS, baseName, isAppPath, isSchemaPath, isSpecsPath, modeForPath } from "./textEdit";
 import { type StudioPage, NewAppDialog, StudioView } from "./studio/StudioView";
 import { type OdooApp, addModel, modelById, newApp } from "./odoo/studioModel";
 import { appToSchema, schemaToApp } from "./odoo/convert";
@@ -22,6 +23,13 @@ import { validateApp } from "./odoo/validateApp";
 import { generateAddon } from "./odoo/generateAddon";
 import { exampleApp } from "./odoo/exampleApp";
 import { type Theme, THEMES, applyTheme, savedTheme } from "./theme";
+import { SpecsView } from "./specs/SpecsView";
+import { type AppSpec, entitiesOf, newSpec, serializeSpec } from "./specs/specModel";
+import { parseSpec } from "./specs/normalizeSpec";
+import { specProblems, specToApp } from "./specs/buildApp";
+import { exampleSpecs } from "./specs/exampleSpecs";
+import { type StepId, STEPS, stepIndex } from "./specs/questions";
+import { grillPrompt } from "./specs/specAi";
 
 const desktop = window.vdooDesktop;
 const MODES: DocMode[] = ["text", "rich", "markdown"];
@@ -30,24 +38,27 @@ const SCHEMA_TAB = "schema";
 /** The two tabs of the Odoo app (a .vdooapp file), shown while one is open: the Studio designer and the app's diagram. */
 const STUDIO_TAB = "studio";
 const APP_DIAGRAM_TAB = "app-diagram";
+/** The tab of an Odoo app's specs (a .vdoospecs file): the step-by-step interview that the app is built from. */
+const SPECS_TAB = "specs";
 const DOC_ZOOM_MIN = 0.5, DOC_ZOOM_MAX = 3;
 const clampDocZoom = (z: number) => Math.min(DOC_ZOOM_MAX, Math.max(DOC_ZOOM_MIN, z));
-type Editing = { kind: "table"; id: string } | { kind: "relation"; id: string | null } | { kind: "settings" } | { kind: "new-app"; fromDiagram: boolean } | null;
+type Editing = { kind: "table"; id: string } | { kind: "relation"; id: string | null } | { kind: "settings" } | { kind: "new-app"; fromDiagram: boolean }
+  | { kind: "local-odoo"; action: LocalOdooAction } | null;
 type FileRef = { path: string | null; name: string };
 /** The two documents that can be open side by side: the ER schema and the Odoo app. */
 type Slot = "schema" | "app";
-const stem = (name: string) => name.replace(/\.(vdooapp|vdoo|mmd|mermaid)$/i, "");
-const isModelPath = (path: string) => isSchemaPath(path) || isAppPath(path);
+const stem = (name: string) => name.replace(/\.(vdoospecs|vdooapp|vdoo|mmd|mermaid)$/i, "");
+const isModelPath = (path: string) => isSchemaPath(path) || isAppPath(path) || isSpecsPath(path);
 /** The document an Odoo app is kept in: the app plus the tables drawn from it. */
 const appDocument = (app: OdooApp): Schema => ({ ...emptySchema(app.name), ...appToSchema(app), odoo: app });
 
 /** Undo history: every committed change is a new snapshot. */
-function useHistory(initial: Schema) {
-  const [state, setState] = useState({ past: [] as Schema[], present: initial, future: [] as Schema[] });
-  const commit = useCallback((next: Schema) => setState((s) => (next === s.present ? s : { past: [...s.past.slice(-199), s.present], present: next, future: [] })), []);
+function useHistory<T>(initial: T) {
+  const [state, setState] = useState({ past: [] as T[], present: initial, future: [] as T[] });
+  const commit = useCallback((next: T) => setState((s) => (next === s.present ? s : { past: [...s.past.slice(-199), s.present], present: next, future: [] })), []);
   const undo = useCallback(() => setState((s) => (s.past.length ? { past: s.past.slice(0, -1), present: s.past[s.past.length - 1], future: [s.present, ...s.future] } : s)), []);
   const redo = useCallback(() => setState((s) => (s.future.length ? { past: [...s.past, s.present], present: s.future[0], future: s.future.slice(1) } : s)), []);
-  const reset = useCallback((schema: Schema) => setState({ past: [], present: schema, future: [] }), []);
+  const reset = useCallback((schema: T) => setState({ past: [], present: schema, future: [] }), []);
   return { schema: state.present, canUndo: state.past.length > 0, canRedo: state.future.length > 0, commit, undo, redo, reset };
 }
 
@@ -59,6 +70,13 @@ export function App() {
   const ah = useHistory(emptySchema());
   const [appFile, setAppFile] = useState<FileRef | null>(null);
   const [appSaved, setAppSaved] = useState<Schema>(ah.schema);
+  /** The specs: a third document, with its own file and history, null until specs are started or opened. */
+  const ph = useHistory<AppSpec | null>(null);
+  const [specFile, setSpecFile] = useState<FileRef | null>(null);
+  const [specSaved, setSpecSaved] = useState<AppSpec | null>(null);
+  const [specStep, setSpecStep] = useState<StepId>("app");
+  /** A question for the AI panel to send ("Grill me on this step"). */
+  const [aiPrompt, setAiPrompt] = useState<{ id: number; text: string } | null>(null);
   const [editing, setEditing] = useState<Editing>(null);
   const [docs, setDocs] = useState<Doc[]>([]);
   const [active, setActive] = useState(SCHEMA_TAB);
@@ -95,6 +113,10 @@ export function App() {
   const onModel = !doc;
   const onStudio = active === STUDIO_TAB && !!app;
   const onAppDiagram = active === APP_DIAGRAM_TAB && !!app;
+  const spec = ph.schema;
+  const onSpecs = active === SPECS_TAB && !!spec;
+  const specDirty = !!spec && spec !== specSaved;
+  const specName = specFile?.name ?? `${spec?.name.trim() || "New app"}.vdoospecs`;
   const tabSlot: Slot | null = active === SCHEMA_TAB ? "schema" : onStudio || onAppDiagram ? "app" : null;
   const slot: Slot = tabSlot ?? (lastSlot === "app" && app ? "app" : "schema");
   const schemaDirty = schema !== schemaSaved;
@@ -104,6 +126,8 @@ export function App() {
   const cur = slot === "app" ? { h: ah, file: appFile, dirty: appDirty, svg: appSvg, name: appName }
     : { h: sh, file: schemaFile, dirty: schemaDirty, svg: schemaSvg, name: schemaName };
   const curSchema = cur.h.schema;
+  /** The history that Undo and Redo act on: the specs' while their tab is shown. */
+  const hist = onSpecs ? ph : cur.h;
   const dirtyDocs = docs.filter((d) => d.content !== d.saved);
   const appProblems = useMemo(() => (app ? validateApp(app) : []), [app]);
   const schemaProblems = useMemo(() => validate(schema), [schema]);
@@ -115,18 +139,20 @@ export function App() {
   useEffect(() => { writeSetting("vdoo:doc-zoom", String(docZoom)); }, [docZoom]);
   useEffect(() => { if (tabSlot) setLastSlot(tabSlot); }, [tabSlot]);
   useEffect(() => {
-    const name = doc ? doc.name : cur.name;
-    document.title = `${(doc ? doc.content !== doc.saved : cur.dirty) ? "• " : ""}${name} — vdoo`;
+    const name = doc ? doc.name : onSpecs ? specName : cur.name;
+    document.title = `${(doc ? doc.content !== doc.saved : onSpecs ? specDirty : cur.dirty) ? "• " : ""}${name} — vdoo`;
   });
   useEffect(() => { if (!notice) return; const t = setTimeout(() => setNotice(null), 4000); return () => clearTimeout(t); }, [notice]);
   useEffect(() => { void desktop?.files.workspace().then((dir) => { if (dir) setFolder(dir); }); }, []);
   // Closing the app leaves its tabs with nothing to show.
   useEffect(() => { if ((active === STUDIO_TAB || active === APP_DIAGRAM_TAB) && !app) setActive(SCHEMA_TAB); }, [active, app]);
+  useEffect(() => { if (active === SPECS_TAB && !spec) setActive(SCHEMA_TAB); }, [active, spec]);
 
   const confirmDiscardSchema = () => !schemaDirty || window.confirm("Discard the unsaved changes to this schema?");
   const confirmDiscardApp = () => !appDirty || window.confirm(`Discard the unsaved changes to the Odoo app ${appName}?`);
+  const confirmDiscardSpecs = () => !specDirty || window.confirm(`Discard the unsaved changes to the specs ${specName}?`);
   const confirmQuit = () => {
-    const names = [...(schemaDirty ? [schemaName] : []), ...(appDirty ? [appName] : []), ...dirtyDocs.map((d) => d.name)];
+    const names = [...(schemaDirty ? [schemaName] : []), ...(appDirty ? [appName] : []), ...(specDirty ? [specName] : []), ...dirtyDocs.map((d) => d.name)];
     return !names.length || window.confirm(`Discard the unsaved changes to ${names.join(", ")}?`);
   };
 
@@ -144,6 +170,12 @@ export function App() {
 
   /** Opens a schema or app file: one holding an Odoo app goes to the Studio tabs, any other to the schema tab. */
   const load = (loaded: SchemaFile) => {
+    if (isSpecsPath(loaded.name)) {
+      let next: AppSpec;
+      try { next = parseSpec(loaded.text); } catch (e) { setNotice(`Couldn't open ${loaded.name}: ${e instanceof Error ? e.message : "unreadable file"}`); return; }
+      openSpecs(next, { path: loaded.path, name: loaded.name }, next);
+      return;
+    }
     let next: Schema;
     try {
       next = /\.(mmd|mermaid)$/i.test(loaded.name) ? { ...fromMermaid(loaded.text), name: stem(loaded.name) } : deserialize(loaded.text);
@@ -186,6 +218,7 @@ export function App() {
     if (existing) { setActive(existing.id); return; }
     if (path === schemaFile?.path) { setActive(SCHEMA_TAB); return; }
     if (path === appFile?.path) { setActive(STUDIO_TAB); return; }
+    if (path === specFile?.path) { setActive(SPECS_TAB); return; }
     opening.current.add(path);
     try {
       const result = await desktop.files.read(path);
@@ -350,13 +383,54 @@ export function App() {
     if (app && m && modelById(app, m[1])) openStudio({ kind: "model", modelId: m[1], tab: "fields", fieldId: m[2] });
   };
 
+  // --- Specs: the interview an app is built from ---
+  /** Puts specs in their tab, asking first when the open ones have unsaved changes. False when the user said no. */
+  function openSpecs(next: AppSpec, file: FileRef | null, saved: AppSpec | null) {
+    if (!confirmDiscardSpecs()) return false;
+    ph.reset(next); setSpecSaved(saved); setSpecFile(file); setSpecStep("app"); setEditing(null); setActive(SPECS_TAB);
+    return true;
+  }
+  const newSpecs = () => { const s = newSpec(); openSpecs(s, null, s); };
+  const saveSpecs = async (asNew = false) => {
+    if (!spec) return;
+    const text = serializeSpec(spec), suggestedName = specFile?.name ?? `${stem(spec.name.trim() || "app specs")}.vdoospecs`;
+    let result: { path: string | null; name: string } | null;
+    if (!desktop) { download(text, suggestedName); result = { path: null, name: suggestedName }; }
+    else {
+      try { result = await desktop.save({ text, kind: "vdoospecs", suggestedName, file: asNew ? null : specFile?.path }); }
+      catch (e) { setNotice(`Couldn't save: ${e instanceof Error ? e.message : "unknown error"}`); return; }
+      if (result) setTreeVersion((v) => v + 1);
+    }
+    if (!result) return;
+    setSpecSaved(spec); setSpecFile(result); setNotice(`Saved ${result.name}`);
+  };
+  const closeSpecs = () => {
+    if (!spec || !confirmDiscardSpecs()) return;
+    ph.reset(null); setSpecSaved(null); setSpecFile(null);
+    if (active === SPECS_TAB) setActive(SCHEMA_TAB);
+  };
+  /** Builds the app from the specs and opens it in Studio; the specs stay open in their tab. */
+  const buildFromSpecs = () => {
+    if (!spec) return;
+    const problems = specProblems(spec);
+    if (problems.length && !window.confirm(`${problems.length} answer${problems.length > 1 ? "s need" : " needs"} checking (see Review and build). Build the app anyway? You can fix the rest in Studio.`)) return;
+    const next = specToApp(spec);
+    if (loadApp(next)) setNotice(`Built ${next.models.length} models, ${next.views.length} views and ${next.menus.length} menus from the specs. They stay open in their tab.`);
+  };
+  /** Opens Ask AI and has it interview the user about one step. */
+  const grill = (step: StepId) => { setAiOpen(true); setAiPrompt({ id: Date.now(), text: grillPrompt(step) }); };
+  const applyAiSpecs = (json: string) => {
+    try { ph.commit(parseSpec(json)); setActive(SPECS_TAB); setNotice("Applied to the specs. Undo with Ctrl+Z."); }
+    catch (e) { setNotice(`Couldn't apply those specs: ${e instanceof Error ? e.message : "unreadable"}`); }
+  };
+
   // --- Commands shared by the menu bar, the toolbar and the keyboard ---
-  const save = (asNew = false) => void (doc ? saveDoc(doc, asNew) : saveModel(slot, asNew));
+  const save = (asNew = false) => void (doc ? saveDoc(doc, asNew) : onSpecs ? saveSpecs(asNew) : saveModel(slot, asNew));
   /** Cut, copy, paste and the like act on whatever has the focus; in a file tab so do undo and redo. */
   const editCommand = (command: EditCommand) => void (desktop ? desktop.edit(command) : document.execCommand(command));
-  const undoActive = () => (onModel ? cur.h.undo() : editCommand("undo"));
-  const redoActive = () => (onModel ? cur.h.redo() : editCommand("redo"));
-  const closeActive = () => { if (doc) closeDoc(doc.id); else if (tabSlot === "app") closeApp(); };
+  const undoActive = () => (onModel ? hist.undo() : editCommand("undo"));
+  const redoActive = () => (onModel ? hist.redo() : editCommand("redo"));
+  const closeActive = () => { if (doc) closeDoc(doc.id); else if (onSpecs) closeSpecs(); else if (tabSlot === "app") closeApp(); };
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -374,8 +448,8 @@ export function App() {
       else if (key === "f" && !event.shiftKey) { event.preventDefault(); if (doc) window.dispatchEvent(new Event(FIND_EVENT)); }
       else if (key === "b" && event.shiftKey) { event.preventDefault(); setSideOpen((v) => !v); }
       else if (!onModel) return;
-      else if (!typing && key === "z" && !event.shiftKey) { event.preventDefault(); cur.h.undo(); }
-      else if (!typing && (key === "y" || (key === "z" && event.shiftKey))) { event.preventDefault(); cur.h.redo(); }
+      else if (!typing && key === "z" && !event.shiftKey) { event.preventDefault(); hist.undo(); }
+      else if (!typing && (key === "y" || (key === "z" && event.shiftKey))) { event.preventDefault(); hist.redo(); }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -387,6 +461,7 @@ export function App() {
     { label: "File", items: [
       { label: "New file", shortcut: "Ctrl+N", onSelect: newDoc },
       { label: "New schema", shortcut: "Ctrl+Shift+N", onSelect: newSchema },
+      { label: "New Odoo app, step by step…", onSelect: newSpecs },
       "separator",
       { label: "Open file…", shortcut: "Ctrl+O", onSelect: () => void openFiles() },
       { label: "Open folder…", shortcut: "Ctrl+Shift+O", disabled: !desktop, onSelect: () => void openFolder() },
@@ -405,8 +480,8 @@ export function App() {
       ...(desktop ? ["separator" as const, { label: "Exit", onSelect: () => window.close() }] : []),
     ] },
     { label: "Edit", items: [
-      { label: "Undo", shortcut: "Ctrl+Z", disabled: onModel && !cur.h.canUndo, onSelect: undoActive },
-      { label: "Redo", shortcut: "Ctrl+Y", disabled: onModel && !cur.h.canRedo, onSelect: redoActive },
+      { label: "Undo", shortcut: "Ctrl+Z", disabled: onModel && !hist.canUndo, onSelect: undoActive },
+      { label: "Redo", shortcut: "Ctrl+Y", disabled: onModel && !hist.canRedo, onSelect: redoActive },
       "separator",
       { label: "Cut", shortcut: "Ctrl+X", onSelect: () => editCommand("cut") },
       { label: "Copy", shortcut: "Ctrl+C", onSelect: () => editCommand("copy") },
@@ -419,8 +494,14 @@ export function App() {
       { label: onAppSlot ? "Add model" : "Add table", onSelect: addTable },
       { label: "Add relationship", disabled: !schema.tables.length || onAppSlot, onSelect: addRelation },
     ] },
+    // Studio starts with the step-by-step specs, the guided way to an app; the blank app and the diagram follow.
     { label: "Studio", items: [
-      { label: "New Odoo app…", onSelect: () => setEditing({ kind: "new-app", fromDiagram: false }) },
+      { label: "New app, step by step (specs)…", onSelect: newSpecs },
+      { label: "Open the example specs", onSelect: () => { const s = exampleSpecs(); openSpecs(s, null, null); } },
+      { label: "Go to the specs", disabled: !spec, onSelect: () => setActive(SPECS_TAB) },
+      { label: "Build the app from the specs", disabled: !spec, onSelect: buildFromSpecs },
+      "separator",
+      { label: "New blank Odoo app…", onSelect: () => setEditing({ kind: "new-app", fromDiagram: false }) },
       { label: "Make an Odoo app from the schema diagram…", disabled: !schema.tables.length, onSelect: () => setEditing({ kind: "new-app", fromDiagram: true }) },
       { label: "Open the example app", onSelect: () => loadApp(exampleApp()) },
       "separator",
@@ -430,6 +511,15 @@ export function App() {
       "separator",
       { label: "Copy the app's diagram to the schema tab", disabled: !app, onSelect: copyAppDiagram },
       { label: "Close the app", disabled: !app, onSelect: closeApp },
+      { label: "Close the specs", disabled: !spec, onSelect: closeSpecs },
+    ] },
+    // Shell commands for an Odoo server on this computer, set in Settings › Local Odoo commands.
+    { label: "Odoo", items: [
+      { label: "Start local Odoo", disabled: !desktop?.localOdoo, onSelect: () => setEditing({ kind: "local-odoo", action: "start" }) },
+      { label: "Stop local Odoo", disabled: !desktop?.localOdoo, onSelect: () => setEditing({ kind: "local-odoo", action: "stop" }) },
+      { label: "Install a module…", disabled: !desktop?.localOdoo, onSelect: () => setEditing({ kind: "local-odoo", action: "install" }) },
+      "separator",
+      { label: "Local Odoo commands…", onSelect: () => setEditing({ kind: "settings" }) },
     ] },
     { label: "Mode", items: MODES.map((mode) => ({ label: MODE_LABELS[mode], shortcut: `Ctrl+Alt+${mode[0].toUpperCase()}`, disabled: !doc, checked: doc?.mode === mode, onSelect: () => setMode(mode) })) },
     { label: "View", items: [
@@ -463,8 +553,8 @@ export function App() {
       {desktop && <button className="btn ghost" title="Open folder (Ctrl+Shift+O)" onClick={() => void openFolder()}>Open folder</button>}
       <button className="btn ghost" title="Save (Ctrl+S)" onClick={() => save()}>Save</button>
       <span className="sep" />
-      <button className="btn ghost" title="Undo (Ctrl+Z)" disabled={onModel && !cur.h.canUndo} onClick={undoActive}>Undo</button>
-      <button className="btn ghost" title="Redo (Ctrl+Y)" disabled={onModel && !cur.h.canRedo} onClick={redoActive}>Redo</button>
+      <button className="btn ghost" title="Undo (Ctrl+Z)" disabled={onModel && !hist.canUndo} onClick={undoActive}>Undo</button>
+      <button className="btn ghost" title="Redo (Ctrl+Y)" disabled={onModel && !hist.canRedo} onClick={redoActive}>Redo</button>
       <span className="sep" />
       {doc ? <div className="segmented" role="group" aria-label="Editor mode">
         {MODES.map((mode) => <button key={mode} className={`btn ghost${doc.mode === mode ? " active" : ""}`} aria-pressed={doc.mode === mode}
@@ -477,7 +567,8 @@ export function App() {
       </div>}
       {doc && <button className="btn ghost" title="Export as PDF (Ctrl+P)" onClick={() => void exportPdf(doc)}>Export PDF</button>}
       {onStudio && <button className="btn primary" onClick={() => void exportAddon()}>Export addon…</button>}
-      {!doc && !onStudio && <>
+      {onSpecs && <button className="btn primary" onClick={buildFromSpecs}>Build the app in Studio</button>}
+      {!doc && !onStudio && !onSpecs && <>
         <button className="btn primary" onClick={addTable}>{onAppSlot ? "+ Model" : "+ Table"}</button>
         {!onAppSlot && <button className="btn ghost" disabled={!schema.tables.length} onClick={addRelation}>+ Relationship</button>}
         <select className="btn ghost" aria-label="Export" value="" onChange={(e) => { const v = e.target.value; e.target.value = ""; if (v) void exportAs(v as "mermaid" | "sql" | "svg"); }}>
@@ -491,7 +582,7 @@ export function App() {
 
     <div className="workspace">
       {/* Studio has its own navigation, so the sidebar steps aside to give the designer room. */}
-      {sideOpen && !onStudio && <aside className="sidebar">
+      {sideOpen && !onStudio && !onSpecs && <aside className="sidebar">
         <div className="tabs" role="tablist" aria-label="Sidebar">{sideTab("files", "Files")}{sideTab("tables", "Tables")}{sideTab("source", "Mermaid")}</div>
         {tab === "files" ? <Explorer folder={folder} activePath={doc ? doc.path : cur.file?.path ?? null} version={treeVersion}
           onOpenFile={(path) => void openPath(path)} onChooseFolder={() => void openFolder()} onRefresh={() => setTreeVersion((v) => v + 1)} />
@@ -509,6 +600,11 @@ export function App() {
             {/* Closing the schema leaves an empty one: the first tab is always the schema. */}
             {(schemaFile || schema.tables.length > 0) && <button className="doc-tab-close" title="Close schema" aria-label={`Close ${schemaName}`} onClick={newSchema}>×</button>}
           </div>
+          {spec && <div className={`doc-tab${onSpecs ? " active" : ""}`} onAuxClick={(event) => { if (event.button === 1) closeSpecs(); }}>
+            <button role="tab" aria-selected={onSpecs} className="doc-tab-name" title={specFile?.path ?? "The app's specs, answered step by step (not saved yet)"} onClick={() => setActive(SPECS_TAB)}>
+              <span className="doc-tab-kind" aria-hidden="true">✎</span>Specs: {spec.name.trim() || "New app"}{specDirty && dot}</button>
+            <button className="doc-tab-close" title="Close the specs (Ctrl+W)" aria-label={`Close specs ${spec.name}`} onClick={closeSpecs}>×</button>
+          </div>}
           {app && <>
             <div className={`doc-tab${onStudio ? " active" : ""}`} onAuxClick={(event) => { if (event.button === 1) closeApp(); }}>
               <button role="tab" aria-selected={onStudio} className="doc-tab-name" title={appFile?.path ?? "Design the Odoo app's models, views and menus (not saved yet)"} onClick={() => openStudio()}>
@@ -536,17 +632,22 @@ export function App() {
           <Diagram schema={appSchema} selected={null} comments={diagramComments} fitKey={appFit} onSvg={(s) => { appSvg.current = s; }}
             onTable={(id) => openTable(id, "app")} onRelation={(id) => openRelation(id, "app")} />
         </div>}
+        {spec && onSpecs && <SpecsView spec={spec} onSpec={ph.commit} step={specStep} onStep={setSpecStep} onBuild={buildFromSpecs}
+          onSave={() => void saveSpecs()} onGrill={grill} />}
         {app && onStudio && <StudioView app={app} onApp={commitApp} problems={appProblems} onExport={() => void exportAddon()} page={studioPage} onPage={setStudioPage} />}
         {docs.map((d) => <DocEditor key={d.id} doc={d} hidden={d.id !== active} zoom={docZoom} onChange={changeDoc} />)}
         <div className="statusbar">
           {doc ? <><span>{MODE_LABELS[doc.mode]}</span><span className="status-path">{doc.path ?? "Not saved yet"}</span></>
+            : onSpecs && spec ? <><span>App specs · {entitiesOf(spec, "main").length} main, {spec.entities.length} entities in all · step {stepIndex(specStep) + 1} of {STEPS.length}</span>
+              <span className="status-path">{specFile?.path ?? "Not saved yet"}</span></>
             : <><span>{onAppSlot && app ? `Odoo app ${app.technicalName} · ${app.models.length} models · ` : ""}{curSchema.tables.length} tables · {curSchema.relations.length} relationships</span>
               {problems.length > 0 && <span className="warn" title={problems.join("\n")}>{problems.length} problem{problems.length > 1 ? "s" : ""}: {problems[0]}</span>}</>}
         </div>
         {notice && <div className="toast" role="status">{notice}</div>}
       </main>
 
-      {aiOpen && <AiPanel schema={curSchema} onApply={(text) => void applyMermaid(text)} onSettings={() => setEditing({ kind: "settings" })} onClose={() => setAiOpen(false)} />}
+      {aiOpen && <AiPanel schema={curSchema} prompt={aiPrompt}
+        specs={onSpecs && spec ? { spec, step: specStep, name: specName, onApply: applyAiSpecs } : undefined} onApply={(text) => void applyMermaid(text)} onSettings={() => setEditing({ kind: "settings" })} onClose={() => setAiOpen(false)} />}
     </div>
 
     {editing?.kind === "table" && tableById(schema, editing.id) && <TableEditor key={editing.id} schema={schema} tableId={editing.id} onSave={sh.commit}
@@ -554,7 +655,9 @@ export function App() {
     {editing?.kind === "relation" && <RelationEditor key={editing.id ?? "new"} schema={schema} relationId={editing.id} onSave={sh.commit}
       onOpenTable={(id) => setEditing({ kind: "table", id })} onClose={() => setEditing(null)} />}
     {editing?.kind === "settings" && <Settings theme={theme} onTheme={chooseTheme} onClose={() => setEditing(null)} />}
-    {editing?.kind === "new-app" && <NewAppDialog fromDiagram={editing.fromDiagram} onClose={() => setEditing(null)} onCreate={(input) => createApp(input, editing.fromDiagram)} />}
+    {editing?.kind === "local-odoo" && desktop?.localOdoo && <LocalOdooDialog key={editing.action} local={desktop.localOdoo} action={editing.action}
+      defaultModule={app?.technicalName} onSettings={() => setEditing({ kind: "settings" })} onClose={() => setEditing(null)} />}
+    {editing?.kind === "new-app" && <NewAppDialog fromDiagram={editing.fromDiagram} onStepByStep={() => { setEditing(null); newSpecs(); }} onClose={() => setEditing(null)} onCreate={(input) => createApp(input, editing.fromDiagram)} />}
   </div>;
 }
 

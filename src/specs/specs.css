@@ -1,0 +1,89 @@
+/* The specs interview. Builds on studio.css (the .studio tokens, nav, tables and props) and the app's tokens. */
+.specs { --ok: #2b8a3e; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .specs { --ok: #69db7c; } }
+:root[data-theme="dark"] .specs { --ok: #69db7c; }
+
+.sp-steps { width: 230px; }
+.sp-steps ol { display: grid; gap: 1px; }
+.sp-num { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 11.5px; font-weight: 700;
+  border: 1px solid var(--border); background: var(--panel-2); color: var(--text-2); }
+.sp-num.done { background: var(--ok); border-color: var(--ok); color: var(--panel); }
+.sp-num.warn { border-color: var(--warn); color: var(--warn); }
+.st-nav-item.active .sp-num { border-color: var(--accent); color: var(--accent); }
+.st-nav-item.active .sp-num.done { color: var(--panel); background: var(--accent); }
+.sp-step-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sp-steps > .btn { margin-top: 6px; }
+
+.sp-page { display: flex; flex-direction: column; padding-bottom: 0; container-type: inline-size; }
+.sp-head small { color: var(--text-2); font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
+.sp-head h2 { font-size: 20px; margin: 2px 0 2px; }
+.sp-layout { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 18px; align-items: start; margin-top: 10px; }
+.sp-answers { display: grid; gap: 12px; min-width: 0; }
+.sp-questions { position: sticky; top: 0; display: block; padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--panel); font-size: 13px; }
+.sp-questions summary { cursor: pointer; list-style-position: outside; }
+.sp-questions summary h3 { display: inline; margin: 0; font-size: 13.5px; }
+.sp-questions[open] summary { margin-bottom: 8px; }
+.sp-questions > :not(summary) + :not(summary) { margin-top: 8px; }
+.sp-questions > button, .sp-questions > div { display: block; width: 100%; }
+.sp-questions h4 { margin: 10px 0 4px; font-size: 12.5px; color: var(--text-2); }
+.sp-questions ol, .sp-questions ul { margin: 0; padding-left: 18px; display: grid; gap: 5px; }
+.sp-questions li { line-height: 1.4; }
+.sp-problems { color: var(--warn); }
+.sp-problems h4 { color: var(--warn); }
+.sp-problems ul { margin: 4px 0 0; padding-left: 18px; display: grid; gap: 3px; }
+.sp-problems .link { color: inherit; font-weight: 600; }
+.sp-ok { color: var(--ok); font-weight: 600; margin: 0; }
+
+.sp-foot { position: sticky; bottom: 0; display: flex; gap: 8px; padding: 12px 0 14px; margin-top: 16px; border-top: 1px solid var(--border); background: var(--bg); }
+
+.sp-card { display: grid; gap: 10px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 10px; background: var(--panel); min-width: 0; }
+.sp-card h3, .sp-card h4 { margin: 0; }
+.sp-card textarea { width: 100%; resize: vertical; }
+.sp-grid-2 { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); margin: 0; }
+.sp-card .st-form-grid { margin: 0; }
+.sp-empty { color: var(--text-2); padding: 18px; border: 1px dashed var(--border); border-radius: 10px; text-align: center; margin: 0; }
+.sp-entity-head { display: flex; align-items: center; gap: 8px; }
+.sp-entity-name { font-size: 16px; font-weight: 600; flex: 0 1 320px; min-width: 0; }
+.sp-entity-desc { width: 100%; }
+.sp-suggest { margin: 0; padding: 6px 10px; border-radius: 6px; background: var(--fk-bg); }
+.sp-add { display: flex; gap: 8px; }
+.sp-add input { flex: 0 1 340px; min-width: 0; }
+.sp-checks { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.sp-inline { display: flex; gap: 4px; }
+.sp-inline input { flex: 1; min-width: 0; }
+.sp-center { text-align: center; }
+.sp-fields td:first-child { min-width: 140px; }
+.sp-fields td:nth-child(5) input { min-width: 110px; }
+.sp-legend { margin: 0; padding-left: 18px; display: grid; gap: 3px; font-size: 13px; color: var(--text-2); }
+.sp-legend strong { color: var(--text); }
+.sp-loose { display: grid; gap: 6px; }
+.sp-loose li { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.sp-loose li > span { font-weight: 600; }
+.sp-presets { display: flex; gap: 6px; flex-wrap: wrap; }
+.sp-statusbar { display: flex; flex-wrap: wrap; }
+.sp-statusbar span { padding: 3px 14px 3px 18px; font-size: 12px; background: var(--panel-2); border: 1px solid var(--border); margin-right: -1px;
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 0 100%, 8px 50%); }
+.sp-statusbar span:first-child { clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 0 100%); padding-left: 12px; }
+.sp-statusbar span.on { background: var(--odoo); color: var(--odoo-text); border-color: var(--odoo); }
+.sp-screens { display: flex; flex-wrap: wrap; gap: 6px; }
+.sp-screen { display: flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel-2); cursor: pointer; font-size: 13px; }
+.sp-screen:hover { border-color: var(--accent); }
+.sp-screen.on { border-color: var(--accent); background: var(--fk-bg); color: var(--accent); font-weight: 600; }
+.sp-actions { display: flex; gap: 8px; }
+
+/* Tables scroll inside their card rather than pushing the page wider; their inputs keep a usable width. */
+.sp-scroll { overflow-x: auto; min-width: 0; }
+.sp-scroll .st-table { margin-bottom: 4px; }
+.sp-fields select, .sp-native select { min-width: 140px; }
+.sp-fields td:nth-child(3) select, .sp-fields td:nth-child(3) input { min-width: 150px; }
+.sp-native input { min-width: 150px; }
+.sp-fields td:nth-child(6) input { min-width: 110px; }
+.sp-review td:nth-child(4) { min-width: 180px; }
+.sp-start { justify-self: start; }
+.sp-entity-head .btn { flex: none; }
+
+/* With the AI panel open the page gets narrow: the questions move above the answers. */
+@container (max-width: 940px) {
+  .sp-layout { grid-template-columns: minmax(0, 1fr); }
+  .sp-questions { position: static; order: -1; }
+}

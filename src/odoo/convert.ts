@@ -2,7 +2,7 @@
 // tables), and an existing diagram can become the starting point of an app.
 import { type Column, type Relation, type Schema, type Table, NAME } from "../model";
 import { type OdooApp, type OdooField, type OdooModel, type TType, addModel, defaultView, newApp, newField, slug, titleCase } from "./studioModel";
-import { tableName } from "./generateAddon";
+import { m2mRelation, tableName } from "./generateAddon";
 
 /** The PostgreSQL column type the ORM uses for a stored field (a port of odoo_native_tables/tools/columns.py). */
 export const SQL_TYPES: Record<TType, string | null> = {
@@ -53,13 +53,13 @@ export function appToSchema(app: OdooApp, previous?: Schema): Pick<Schema, "tabl
           identifying: false, label: f.name, columns: [{ fk: `${m.id}.${f.id}`, ref: parent.columns[0].id }] });
       }
       if (f.ttype === "many2many" && f.comodel) {
-        // The relation table the ORM creates: <a>_<b>_rel, with one column per side.
+        // The relation table the ORM creates (as the addon names it), with one column per side.
         const other = target(f.comodel);
-        const [a, b] = [child.name, other.name].sort();
+        const rel = m2mRelation(m.name, f);
         const relId = `m2m_${m.id}_${f.id}`;
-        const c1 = { id: `${relId}.1`, name: `${child.name}_id`, type: "int", pk: true, nullable: false, unique: false, comment: "" };
-        const c2 = { id: `${relId}.2`, name: `${other.name === child.name ? other.name + "_2" : other.name}_id`, type: "int", pk: true, nullable: false, unique: false, comment: "" };
-        tables.push({ id: relId, name: `${a}_${b}_rel`, comment: `${m.name}.${f.name}`, color: colors.get(relId) ?? "", columns: [c1, c2] });
+        const c1 = { id: `${relId}.1`, name: rel.column1, type: "int", pk: true, nullable: false, unique: false, comment: "" };
+        const c2 = { id: `${relId}.2`, name: rel.column2, type: "int", pk: true, nullable: false, unique: false, comment: "" };
+        tables.push({ id: relId, name: rel.table, comment: `${m.name}.${f.name}`, color: colors.get(relId) ?? "", columns: [c1, c2] });
         relations.push({ id: `${relId}_a`, parent: child.id, child: relId, parentCard: "one", childCard: "zeroOrMany", identifying: true, label: f.name, columns: [{ fk: c1.id, ref: child.columns[0].id }] });
         relations.push({ id: `${relId}_b`, parent: other.id, child: relId, parentCard: "one", childCard: "zeroOrMany", identifying: true, label: "", columns: [{ fk: c2.id, ref: other.columns[0].id }] });
       }

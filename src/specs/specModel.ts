@@ -1,0 +1,254 @@
+// The specs of an Odoo app, gathered step by step before anything is designed (a .vdoospecs file). Plain data, like the app:
+// every edit returns a new object so the undo history can hold it. buildApp.ts turns the specs into an OdooApp for Studio.
+import { type OdooVersion, type TType, type ViewMode, type ViewType, MODULE_NAME, isViewMode, newId, slug } from "../odoo/studioModel";
+
+/** Main entities are what the app is about; lookups are the lists users pick from; supporting ones hold lines, logs and the like. */
+export type EntityKind = "main" | "lookup" | "supporting";
+export const ENTITY_KINDS: { kind: EntityKind; label: string; plural: string }[] = [
+  { kind: "main", label: "Main entity", plural: "Main entities" },
+  { kind: "lookup", label: "Lookup", plural: "Lookups" },
+  { kind: "supporting", label: "Supporting entity", plural: "Supporting entities" },
+];
+export const kindLabel = (k: EntityKind) => ENTITY_KINDS.find((x) => x.kind === k)!.label;
+
+/**
+ * How an entity relates to what Odoo already has:
+ * - new: Odoo has nothing like it, so the app adds a model.
+ * - similar: Odoo has something like it, but the app keeps its own model (the native one is noted for reference).
+ * - extend: it is Odoo's model, with extra fields the app adds.
+ * - use: it is Odoo's model as it is; the app only points at it.
+ */
+export type NativeMatch = "new" | "similar" | "extend" | "use";
+export const MATCHES: { match: NativeMatch; label: string; hint: string }[] = [
+  { match: "new", label: "New: Odoo has nothing like it", hint: "The app adds its own model." },
+  { match: "similar", label: "Similar to an Odoo model", hint: "The app still adds its own model; the Odoo one is noted for reference." },
+  { match: "extend", label: "Same as an Odoo model, plus fields", hint: "The app adds the fields below to Odoo's model." },
+  { match: "use", label: "Same as an Odoo model, as it is", hint: "Nothing is added: the app's fields point at Odoo's model." },
+];
+/** Entities that live in Odoo's own model. */
+export const isNative = (e: SpecEntity) => e.match === "extend" || e.match === "use";
+
+export interface SpecField {
+  id: string;
+  label: string;
+  /** The technical name; empty means it is made from the label (see fieldName). */
+  name: string;
+  type: TType;
+  required: boolean;
+  /** For many2one and many2many: an entity id of these specs, or an Odoo model such as res.partner. */
+  target: string;
+  /** For selection: the choices, comma-separated ("Low, Normal, High"). */
+  options: string;
+  notes: string;
+}
+
+/** Which fields the screens are built around: field ids of the entity, or "". */
+export interface ScreenHints { groupBy: string; dateStart: string; dateStop: string; measure: string }
+
+export type MenuPlace = "main" | "configuration" | "none";
+export const MENU_PLACES: { place: MenuPlace; label: string }[] = [
+  { place: "main", label: "In the app's main menu" }, { place: "configuration", label: "Under Configuration" }, { place: "none", label: "No menu (opened from another record)" },
+];
+
+export interface SpecEntity {
+  id: string;
+  kind: EntityKind;
+  /** What users call it, in the singular: "Purchase request". */
+  name: string;
+  /** The model's technical name; empty means it is made from the app and the name. */
+  technicalName: string;
+  description: string;
+  match: NativeMatch;
+  /** The Odoo model for similar, extend and use, e.g. res.partner. */
+  nativeModel: string;
+  fields: SpecField[];
+  /** Lookups only: the entities that pick a value from it. */
+  usedBy: string[];
+  /** Lookups only: a record can pick several (tags, a many2many) instead of one (a many2one). */
+  multiple: boolean;
+  /** The steps a record goes through, in order ("Draft, Submitted, Approved"). Empty for none. */
+  statuses: string[];
+  /** Messages, followers, activities and tracked changes. */
+  chatter: boolean;
+  screens: ViewType[];
+  defaultScreen: ViewMode;
+  hints: ScreenHints;
+  menu: MenuPlace;
+}
+
+/** A master-detail pair: the detail's records belong to one master record and show as its lines. */
+export interface SpecRelation {
+  id: string;
+  masterId: string;
+  detailId: string;
+  /** The lines' label on the master's form, e.g. "Lines". */
+  label: string;
+  /** Deleting the master deletes its lines. */
+  cascade: boolean;
+}
+
+export interface AppSpec {
+  format: "vdoospecs";
+  version: 1;
+  name: string;
+  /** The addon's folder name; empty means x_<name>. */
+  technicalName: string;
+  /** One line, shown under the app's name. */
+  summary: string;
+  description: string;
+  category: string;
+  odooVersion: OdooVersion;
+  author: string;
+  /** Who uses the app, and what each kind of user does. */
+  audience: string;
+  /** User roles, one per line ("Requester: creates requests"). */
+  roles: string;
+  /** The problem it solves and what success looks like. */
+  goals: string;
+  /** Odoo apps it works with, as module names (sale, hr…). */
+  depends: string[];
+  entities: SpecEntity[];
+  relations: SpecRelation[];
+  /** Anything still to decide. */
+  openQuestions: string;
+}
+
+// ── Odoo's own models ─────────────────────────────────────────────────────────────────────
+/** Odoo models people commonly mean, with the words that suggest them and the module that defines them. */
+export const NATIVE_MODELS: { model: string; label: string; module: string; words: string[] }[] = [
+  { model: "res.partner", label: "Contact", module: "base", words: ["contact", "customer", "client", "vendor", "supplier", "partner", "company", "person", "patient", "member", "tenant"] },
+  { model: "res.users", label: "User", module: "base", words: ["user", "salesperson", "responsible", "owner", "assignee", "approver", "manager"] },
+  { model: "res.company", label: "Company", module: "base", words: ["branch", "subsidiary"] },
+  { model: "res.currency", label: "Currency", module: "base", words: ["currency"] },
+  { model: "res.country", label: "Country", module: "base", words: ["country"] },
+  { model: "res.country.state", label: "State / province", module: "base", words: ["state", "province", "region"] },
+  { model: "product.product", label: "Product", module: "product", words: ["product", "item", "article", "service", "sku", "part", "material"] },
+  { model: "product.category", label: "Product category", module: "product", words: ["product category"] },
+  { model: "uom.uom", label: "Unit of measure", module: "uom", words: ["unit", "uom", "measure"] },
+  { model: "hr.employee", label: "Employee", module: "hr", words: ["employee", "staff", "worker", "technician", "driver", "teacher", "doctor"] },
+  { model: "hr.department", label: "Department", module: "hr", words: ["department", "team"] },
+  { model: "project.project", label: "Project", module: "project", words: ["project"] },
+  { model: "project.task", label: "Task", module: "project", words: ["task", "todo", "to-do", "ticket"] },
+  { model: "sale.order", label: "Sales order", module: "sale", words: ["sales order", "quotation", "quote", "sale"] },
+  { model: "purchase.order", label: "Purchase order", module: "purchase", words: ["purchase order", "po"] },
+  { model: "account.move", label: "Invoice / bill", module: "account", words: ["invoice", "bill", "journal entry"] },
+  { model: "account.tax", label: "Tax", module: "account", words: ["tax", "vat"] },
+  { model: "stock.warehouse", label: "Warehouse", module: "stock", words: ["warehouse"] },
+  { model: "stock.location", label: "Stock location", module: "stock", words: ["location", "bin", "shelf"] },
+  { model: "stock.picking", label: "Transfer", module: "stock", words: ["delivery", "receipt", "transfer", "shipment"] },
+  { model: "crm.lead", label: "Lead / opportunity", module: "crm", words: ["lead", "opportunity", "prospect", "deal"] },
+  { model: "calendar.event", label: "Meeting", module: "calendar", words: ["meeting", "appointment", "event"] },
+  { model: "maintenance.equipment", label: "Equipment", module: "maintenance", words: ["equipment", "machine", "asset", "device"] },
+  { model: "fleet.vehicle", label: "Vehicle", module: "fleet", words: ["vehicle", "car", "truck", "van"] },
+];
+export const nativeModel = (model: string) => NATIVE_MODELS.find((n) => n.model === model);
+/** Odoo apps an app commonly works with, for the "works with" question. */
+export const ODOO_APPS: { module: string; label: string }[] = [
+  { module: "contacts", label: "Contacts" }, { module: "sale", label: "Sales" }, { module: "purchase", label: "Purchase" }, { module: "account", label: "Invoicing" },
+  { module: "stock", label: "Inventory" }, { module: "crm", label: "CRM" }, { module: "project", label: "Project" }, { module: "hr", label: "Employees" },
+  { module: "calendar", label: "Calendar" }, { module: "maintenance", label: "Maintenance" }, { module: "fleet", label: "Fleet" }, { module: "website", label: "Website" },
+];
+
+/** The Odoo model an entity's name suggests, if any ("Vendor" → res.partner). Whole words only, longest phrase first. */
+export function suggestNative(name: string): (typeof NATIVE_MODELS)[number] | undefined {
+  const text = ` ${name.toLowerCase().replace(/[^a-z0-9]+/g, " ")} `;
+  let best: (typeof NATIVE_MODELS)[number] | undefined, bestLen = 0;
+  for (const n of NATIVE_MODELS) for (const w of n.words) {
+    const forms = [w, `${w}s`, `${w}es`, w.replace(/y$/, "ies")];
+    if (w.length > bestLen && forms.some((f) => text.includes(` ${f} `))) { best = n; bestLen = w.length; }
+  }
+  return best;
+}
+
+// ── Construction ─────────────────────────────────────────────────────────────────────────
+export const SPEC_TYPES: TType[] = ["char", "text", "html", "integer", "float", "monetary", "boolean", "date", "datetime", "selection", "many2one", "many2many", "binary", "image"];
+
+export function newSpec(name = ""): AppSpec {
+  return { format: "vdoospecs", version: 1, name, technicalName: "", summary: "", description: "", category: "Custom", odooVersion: "19.0", author: "",
+    audience: "", roles: "", goals: "", depends: [], entities: [], relations: [], openQuestions: "" };
+}
+
+export function newSpecField(partial: Partial<SpecField> = {}): SpecField {
+  return { id: newId(), label: "", name: "", type: "char", required: false, target: "", options: "", notes: "", ...partial };
+}
+
+const DEFAULT_SCREENS: Record<EntityKind, ViewType[]> = { main: ["list", "form", "search"], lookup: ["list", "form"], supporting: ["list", "form"] };
+
+export function newEntity(kind: EntityKind, name: string, partial: Partial<SpecEntity> = {}): SpecEntity {
+  return {
+    id: newId(), kind, name, technicalName: "", description: "", match: "new", nativeModel: "",
+    fields: [newSpecField({ label: "Name", name: "name", required: true })],
+    usedBy: [], multiple: false, statuses: [], chatter: kind === "main", screens: DEFAULT_SCREENS[kind], defaultScreen: "list",
+    hints: { groupBy: "", dateStart: "", dateStop: "", measure: "" }, menu: kind === "main" ? "main" : kind === "lookup" ? "configuration" : "none",
+    ...partial,
+  };
+}
+
+/** The technical name of the addon. */
+export const specTechnicalName = (s: AppSpec) => (MODULE_NAME.test(s.technicalName) ? s.technicalName : `x_${slug(s.name || "app")}`);
+
+/** A field's technical name: the one typed, or one made from the label (many2one ends in _id, many2many in _ids). */
+export function fieldName(f: SpecField): string {
+  if (f.name.trim()) return f.name.trim();
+  let base = slug(f.label || "field");
+  if (/^\d/.test(base)) base = `x_${base}`;
+  if (f.type === "many2one" && !base.endsWith("_id")) base += "_id";
+  if (f.type === "many2many" && !base.endsWith("_ids")) base = `${base.replace(/_id$/, "")}_ids`;
+  return base;
+}
+
+/** The selection's choices as [key, label]. */
+export const selectionOf = (f: SpecField): [string, string][] => {
+  const seen = new Set<string>();
+  return f.options.split(",").map((o) => o.trim()).filter(Boolean).map((label): [string, string] => [slug(label), label])
+    .filter(([key]) => (seen.has(key) ? false : (seen.add(key), true)));
+};
+/** The statuses as selection keys and labels. */
+export const statusKeys = (e: SpecEntity): [string, string][] => selectionOf(newSpecField({ options: e.statuses.join(",") }));
+
+export const entityById = (s: AppSpec, id: string) => s.entities.find((e) => e.id === id);
+export const entitiesOf = (s: AppSpec, kind: EntityKind) => s.entities.filter((e) => e.kind === kind);
+/** What a target points at, for display: an entity's name or the Odoo model. */
+export const targetLabel = (s: AppSpec, target: string) => entityById(s, target)?.name ?? (target ? (nativeModel(target)?.label ?? target) : "");
+
+// ── Edits ────────────────────────────────────────────────────────────────────────────────
+export const updateEntity = (s: AppSpec, id: string, patch: Partial<SpecEntity>): AppSpec =>
+  ({ ...s, entities: s.entities.map((e) => (e.id === id ? { ...e, ...patch } : e)) });
+
+export const addEntity = (s: AppSpec, entity: SpecEntity): AppSpec => ({ ...s, entities: [...s.entities, entity] });
+
+/** Removes an entity and everything that points at it: field targets, lookups' users and master-detail pairs. */
+export function removeEntity(s: AppSpec, id: string): AppSpec {
+  return { ...s, relations: s.relations.filter((r) => r.masterId !== id && r.detailId !== id),
+    entities: s.entities.filter((e) => e.id !== id).map((e) => ({ ...e, usedBy: e.usedBy.filter((u) => u !== id),
+      fields: e.fields.map((f) => (f.target === id ? { ...f, target: "" } : f)) })) };
+}
+
+export function updateField(s: AppSpec, entityId: string, fieldId: string, patch: Partial<SpecField>): AppSpec {
+  const e = entityById(s, entityId);
+  return e ? updateEntity(s, entityId, { fields: e.fields.map((f) => (f.id === fieldId ? { ...f, ...patch } : f)) }) : s;
+}
+
+export function addSpecField(s: AppSpec, entityId: string, field: SpecField): AppSpec {
+  const e = entityById(s, entityId);
+  return e ? updateEntity(s, entityId, { fields: [...e.fields, field] }) : s;
+}
+
+/** Removes a field, and clears the screen hints that used it. */
+export function removeSpecField(s: AppSpec, entityId: string, fieldId: string): AppSpec {
+  const e = entityById(s, entityId);
+  if (!e) return s;
+  const hints = Object.fromEntries(Object.entries(e.hints).map(([k, v]) => [k, v === fieldId ? "" : v])) as unknown as ScreenHints;
+  return updateEntity(s, entityId, { fields: e.fields.filter((f) => f.id !== fieldId), hints });
+}
+
+/** Sets the screens, keeping the default one among them. */
+export function setScreens(s: AppSpec, entityId: string, screens: ViewType[]): AppSpec {
+  const e = entityById(s, entityId);
+  if (!e) return s;
+  const modes = screens.filter(isViewMode);
+  return updateEntity(s, entityId, { screens, defaultScreen: modes.includes(e.defaultScreen) ? e.defaultScreen : modes[0] ?? "list" });
+}
+
+// ── Files ────────────────────────────────────────────────────────────────────────────────
+export const serializeSpec = (s: AppSpec) => `${JSON.stringify(s, null, 2)}\n`;

@@ -8,7 +8,7 @@ import { deserialize, emptySchema, isAppSchema, serialize } from "../model";
 import { fromMermaid } from "../mermaid";
 import { EXAMPLE } from "../example";
 import { exampleApp } from "./exampleApp";
-import { dependencies, fieldLine, generateAddon } from "./generateAddon";
+import { dependencies, fieldLine, generateAddon, m2mRelation } from "./generateAddon";
 import { validateApp } from "./validateApp";
 import { conditionToDomain, formatCondition, parseCondition } from "./conditions";
 import { appToSchema, schemaToApp } from "./convert";
@@ -305,5 +305,25 @@ describe("diagram conversion", () => {
     expect(app.models.some((m) => m.fields.some((f) => f.ttype === "many2one"))).toBe(true);
     expect(app.models.some((m) => m.fields.some((f) => f.ttype === "one2many"))).toBe(true);
     expect(validateApp(app).map((p) => p.message)).toEqual([]);
+  });
+});
+
+describe("many2many tables", () => {
+  it("keep Odoo's default name when it fits", () => {
+    const f = newField({ name: "tag_ids", ttype: "many2many", comodel: "x_app.tag" });
+    expect(m2mRelation("x_app.request", f)).toEqual({ table: "x_app_request_x_app_tag_rel", column1: "x_app_request_id", column2: "x_app_tag_id", explicit: false });
+    expect(fieldLine(f, false, "x_app.request")).toBe('tag_ids = fields.Many2many("x_app.tag", string="Tag")');
+  });
+
+  it("get a short name of their own when the default is too long for PostgreSQL, or the model links to itself", () => {
+    const f = newField({ name: "tag_ids", ttype: "many2many", comodel: "x_equipment_maintenance.tag" });
+    const rel = m2mRelation("x_equipment_maintenance.maintenance_request", f);
+    expect(rel).toEqual({ table: "x_equipment_maintenance_maintenance_request_tag_ids_rel", column1: "maintenance_request_id", column2: "tag_id", explicit: true });
+    expect(rel.table.length).toBeLessThanOrEqual(63);
+    expect(fieldLine(f, false, "x_equipment_maintenance.maintenance_request")).toContain('relation="x_equipment_maintenance_maintenance_request_tag_ids_rel", column1="maintenance_request_id", column2="tag_id"');
+    const self = m2mRelation("x_app.task", newField({ name: "blocked_by_ids", ttype: "many2many", comodel: "x_app.task" }));
+    expect(self).toMatchObject({ table: "x_app_task_blocked_by_ids_rel", column1: "task_id", column2: "related_task_id", explicit: true });
+    const long = m2mRelation(`x_${"a".repeat(70)}.b`, newField({ name: "c_ids", ttype: "many2many", comodel: "res.partner" }));
+    expect(long.table.length).toBe(63);
   });
 });

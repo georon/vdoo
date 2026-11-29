@@ -12,6 +12,8 @@ export const modeForPath = (path: string | null | undefined): DocMode =>
 export const isSchemaPath = (path: string) => /\.(vdoo|mmd|mermaid)$/i.test(path);
 /** Files that hold an Odoo app: they open in the Studio and app-diagram tabs. */
 export const isAppPath = (path: string) => /\.vdooapp$/i.test(path);
+/** Files that hold an Odoo app's specs (the step-by-step interview): they open in the Specs tab. */
+export const isSpecsPath = (path: string) => /\.vdoospecs$/i.test(path);
 
 export const baseName = (path: string | null | undefined) => (path ? path.split(/[\\/]/).pop()! : "Untitled");
 

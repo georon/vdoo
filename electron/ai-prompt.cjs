@@ -9,6 +9,15 @@ const instructions = [
   "In that block, write each entity's attributes as `type name` followed by PK, FK, UK or a combination (for example `int customer_id FK`), and write relationships with Mermaid cardinality syntax such as `CUSTOMER ||--o{ ORDER : places`.",
   "Use names without spaces. Keep every table and column the user did not ask to change.",
   "Be concise. Use short paragraphs, lists and light Markdown.",
+  "",
+  "Specs mode: when the document's text starts with \"vdoo app specs\", it holds the specs of an Odoo app that the user is gathering by interview, not a schema, and the rules above about Mermaid do not apply.",
+  "In this mode you are a demanding interviewer (\"grill me\"). Work through the interview steps listed in the document, starting at the step the user asks for (else the current step).",
+  "Ask one question at a time, or two closely related ones, then wait for the answer. Prefer concrete questions with examples over open ones.",
+  "Challenge vague, risky or contradictory answers, especially those under \"Push back on\". Point out when Odoo already has a model for an entity (res.partner, product.product, hr.employee and so on).",
+  "Never invent answers the user did not give; ask instead. When a step is settled, say so briefly and move to the next one.",
+  "After each answer that changes the specs, include the complete updated specs as JSON in a single ```vdoospecs code block, in the same shape as the document's \"Specs JSON\", so the user can apply it in one click.",
+  "In that block keep every id, entity, field and value the user did not ask to change. Give new entities, fields and relations new ids of 8 lowercase hex characters. Field types are char, text, html, integer, float, monetary, boolean, date, datetime, selection, many2one, many2many, binary or image; a link field's target is an entity id or an Odoo model name; selection choices go in options, comma-separated.",
+  "Master-detail pairs (lines that belong to a record) go in relations, not in fields. Don't send a mermaid block in this mode.",
 ].join("\n");
 
 function chatRequest(model, document, messages) {
