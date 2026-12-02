@@ -203,27 +203,47 @@ The Model tab and Studio each have their own files, Save, undo history and unsav
 ### Starting from specs, step by step
 
 When you aren't sure yet what the module needs, start with its **specs**. **Studio › New views, step by step (specs)…** (also
-**File › New Odoo views, step by step…**) opens a **✎ Specs:** tab that interviews you in ten steps:
+**File › New Odoo views, step by step…**) opens a **✎ Specs:** tab that interviews you in eleven steps:
 
 | Step | What it settles |
 |---|---|
 | 1. The app | Name, short description, description, category and Odoo version |
-| 2. Users and goals | Who uses it, their roles, the problem it solves, and the Odoo apps it works with |
-| 3. Main entities and fields | The few things the app is about, and each one's fields (label, type, links, choices, required) |
-| 4. Odoo's own models | For each entity: new, similar to an Odoo model, the same plus extra fields (extend), or the same as it is (use) |
+| 2. Users and goals | Who uses it, its roles (one per line, each custom or one of Odoo's built-in groups), the problem it solves, and the Odoo apps it works with |
+| 3. Odoo's built-in models | The records Odoo already has that the app uses (contacts, users, employees, products…), as they are or with extra fields |
+| 4. Main entities and fields | The few things the app is about, and each one's fields (label, type, links, choices, required) |
 | 5. Lookups | The lists users pick from (categories, tags), which entities use them, and whether a record picks one or several |
 | 6. Supporting entities | Lines, logs and the like |
 | 7. Master and detail | Which records belong to another and show as its lines, and what deleting the master does |
 | 8. Statuses and tracking | The steps a record goes through, and the chatter |
-| 9. Screens | List, form, kanban, calendar, pivot, graph and search for each entity; the kanban columns, calendar dates and the number to total; the menu it sits in |
-| 10. Review and build | A summary, what still needs an answer, and open questions |
+| 9. Roles and access | The roles again, and a grid of what each may create, read, update and delete in each entity, on all records or only its own |
+| 10. Screens | List, form, kanban, calendar, pivot, graph and search for each entity; the kanban columns, calendar dates and the number to total; the menu it sits in |
+| 11. Review and build | A summary, what still needs an answer, and open questions |
 
 - **The questions:** each step lists the questions to answer, and the answers to push back on, beside the inputs.
 - **Grill me on this step:** opens **Ask AI**, which asks you those questions one at a time and challenges vague answers.
   Its updated specs come with an **Apply to specs** button, and **Ctrl+Z** undoes it.
 - **Progress:** a step gets a ✓ when it is answered, and a count when something needs fixing; **Review and build**
   lists everything left, with links to the steps.
-- **Start from existing models** (on step 3, **Main entities and fields**): bring in models that already exist, from a
+- **Roles** (step 2): one line per role, with what it does and must not do.
+  - Tick **Odoo built-in role** for a group Odoo already has (every employee, portal users, public, settings
+    administrators, or another group by its id). Leave it unticked for a **custom** role specific to the module.
+  - **+ User and Manager** and **+ Every employee (built-in)** add the usual ones. Older specs' roles, typed one per line,
+    open as custom roles.
+  - **Review and build** lists the roles and what installing the module does with each. Building makes every custom role a
+    user group of the module, created when the module installs and given to the administrator. Built-in roles use Odoo's group.
+    Each role gets the rights set in step 9.
+- **Roles and access** (step 9): the roles list again, and a grid with a row per entity of the app's own. Each role has a
+  checkbox for **C**reate, **R**ead, **U**pdate and **D**elete, and **Records**: **All**, or **Own** for only the records its
+  users created, with full rights on them. **all**, **read**, **none** and **own** under a role's name set every entity at once.
+  Until you change them, a role may do everything with all records, and Odoo's portal and public users may only read. Odoo's
+  own models keep Odoo's rights. An entity no role may read is listed as a problem. Building carries the rights into Studio's
+  **Roles & access** and the addon's access file and record rules.
+- **Odoo's built-in models first:** step 3 lists Odoo's common models to pick (and takes any other by its technical name).
+  A picked model is used as it is, or gets extra fields. Entities that look like one of Odoo's are listed there too.
+- **Links (foreign keys):** a field of type *Link to one…* or *Link to several…* points at the Odoo models picked in step 3
+  or at a main entity named before the one it is on (or itself, as a parent). **Link to…** under an entity's fields adds such
+  a field in one go, named after what it links to. Choosing an Odoo model that isn't picked yet picks it.
+- **Start from existing models** (on step 4, **Main entities and fields**): bring in models that already exist, from a
   `.vdoomodel` file or from the model behind a `.vdooview`.
   - **Copy from a file…** turns each model into an entity once: its fields, its `state` choices as statuses, its
     one2many lines as master-detail pairs, its views as screens and its menus. A model the specs already have (by
@@ -273,6 +293,7 @@ Studio has its own navigation column on the left (the sidebar steps aside while 
 |---|---|
 | **⚙ Module settings** | The module's details (its manifest) and a list of its models |
 | **☰ Menus & actions** | The menu tree and the window actions |
+| **🔒 Roles & access** | The kinds of users (Odoo user groups) and what each may create, read, update and delete in every model |
 | ***Model name*** (under **Models**) | The model's **Fields** page. Below it are the model's views (**Form view**, **List view**, **Kanban view** and so on) and **+ Add view ▾** (see [Adding and removing views](#adding-and-removing-views)). A model marked ⊕ extends an existing Odoo model. A red number counts its problems. |
 | **+ New model** | Adds a model. Type its description, for example "Equipment". |
 | **+ Extend an Odoo model** | Adds fields to an existing Odoo model, such as `res.partner` |
@@ -449,6 +470,40 @@ view › Search** starts from that default and lets you change it.
   - An action that opens a kanban or calendar the model doesn't have is listed as a problem, because Odoo can't build
     one by itself.
   - **+ Action** adds an action and **×** deletes one.
+
+### Roles and access rights
+
+**🔒 Roles & access** sets who may do what with the module's records. It is saved in the `.vdoomodel`.
+
+- **Roles:** each role is an Odoo user group.
+  - **+ Add role** adds one that the module defines, such as "Approver". **+ User and Manager** adds the usual pair: the
+    manager also gets the user's rights and may do everything, the user may do everything but delete. **+ Internal users**
+    adds Odoo's own group of every employee who logs in.
+  - **Odoo group** makes a role one of Odoo's groups (internal users, portal users, settings administrators, or any
+    other by its id, such as `sales_team.group_sale_salesman`) instead of a new one.
+  - **Also gets the rights of** lists the other roles whose rights it gets too (a manager is also a user).
+  - **Administrator** gives the role to the administrator when the module installs, so you can try the app straight away.
+  - **× Remove** deletes a role and its rights.
+- **Access rights:** a grid with a row per model and, under each role, a checkbox for **C**reate, **R**ead,
+  **U**pdate and **D**elete. Any right comes with Read, so unticking Read clears the row. **all**, **read** and **none**
+  under a role's name set every model at once. A user with several roles gets all their rights.
+- **Own records only:** the **Records** column under each role is **All** or **Own**. With **Own**, the role's users
+  see only the records they created (the record's **Created by**), with full rights on them: create, read, update and
+  delete. Untick a right to take it away. Switching back to **All** keeps the rights the role had. **own** under a role's
+  name sets every model at once. **+ User and Manager** limits the user to their own records and lets the manager see them all.
+  - **Administrators see everything:** a role set to **All**, and Odoo's settings administrators, always see every record.
+    The administrator gets the module's new roles when it installs.
+- **Defaults:** the first role starts with every right on every model, later roles start read-only, and a new model
+  gives the first role every right and the others Read.
+- **Without roles** every internal user may do everything, as before.
+- **Problems:** a model no role may read, two roles for the same group, and roles that get each other's rights in a loop
+  are listed as problems.
+- **Export:** new groups go in `security/security.xml`, under a privilege named after the app (Odoo 19 shows them together
+  on the user form). The rights go in `security/ir.model.access.csv`, one line per model and role. A model with a role limited
+  to its own records gets record rules in `security/rules.xml`: an "own records" rule (`create_uid = user`) for that role, and an "all records" rule for
+  every other role and for settings administrators (Odoo joins a user's rules with "or", so a manager who is also a user still
+  sees everything), and the app's top
+  menu shows only to its roles. Importing an addon reads its groups and access file back as roles.
 
 ### Generated code and exporting
 

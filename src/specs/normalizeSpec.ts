@@ -2,7 +2,7 @@
 // so a hand-edited file never crashes the specs page. Ids that are missing or repeated are replaced.
 import { type OdooVersion, type TType, type ViewMode, type ViewType, ODOO_VERSIONS, VIEW_TYPES, isViewMode, newId } from "../odoo/studioModel";
 import {
-  type AppSpec, type EntityKind, type MenuPlace, type NativeMatch, type SpecEntity, type SpecField, type SpecLink, type SpecRelation, ENTITY_KINDS, MATCHES, MENU_PLACES, SPEC_TYPES, newSpec,
+  type AppSpec, type EntityKind, type MenuPlace, type NativeMatch, type SpecEntity, type SpecField, type SpecLink, type SpecRelation, ENTITY_KINDS, MATCHES, MENU_PLACES, SPEC_TYPES, newSpec, newSpecRole, rolesFromText,
 } from "./specModel";
 
 type Raw = Record<string, unknown>;
@@ -48,6 +48,8 @@ function entity(v: unknown, id: (v: unknown) => string, fieldId: (v: unknown) =>
     hints: { groupBy: str(h.groupBy), dateStart: str(h.dateStart), dateStop: str(h.dateStop), measure: str(h.measure) },
     menu: oneOf<MenuPlace>(r.menu, MENU_PLACES.map((m) => m.place), kind === "main" ? "main" : kind === "lookup" ? "configuration" : "none"),
     link: str(r.link),
+    ...(Array.isArray(r.access) ? { access: r.access.map((x) => { const a = obj(x);
+      return { roleId: str(a.roleId), create: bool(a.create), read: bool(a.read), write: bool(a.write), unlink: bool(a.unlink), own: bool(a.own) }; }).filter((a) => a.roleId) } : {}),
   };
 }
 
@@ -76,7 +78,9 @@ export function normalizeSpec(raw: unknown): AppSpec {
     ...base,
     name: str(r.name), technicalName: str(r.technicalName), summary: str(r.summary), description: str(r.description), category: str(r.category, base.category),
     odooVersion: oneOf<OdooVersion>(r.odooVersion, ODOO_VERSIONS, "19.0"), author: str(r.author),
-    audience: str(r.audience), roles: str(r.roles), goals: str(r.goals), depends: [...new Set(strings(r.depends))],
+    audience: str(r.audience), roles: Array.isArray(r.roles) ? r.roles.map((x) => { const o = obj(x);
+      return newSpecRole({ ...(str(o.id) ? { id: str(o.id) } : {}), name: str(o.name), description: str(o.description), builtin: bool(o.builtin), ref: bool(o.builtin) ? str(o.ref).trim() : "" }); })
+      : rolesFromText(str(r.roles)), goals: str(r.goals), depends: [...new Set(strings(r.depends))],
     entities, relations, links, openQuestions: str(r.openQuestions),
   };
 }

@@ -12,7 +12,7 @@ const MAX_TOTAL = 40 * 1024 * 1024;
 const MAX_DEPTH = 6;
 /** Folders of an addon that hold no models or views vdoo can use. */
 const SKIP_DIRS = new Set(["static", "i18n", "i18n_extra", "tests", "test", "migrations", "upgrades", "node_modules", "__pycache__", ".git", "doc", "docs"]);
-const CODE = /\.(py|xml)$/i;
+const CODE = /\.(py|xml)$|(^|[\\/])ir\.model\.access\.csv$/i;
 const LINKABLE = /\.(vdoomodel|vdooview|vdooapp|vdoo)$/i;
 
 /** The .py and .xml files of an addon folder, with paths relative to it. Throws when there are too many. */
@@ -50,7 +50,7 @@ function register(handle, { dialog, getWindow, startDir, allowFile }) {
     const result = await dialog.showOpenDialog(getWindow(), {
       title: folder ? "Import an Odoo addon folder" : "Import Odoo models and views", buttonLabel: "Import",
       properties: folder ? ["openDirectory"] : ["openFile", "multiSelections"],
-      ...(folder ? {} : { filters: [{ name: "Odoo models and views", extensions: ["py", "xml"] }] }),
+      ...(folder ? {} : { filters: [{ name: "Odoo models and views", extensions: ["py", "xml", "csv"] }] }),
       ...(start ? { defaultPath: start } : {}),
     });
     if (result.canceled || !result.filePaths.length) return null;

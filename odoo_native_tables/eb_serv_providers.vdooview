@@ -1,0 +1,698 @@
+{
+  "format": "vdooview",
+  "version": 1,
+  "name": "Service Providers",
+  "model": "eb_serv_providers.vdoomodel",
+  "views": [
+    {
+      "id": "393cd72d",
+      "model": "eb_serv_providers.eb_services",
+      "type": "form",
+      "arch": {
+        "statusbarFieldId": "",
+        "buttons": [],
+        "smartButtons": [],
+        "titleFieldId": "name",
+        "body": [
+          {
+            "id": "8380ecff",
+            "kind": "group",
+            "string": "",
+            "invisible": "",
+            "children": [
+              {
+                "id": "c3f3f4f7",
+                "kind": "group",
+                "string": "",
+                "invisible": "",
+                "children": [
+                  {
+                    "id": "d63ab1f2",
+                    "kind": "field",
+                    "fieldId": "eb_service_category_id",
+                    "string": "",
+                    "widget": "",
+                    "placeholder": "",
+                    "nolabel": false,
+                    "invisible": "",
+                    "readonly": "",
+                    "required": ""
+                  },
+                  {
+                    "id": "29724c58",
+                    "kind": "field",
+                    "fieldId": "description",
+                    "string": "",
+                    "widget": "",
+                    "placeholder": "",
+                    "nolabel": false,
+                    "invisible": "",
+                    "readonly": "",
+                    "required": ""
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "44c7741a",
+      "model": "eb_serv_providers.eb_services",
+      "type": "list",
+      "arch": {
+        "editable": "",
+        "columns": [
+          {
+            "id": "c32b0dba",
+            "fieldId": "name",
+            "string": "",
+            "widget": "",
+            "optional": "",
+            "sum": false,
+            "invisible": "",
+            "readonly": "",
+            "required": ""
+          },
+          {
+            "id": "830b217f",
+            "fieldId": "description",
+            "string": "",
+            "widget": "",
+            "optional": "",
+            "sum": false,
+            "invisible": "",
+            "readonly": "",
+            "required": ""
+          },
+          {
+            "id": "f6040470",
+            "fieldId": "eb_service_category_id",
+            "string": "",
+            "widget": "",
+            "optional": "",
+            "sum": false,
+            "invisible": "",
+            "readonly": "",
+            "required": ""
+          }
+        ],
+        "decorations": {}
+      }
+    },
+    {
+      "id": "5a08cf60",
+      "model": "eb_serv_providers.eb_services",
+      "type": "search",
+      "arch": {
+        "fieldIds": [
+          "name",
+          "description",
+          "eb_service_category_id"
+        ],
+        "filters": [],
+        "groupByFieldIds": [
+          "eb_service_category_id"
+        ]
+      }
+    },
+    {
+      "id": "a660a589",
+      "model": "eb_serv_providers.eb_service_providers",
+      "type": "form",
+      "arch": {
+        "statusbarFieldId": "state",
+        "buttons": [
+          {
+            "id": "2a44c33c",
+            "string": "validated",
+            "method": "action_validated",
+            "primary": true,
+            "invisible": "state != 'new'",
+            "confirm": "",
+            "setField": {
+              "fieldId": "state",
+              "value": "validated"
+            }
+          },
+          {
+            "id": "1694962b",
+            "string": "inactive",
+            "method": "action_inactive",
+            "primary": true,
+            "invisible": "state != 'validated'",
+            "confirm": "",
+            "setField": {
+              "fieldId": "state",
+              "value": "inactive"
+            }
+          },
+          {
+            "id": "3c2fb674",
+            "string": "Back to new",
+            "method": "action_new",
+            "primary": false,
+            "invisible": "state == 'new'",
+            "confirm": "",
+            "setField": {
+              "fieldId": "state",
+              "value": "new"
+            }
+          }
+        ],
+        "smartButtons": [],
+        "titleFieldId": "name",
+        "body": [
+          {
+            "id": "8b229a7f",
+            "kind": "group",
+            "string": "",
+            "invisible": "",
+            "children": [
+              {
+                "id": "0ee1392c",
+                "kind": "group",
+                "string": "",
+                "invisible": "",
+                "children": [
+                  {
+                    "id": "ffe1249a",
+                    "kind": "field",
+                    "fieldId": "phone",
+                    "string": "",
+                    "widget": "",
+                    "placeholder": "",
+                    "nolabel": false,
+                    "invisible": "",
+                    "readonly": "",
+                    "required": ""
+                  },
+                  {
+                    "id": "517647ec",
+                    "kind": "field",
+                    "fieldId": "validated",
+                    "string": "",
+                    "widget": "",
+                    "placeholder": "",
+                    "nolabel": false,
+                    "invisible": "",
+                    "readonly": "",
+                    "required": ""
+                  }
+                ]
+              },
+              {
+                "id": "35d5ed92",
+                "kind": "group",
+                "string": "",
+                "invisible": "",
+                "children": [
+                  {
+                    "id": "03ebddd4",
+                    "kind": "field",
+                    "fieldId": "on_leave",
+                    "string": "",
+                    "widget": "",
+                    "placeholder": "",
+                    "nolabel": false,
+                    "invisible": "",
+                    "readonly": "",
+                    "required": ""
+                  },
+                  {
+                    "id": "60ed9312",
+                    "kind": "field",
+                    "fieldId": "eb_services_id",
+                    "string": "",
+                    "widget": "",
+                    "placeholder": "",
+                    "nolabel": false,
+                    "invisible": "",
+                    "readonly": "",
+                    "required": ""
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "df12e7c7",
+            "kind": "notebook",
+            "pages": [
+              {
+                "id": "084b743b",
+                "kind": "page",
+                "string": "EB_SERVICE_PROVIDER_AVAILABILITies",
+                "invisible": "",
+                "children": [
+                  {
+                    "id": "d652c72d",
+                    "kind": "field",
+                    "fieldId": "eb_service_provider_availability_ids",
+                    "string": "",
+                    "widget": "",
+                    "placeholder": "",
+                    "nolabel": true,
+                    "invisible": "",
+                    "readonly": "",
+                    "required": ""
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "d12e7d14",
+      "model": "eb_serv_providers.eb_service_providers",
+      "type": "list",
+      "arch": {
+        "editable": "",
+        "columns": [
+          {
+            "id": "1da5679e",
+            "fieldId": "name",
+            "string": "",
+            "widget": "",
+            "optional": "",
+            "sum": false,
+            "invisible": "",
+            "readonly": "",
+            "required": ""
+          },
+          {
+            "id": "268f292a",
+            "fieldId": "phone",
+            "string": "",
+            "widget": "",
+            "optional": "",
+            "sum": false,
+            "invisible": "",
+            "readonly": "",
+            "required": ""
+          },
+          {
+            "id": "f149fad4",
+            "fieldId": "validated",
+            "string": "",
+            "widget": "",
+            "optional": "",
+            "sum": false,
+            "invisible": "",
+            "readonly": "",
+            "required": ""
+          },
+          {
+            "id": "20413438",
+            "fieldId": "on_leave",
+            "string": "",
+            "widget": "",
+            "optional": "",
+            "sum": false,
+            "invisible": "",
+            "readonly": "",
+            "required": ""
+          },
+          {
+            "id": "cb73acf9",
+            "fieldId": "eb_services_id",
+            "string": "",
+            "widget": "",
+            "optional": "",
+            "sum": false,
+            "invisible": "",
+            "readonly": "",
+            "required": ""
+          },
+          {
+            "id": "740db006",
+            "fieldId": "state",
+            "string": "",
+            "widget": "badge",
+            "optional": "",
+            "sum": false,
+            "invisible": "",
+            "readonly": "",
+            "required": ""
+          }
+        ],
+        "decorations": {}
+      }
+    },
+    {
+      "id": "3229ca9d",
+      "model": "eb_serv_providers.eb_service_providers",
+      "type": "search",
+      "arch": {
+        "fieldIds": [
+          "name",
+          "phone",
+          "validated",
+          "eb_services_id",
+          "state"
+        ],
+        "filters": [],
+        "groupByFieldIds": [
+          "eb_services_id",
+          "state"
+        ]
+      }
+    },
+    {
+      "id": "9b2487b7",
+      "model": "eb_serv_providers.eb_service_provider_availability",
+      "type": "form",
+      "arch": {
+        "statusbarFieldId": "",
+        "buttons": [],
+        "smartButtons": [],
+        "titleFieldId": "",
+        "body": [
+          {
+            "id": "eb54a3fb",
+            "kind": "group",
+            "string": "",
+            "invisible": "",
+            "children": [
+              {
+                "id": "f6585666",
+                "kind": "group",
+                "string": "",
+                "invisible": "",
+                "children": [
+                  {
+                    "id": "1c138bfd",
+                    "kind": "field",
+                    "fieldId": "eb_service_providers_id",
+                    "string": "",
+                    "widget": "",
+                    "placeholder": "",
+                    "nolabel": false,
+                    "invisible": "",
+                    "readonly": "",
+                    "required": ""
+                  },
+                  {
+                    "id": "e3f6f972",
+                    "kind": "field",
+                    "fieldId": "name",
+                    "string": "",
+                    "widget": "",
+                    "placeholder": "",
+                    "nolabel": false,
+                    "invisible": "",
+                    "readonly": "",
+                    "required": ""
+                  },
+                  {
+                    "id": "c8be2a7d",
+                    "kind": "field",
+                    "fieldId": "from_hour",
+                    "string": "",
+                    "widget": "",
+                    "placeholder": "",
+                    "nolabel": false,
+                    "invisible": "",
+                    "readonly": "",
+                    "required": ""
+                  }
+                ]
+              },
+              {
+                "id": "c3793ba6",
+                "kind": "group",
+                "string": "",
+                "invisible": "",
+                "children": [
+                  {
+                    "id": "a19fe026",
+                    "kind": "field",
+                    "fieldId": "from_time",
+                    "string": "",
+                    "widget": "",
+                    "placeholder": "",
+                    "nolabel": false,
+                    "invisible": "",
+                    "readonly": "",
+                    "required": ""
+                  },
+                  {
+                    "id": "0bfa2b9a",
+                    "kind": "field",
+                    "fieldId": "to_hour",
+                    "string": "",
+                    "widget": "",
+                    "placeholder": "",
+                    "nolabel": false,
+                    "invisible": "",
+                    "readonly": "",
+                    "required": ""
+                  },
+                  {
+                    "id": "1ac9cb41",
+                    "kind": "field",
+                    "fieldId": "to_time",
+                    "string": "",
+                    "widget": "",
+                    "placeholder": "",
+                    "nolabel": false,
+                    "invisible": "",
+                    "readonly": "",
+                    "required": ""
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "0440eae0",
+      "model": "eb_serv_providers.eb_service_provider_availability",
+      "type": "list",
+      "arch": {
+        "editable": "",
+        "columns": [
+          {
+            "id": "8ada1f00",
+            "fieldId": "eb_service_providers_id",
+            "string": "",
+            "widget": "",
+            "optional": "",
+            "sum": false,
+            "invisible": "",
+            "readonly": "",
+            "required": ""
+          },
+          {
+            "id": "fcffacbe",
+            "fieldId": "name",
+            "string": "",
+            "widget": "",
+            "optional": "",
+            "sum": false,
+            "invisible": "",
+            "readonly": "",
+            "required": ""
+          },
+          {
+            "id": "6d95987c",
+            "fieldId": "from_hour",
+            "string": "",
+            "widget": "",
+            "optional": "",
+            "sum": false,
+            "invisible": "",
+            "readonly": "",
+            "required": ""
+          },
+          {
+            "id": "2d34784c",
+            "fieldId": "from_time",
+            "string": "",
+            "widget": "",
+            "optional": "",
+            "sum": false,
+            "invisible": "",
+            "readonly": "",
+            "required": ""
+          },
+          {
+            "id": "46a3a149",
+            "fieldId": "to_hour",
+            "string": "",
+            "widget": "",
+            "optional": "",
+            "sum": false,
+            "invisible": "",
+            "readonly": "",
+            "required": ""
+          },
+          {
+            "id": "8fa89e90",
+            "fieldId": "to_time",
+            "string": "",
+            "widget": "",
+            "optional": "",
+            "sum": false,
+            "invisible": "",
+            "readonly": "",
+            "required": ""
+          }
+        ],
+        "decorations": {}
+      }
+    },
+    {
+      "id": "6375b0c7",
+      "model": "eb_serv_providers.eb_service_provider_availability",
+      "type": "search",
+      "arch": {
+        "fieldIds": [
+          "eb_service_providers_id"
+        ],
+        "filters": [],
+        "groupByFieldIds": [
+          "eb_service_providers_id"
+        ]
+      }
+    },
+    {
+      "id": "07fd6c89",
+      "model": "eb_serv_providers.eb_service_category",
+      "type": "form",
+      "arch": {
+        "statusbarFieldId": "",
+        "buttons": [],
+        "smartButtons": [],
+        "titleFieldId": "name",
+        "body": [
+          {
+            "id": "f8ac5fa2",
+            "kind": "notebook",
+            "pages": [
+              {
+                "id": "2ddc2376",
+                "kind": "page",
+                "string": "EB_SERVICES",
+                "invisible": "",
+                "children": [
+                  {
+                    "id": "bebecb51",
+                    "kind": "field",
+                    "fieldId": "eb_services_ids",
+                    "string": "",
+                    "widget": "",
+                    "placeholder": "",
+                    "nolabel": true,
+                    "invisible": "",
+                    "readonly": "",
+                    "required": ""
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "c6924ba8",
+      "model": "eb_serv_providers.eb_service_category",
+      "type": "list",
+      "arch": {
+        "editable": "",
+        "columns": [
+          {
+            "id": "cb39327d",
+            "fieldId": "name",
+            "string": "",
+            "widget": "",
+            "optional": "",
+            "sum": false,
+            "invisible": "",
+            "readonly": "",
+            "required": ""
+          }
+        ],
+        "decorations": {}
+      }
+    }
+  ],
+  "actions": [
+    {
+      "id": "aca19ce7",
+      "name": "EB_SERVICES",
+      "viewModes": [
+        "list",
+        "form"
+      ],
+      "domain": "",
+      "context": "",
+      "model": "eb_serv_providers.eb_services"
+    },
+    {
+      "id": "ac5e5cda",
+      "name": "EB_SERVICE_PROVIDERS",
+      "viewModes": [
+        "form",
+        "list"
+      ],
+      "domain": "",
+      "context": "",
+      "model": "eb_serv_providers.eb_service_providers"
+    },
+    {
+      "id": "ac868db5",
+      "name": "EB_SERVICE_CATEGORies",
+      "viewModes": [
+        "list",
+        "form"
+      ],
+      "domain": "",
+      "context": "",
+      "model": "eb_serv_providers.eb_service_category"
+    }
+  ],
+  "menus": [
+    {
+      "id": "mra19ce7",
+      "name": "Service Providers",
+      "parentId": null,
+      "actionId": "aca19ce7",
+      "sequence": 10
+    },
+    {
+      "id": "mcmra19c",
+      "name": "Configuration",
+      "parentId": "mra19ce7",
+      "actionId": null,
+      "sequence": 100
+    },
+    {
+      "id": "mna19ce7",
+      "name": "EB_SERVICES",
+      "parentId": "mcmra19c",
+      "actionId": "aca19ce7",
+      "sequence": 10
+    },
+    {
+      "id": "mn5e5cda",
+      "name": "EB_SERVICE_PROVIDERS",
+      "parentId": "mra19ce7",
+      "actionId": "ac5e5cda",
+      "sequence": 20
+    },
+    {
+      "id": "mn868db5",
+      "name": "EB_SERVICE_CATEGORies",
+      "parentId": "mcmra19c",
+      "actionId": "ac868db5",
+      "sequence": 20
+    }
+  ]
+}

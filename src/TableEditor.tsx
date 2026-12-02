@@ -64,7 +64,7 @@ export function TableEditor({ schema, tableId, onSave, onOpenRelation, onClose }
     <table className="columns">
       <thead><tr>
         <th title="Primary key">PK</th><th>Column</th><th>Data type</th><th title="Allows NULL">Null</th><th title="Unique">Unique</th>
-        <th>Foreign key</th><th>Comment</th><th aria-label="Actions" />
+        <th>Foreign key</th><th>Comment</th><th className="row-actions" aria-label="Actions" />
       </tr></thead>
       <tbody>
         {draft.columns.map((column, index) => {
@@ -86,7 +86,7 @@ export function TableEditor({ schema, tableId, onSave, onOpenRelation, onClose }
             <td className="row-actions">
               <button className="pill-btn" title="Move up" aria-label="Move up" disabled={index === 0} onClick={() => move(index, -1)}>↑</button>
               <button className="pill-btn" title="Move down" aria-label="Move down" disabled={index === draft.columns.length - 1} onClick={() => move(index, 1)}>↓</button>
-              <button className="pill-btn" title="Remove column" aria-label={`Remove ${column.name}`} onClick={() => setDraft((t) => ({ ...t, columns: t.columns.filter((c) => c.id !== column.id) }))}>×</button>
+              <button className="pill-btn remove" title="Remove this column" aria-label={`Remove ${column.name}`} onClick={() => setDraft((t) => ({ ...t, columns: t.columns.filter((c) => c.id !== column.id) }))}>× Remove</button>
             </td>
           </tr>;
         })}

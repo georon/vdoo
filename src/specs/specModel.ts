@@ -76,6 +76,41 @@ export interface SpecEntity {
   menu: MenuPlace;
   /** The id of the SpecLink this entity comes from, or "": a linked entity is read again from its file at every build. */
   link: string;
+  /** What each role may do with its records. A role not listed has the default rights (see specAccessOf). */
+  access?: SpecAccess[];
+}
+
+/** A role's rights on an entity's records: create, read, update (write) and delete (unlink), on all or only its own. */
+export interface SpecAccess { roleId: string; create: boolean; read: boolean; write: boolean; unlink: boolean; own: boolean }
+export type SpecPerm = "create" | "read" | "write" | "unlink";
+export const SPEC_PERMS: { perm: SpecPerm; label: string; short: string }[] = [
+  { perm: "create", label: "Create", short: "C" }, { perm: "read", label: "Read", short: "R" },
+  { perm: "write", label: "Update", short: "U" }, { perm: "unlink", label: "Delete", short: "D" },
+];
+/** Odoo's groups whose users only read by default. */
+const READ_ONLY_REFS = new Set(["base.group_portal", "base.group_public"]);
+/** The rights a role has until they are set: everything on all records, or only reading for portal and public users. */
+export const defaultAccess = (role: SpecRole): SpecAccess => {
+  const all = !(role.builtin && READ_ONLY_REFS.has(role.ref.trim()));
+  return { roleId: role.id, create: all, read: true, write: all, unlink: all, own: false };
+};
+/** A role's rights on an entity: those set in the specs, or the default ones. */
+export const specAccessOf = (e: SpecEntity, role: SpecRole): SpecAccess => e.access?.find((a) => a.roleId === role.id) ?? defaultAccess(role);
+/** Entities that get rights: the app's own models (Odoo's models keep the rights Odoo gives them). */
+export const accessEntities = (s: AppSpec) => s.entities.filter((e) => !isNative(e));
+
+/**
+ * Sets a role's rights on an entity. Any right comes with Read, and taking Read away takes the others; Own (only the
+ * records the user created) gives every right on them, which can then be taken away one by one.
+ */
+export function setSpecAccess(s: AppSpec, entityId: string, roleId: string, patch: Partial<Omit<SpecAccess, "roleId">>): AppSpec {
+  const e = entityById(s, entityId), role = s.roles.find((r) => r.id === roleId);
+  if (!e || !role) return s;
+  let next: SpecAccess = { ...specAccessOf(e, role), ...patch };
+  if (patch.own) next = { ...next, create: true, read: true, write: true, unlink: true };
+  if (patch.create || patch.write || patch.unlink) next = { ...next, read: true };
+  if (patch.read === false) next = { ...next, create: false, write: false, unlink: false, own: false };
+  return updateEntity(s, entityId, { access: [...(e.access ?? []).filter((a) => a.roleId !== roleId), next] });
 }
 
 /**
@@ -103,6 +138,28 @@ export interface SpecRelation {
   name?: string;
 }
 
+/**
+ * A kind of user. A custom role becomes a user group of the module, created when the module installs; a built-in one is
+ * one of Odoo's groups (`ref`, such as base.group_user), which the module only uses.
+ */
+export interface SpecRole {
+  id: string;
+  name: string;
+  /** What users with this role do, and what they must not do. */
+  description: string;
+  builtin: boolean;
+  /** For a built-in role: the Odoo group's XML id. */
+  ref: string;
+}
+
+export const newSpecRole = (partial: Partial<SpecRole> = {}): SpecRole => ({ id: newId(), name: "", description: "", builtin: false, ref: "", ...partial });
+
+/** Roles from text, one per line ("Requester: creates requests"), as older specs kept them. All are custom. */
+export const rolesFromText = (text: string): SpecRole[] => text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).map((line) => {
+  const at = line.indexOf(":");
+  return newSpecRole(at > 0 ? { name: line.slice(0, at).trim(), description: line.slice(at + 1).trim() } : { name: line });
+});
+
 export interface AppSpec {
   format: "vdoospecs";
   version: 1;
@@ -117,8 +174,8 @@ export interface AppSpec {
   author: string;
   /** Who uses the app, and what each kind of user does. */
   audience: string;
-  /** User roles, one per line ("Requester: creates requests"). */
-  roles: string;
+  /** The kinds of users, one per role: Odoo's own groups, or groups the module adds. */
+  roles: SpecRole[];
   /** The problem it solves and what success looks like. */
   goals: string;
   /** Odoo apps it works with, as module names (sale, hr…). */
@@ -183,7 +240,7 @@ export const SPEC_TYPES: TType[] = ["char", "text", "html", "integer", "float", 
 
 export function newSpec(name = ""): AppSpec {
   return { format: "vdoospecs", version: 1, name, technicalName: "", summary: "", description: "", category: "Custom", odooVersion: "19.0", author: "",
-    audience: "", roles: "", goals: "", depends: [], entities: [], relations: [], links: [], openQuestions: "" };
+    audience: "", roles: [], goals: "", depends: [], entities: [], relations: [], links: [], openQuestions: "" };
 }
 
 export function newSpecField(partial: Partial<SpecField> = {}): SpecField {
@@ -229,11 +286,40 @@ export const entitiesOf = (s: AppSpec, kind: EntityKind) => s.entities.filter((e
 /** What a target points at, for display: an entity's name or the Odoo model. */
 export const targetLabel = (s: AppSpec, target: string) => entityById(s, target)?.name ?? (target ? (nativeModel(target)?.label ?? target) : "");
 
+/** The Odoo models the app uses, picked in the built-in models step: main entities that are Odoo's own. */
+export const pickedNatives = (s: AppSpec) => s.entities.filter((e) => e.kind === "main" && isNative(e));
+/** The app's own main entities, in the order they were added. */
+export const ownMains = (s: AppSpec) => s.entities.filter((e) => e.kind === "main" && !isNative(e));
+/** The entity that stands for an Odoo model, by its technical name. */
+export const entityForModel = (s: AppSpec, model: string) => s.entities.find((e) => isNative(e) && e.nativeModel.trim() === model);
+
+/**
+ * What a field of an entity can link to (its foreign keys): the Odoo models picked for the app, and the main entities
+ * named before this one (or the entity itself, for a parent). A field of a lookup or supporting entity may also link to
+ * any main entity, since those come first.
+ */
+export function linkTargets(s: AppSpec, entityId: string): { odoo: SpecEntity[]; mains: SpecEntity[] } {
+  const self = entityById(s, entityId);
+  const mains = ownMains(s);
+  const at = mains.findIndex((e) => e.id === entityId);
+  return { odoo: pickedNatives(s).filter((e) => e.id !== entityId), mains: self?.kind === "main" && !isNative(self) ? mains.slice(0, at + 1) : mains };
+}
+
 // ── Edits ────────────────────────────────────────────────────────────────────────────────
 export const updateEntity = (s: AppSpec, id: string, patch: Partial<SpecEntity>): AppSpec =>
   ({ ...s, entities: s.entities.map((e) => (e.id === id ? { ...e, ...patch } : e)) });
 
 export const addEntity = (s: AppSpec, entity: SpecEntity): AppSpec => ({ ...s, entities: [...s.entities, entity] });
+
+/** Adds one of Odoo's models for the app to use as it is (the build adds its module to the addon's dependencies). */
+export function pickNative(s: AppSpec, model: string, name = nativeModel(model)?.label ?? model): AppSpec {
+  if (entityForModel(s, model)) return s;
+  const entity = newEntity("main", name, { match: "use", nativeModel: model, fields: [], chatter: false, menu: "none" });
+  // Picked models go before the app's own entities, as they are picked first.
+  const at = s.entities.findIndex((e) => !isNative(e));
+  const entities = at < 0 ? [...s.entities, entity] : [...s.entities.slice(0, at), entity, ...s.entities.slice(at)];
+  return { ...s, entities };
+}
 
 /** Removes an entity and everything that points at it: field targets, lookups' users and master-detail pairs. */
 export function removeEntity(s: AppSpec, id: string): AppSpec {

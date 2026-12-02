@@ -6,6 +6,10 @@
   "productName": "vdoo",
   "description": "Design database tables and relationships as ER diagrams, with an AI assistant",
   "license": "MIT",
+  "author": {
+    "name": "georon",
+    "email": "6411213+georon@users.noreply.github.com"
+  },
   "main": "electron/main.cjs",
   "scripts": {
     "dev": "vite",

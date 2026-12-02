@@ -99,3 +99,6 @@
 .sp-link-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .sp-links small { color: var(--text-2); white-space: nowrap; }
 .sp-linked { background: var(--panel-2); }
+.sp-field-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.sp-link-add { width: auto; max-width: 280px; }
+.sp-natives { margin-bottom: 10px; }

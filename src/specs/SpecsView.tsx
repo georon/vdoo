@@ -1,16 +1,18 @@
 // The specs page: an interview, one step at a time, that gathers what an Odoo app needs before it is designed. Each step
 // shows its questions beside the answers; "Grill me" has the AI ask them. The last step builds the app in Studio.
 import { useMemo, useState } from "react";
-import { type OdooField, type OdooVersion, type TType, type ViewType, ODOO_VERSIONS, VIEW_TYPES, isDate, isGroupable, isNumeric, isViewMode, newId, viewLabel } from "../odoo/studioModel";
+import { type OdooField, type OdooVersion, type TType, type ViewType, ODOO_GROUPS, ODOO_VERSIONS, VIEW_TYPES, isDate, isGroupable, isNumeric, isViewMode, newId, viewLabel } from "../odoo/studioModel";
 import { validateApp } from "../odoo/validateApp";
+import { roleXmlIds } from "../odoo/generateAddon";
 import { Check, CommitInput, Prop } from "../studio/controls";
 import { type StepId, STEPS, stepIndex } from "./questions";
 import { type SpecProblem, buildFields, modelNames, specProblems, specToApp } from "./buildApp";
 import {
-  type AppSpec, type EntityKind, type NativeMatch, type SpecEntity, type SpecField, type SpecRelation,
+  type AppSpec, type EntityKind, type NativeMatch, type SpecEntity, type SpecField, type SpecRelation, type SpecRole, type SpecAccess, SPEC_PERMS, accessEntities, newSpecRole, setSpecAccess, specAccessOf,
   MATCHES, MENU_PLACES, NATIVE_MODELS, ODOO_APPS, SPEC_TYPES,
-  addEntity, addSpecField, entitiesOf, entityById, fieldName, isNative, kindLabel, nativeModel, newEntity, newSpecField, removeEntity, removeSpecField,
-  removeLink, setScreens, specTechnicalName, statusKeys, suggestNative, targetLabel, updateEntity, updateField,
+  addEntity, addSpecField, entitiesOf, entityById, entityForModel, fieldName, isNative, kindLabel, linkTargets, nativeModel, newEntity, newSpecField,
+  ownMains, pickNative, pickedNatives, removeEntity, removeSpecField, removeLink, setScreens, specTechnicalName, statusKeys, suggestNative, targetLabel,
+  updateEntity, updateField,
 } from "./specModel";
 import "../studio/studio.css";
 import "./specs.css";
@@ -64,12 +66,13 @@ export function SpecsView({ spec, onSpec, step, onStep, onBuild, onSave, onGrill
           <div className="sp-answers">
             {step === "app" && <AppStep {...props} />}
             {step === "users" && <UsersStep {...props} />}
-            {step === "entities" && <EntitiesStep {...props} kind="main" />}
             {step === "native" && <NativeStep {...props} />}
+            {step === "entities" && <EntitiesStep {...props} kind="main" />}
             {step === "lookups" && <EntitiesStep {...props} kind="lookup" />}
             {step === "supporting" && <EntitiesStep {...props} kind="supporting" />}
             {step === "master-detail" && <MasterDetailStep {...props} />}
             {step === "workflow" && <WorkflowStep {...props} />}
+            {step === "access" && <AccessStep {...props} />}
             {step === "screens" && <ScreensStep {...props} />}
             {step === "review" && <ReviewStep {...props} problems={problems} onStep={onStep} onBuild={onBuild} onSave={onSave} />}
           </div>
@@ -94,18 +97,21 @@ export function SpecsView({ spec, onSpec, step, onStep, onBuild, onSave, onGrill
   </div>;
 }
 
+const stepNo = (id: StepId) => stepIndex(id) + 1;
+
 /** A step counts as answered once its main question has an answer (problems are shown separately). */
 function answered(spec: AppSpec, step: StepId): boolean {
   const owned = spec.entities.filter((e) => e.match !== "use");
   switch (step) {
     case "app": return !!spec.name.trim() && !!spec.summary.trim();
-    case "users": return !!(spec.audience.trim() || spec.roles.trim());
-    case "entities": return entitiesOf(spec, "main").some((e) => e.fields.length > 1);
-    case "native": return entitiesOf(spec, "main").length > 0;
+    case "users": return !!(spec.audience.trim() || spec.roles.length);
+    case "native": return pickedNatives(spec).length > 0;
+    case "entities": return ownMains(spec).some((e) => e.fields.length > 1);
     case "lookups": return entitiesOf(spec, "lookup").length > 0;
     case "supporting": return entitiesOf(spec, "supporting").length > 0;
     case "master-detail": return spec.relations.length > 0;
     case "workflow": return owned.some((e) => e.statuses.length > 1);
+    case "access": return spec.roles.length > 0 && spec.entities.some((e) => !!e.access?.length);
     case "screens": return owned.some((e) => e.screens.length > 2 || e.screens.some((s) => s !== "list" && s !== "form" && s !== "search"));
     case "review": return false;
   }
@@ -142,8 +148,7 @@ function UsersStep({ spec, onSpec }: StepProps) {
   const others = spec.depends.filter((d) => !known.has(d));
   return <div className="sp-card">
     <Prop label="Who uses the app?"><CommitInput multiline value={spec.audience} placeholder="Every employee reports problems; technicians…" onCommit={(audience) => set({ audience })} /></Prop>
-    <Prop label="Roles" hint="One per line: the role, then what it may do.">
-      <CommitInput multiline value={spec.roles} placeholder={"Requester: creates requests\nApprover: approves or rejects them\nManager: sees every request"} onCommit={(roles) => set({ roles })} /></Prop>
+    <RolesEditor spec={spec} onSpec={onSpec} />
     <Prop label="The problem it solves, and how you'll know it works"><CommitInput multiline value={spec.goals} onCommit={(goals) => set({ goals })} /></Prop>
     <fieldset className="st-selection">
       <legend>Odoo apps it works with</legend>
@@ -153,6 +158,47 @@ function UsersStep({ spec, onSpec }: StepProps) {
         <CommitInput value={others.join(", ")} placeholder="e.g. hr_holidays" onCommit={(v) => set({ depends: [...spec.depends.filter((d) => known.has(d)), ...v.split(",").map((x) => x.trim()).filter(Boolean)] })} /></Prop>
     </fieldset>
   </div>;
+}
+
+/** The roles, one per line: a custom role becomes a user group of the module; a built-in one is Odoo's own group. */
+function RolesEditor({ spec, onSpec }: StepProps) {
+  const set = (r: SpecRole, patch: Partial<SpecRole>) => onSpec({ ...spec, roles: spec.roles.map((x) => (x.id === r.id ? { ...x, ...patch } : x)) });
+  const add = (partial: Partial<SpecRole> = {}) => onSpec({ ...spec, roles: [...spec.roles, newSpecRole(partial)] });
+  const known = (ref: string) => ODOO_GROUPS.some((g) => g.ref === ref);
+  const hasRef = (ref: string) => spec.roles.some((r) => r.builtin && r.ref === ref);
+  return <fieldset className="st-selection sp-roles">
+    <legend>Roles</legend>
+    <p className="hint">One line per kind of user. A <strong>custom</strong> role is a user group of this module, created when the module installs.
+      Tick <strong>Odoo built-in role</strong> for a group Odoo already has, such as every internal user.</p>
+    {spec.roles.length > 0 && <div className="sp-scroll"><table className="st-table sp-role-table">
+      <thead><tr><th>Role</th><th>What it does, and must not do</th><th>Odoo built-in role</th><th>Odoo group</th><th /></tr></thead>
+      <tbody>{spec.roles.map((r) => <tr key={r.id}>
+        <td><CommitInput aria-label="Role name" value={r.name} placeholder="e.g. Approver" onCommit={(name) => set(r, { name })} /></td>
+        <td><CommitInput aria-label={`What ${r.name || "the role"} does`} value={r.description} placeholder="Approves or rejects requests" onCommit={(description) => set(r, { description })} /></td>
+        <td className="sp-center"><input type="checkbox" aria-label={`${r.name || "The role"} is an Odoo built-in role`} checked={r.builtin}
+          onChange={(e) => set(r, e.target.checked ? { builtin: true, ref: r.ref || "base.group_user" } : { builtin: false, ref: "" })} /></td>
+        <td>{r.builtin
+          ? <div className="sp-inline">
+              <select aria-label={`${r.name} Odoo group`} value={known(r.ref) ? r.ref : "__other"} onChange={(e) => set(r, { ref: e.target.value === "__other" ? "" : e.target.value })}>
+                {ODOO_GROUPS.map((g) => <option key={g.ref} value={g.ref}>{g.label}</option>)}
+                <option value="__other">Another Odoo group…</option>
+              </select>
+              {!known(r.ref) && <CommitInput autoFocus aria-label="Odoo group id" className="st-code" value={r.ref} placeholder="sales_team.group_sale_salesman"
+                onCommit={(ref) => set(r, { ref: ref.trim() })} />}
+            </div>
+          : <span className="hint">New group of this module</span>}</td>
+        <td className="row-actions"><button className="pill-btn remove" aria-label={`Remove ${r.name || "role"}`}
+          onClick={() => onSpec({ ...spec, roles: spec.roles.filter((x) => x.id !== r.id) })}>× Remove</button></td>
+      </tr>)}</tbody>
+    </table></div>}
+    <div className="sp-field-actions">
+      <button className="btn ghost small" onClick={() => add()}>+ Add role</button>
+      {!spec.roles.length && <button className="btn ghost small" onClick={() => onSpec({ ...spec, roles: [
+        newSpecRole({ name: "User", description: "Creates and follows their own records" }),
+        newSpecRole({ name: "Manager", description: "Sees and manages every record" })] })}>+ User and Manager</button>}
+      {!hasRef("base.group_user") && <button className="btn ghost small" onClick={() => add({ name: "Employee", description: "Every employee who logs in", builtin: true, ref: "base.group_user" })}>+ Every employee (built-in)</button>}
+    </div>
+  </fieldset>;
 }
 
 // ── 3, 5, 6. Entities and their fields ───────────────────────────────────────────────────
@@ -188,7 +234,9 @@ function BringIn({ spec, onSpec, onBringIn }: StepProps) {
 
 function EntitiesStep({ spec, onSpec, kind, onBringIn }: StepProps & { kind: EntityKind }) {
   const [name, setName] = useState("");
-  const list = entitiesOf(spec, kind);
+  // The Odoo models picked for the app are main entities too, but they are shown (and given fields) in their own step.
+  const list = kind === "main" ? ownMains(spec) : entitiesOf(spec, kind);
+  const picked = pickedNatives(spec);
   const add = () => {
     const n = name.trim();
     if (!n) return;
@@ -198,6 +246,9 @@ function EntitiesStep({ spec, onSpec, kind, onBringIn }: StepProps & { kind: Ent
   };
   return <>
     {kind === "main" && <BringIn spec={spec} onSpec={onSpec} onBringIn={onBringIn} />}
+    {kind === "main" && <p className="hint">{picked.length
+      ? <>Fields can link to the Odoo models picked in step {stepNo("native")} ({picked.map((e) => e.name).join(", ")}) and to the main entities above them: use <em>Link to…</em> under each entity's fields.</>
+      : <>No Odoo models are picked yet (step {stepNo("native")}). Fields can still link to the main entities above them with <em>Link to…</em>.</>}</p>}
     {kind === "lookup" && <p className="hint">A lookup is a list that users keep up to date, like categories. A list that never changes is better as a <em>Choice</em> field on the entity.</p>}
     {!list.length && <p className="sp-empty">{KIND_HELP[kind].empty}</p>}
     {list.map((e) => <EntityCard key={e.id} spec={spec} entity={e} onSpec={onSpec} />)}
@@ -255,12 +306,12 @@ function FieldGrid({ spec, entity: e, onSpec }: StepProps & { entity: SpecEntity
   const add = () => { const f = newSpecField(); onSpec(addSpecField(spec, e.id, f)); setFocus(f.id); };
   return <>
     {e.fields.length > 0 && <div className="sp-scroll"><table className="st-table sp-fields">
-      <thead><tr><th>Field</th><th>Type</th><th>Links to / choices</th><th title="Must always be filled in">Required</th><th>Technical name</th><th>Notes</th><th /></tr></thead>
+      <thead><tr><th>Field</th><th>Type</th><th title="For a link: the record it points at (its foreign key)">Links to / choices</th><th title="Must always be filled in">Required</th><th>Technical name</th><th>Notes</th><th /></tr></thead>
       <tbody>{e.fields.map((f, i) => <tr key={f.id}>
         <td><CommitInput autoFocus={focus === f.id} aria-label="Field label" value={f.label} placeholder="Label" onCommit={(label) => set(f, { label })} /></td>
         <td><select aria-label="Field type" value={f.type} onChange={(ev) => set(f, { type: ev.target.value as TType })}>
           {SPEC_TYPES.map((t) => <option key={t} value={t}>{TYPE_LABELS[t]}</option>)}</select></td>
-        <td>{f.type === "many2one" || f.type === "many2many" ? <TargetSelect spec={spec} value={f.target} self={e.id} onChange={(target) => set(f, { target })} />
+        <td>{f.type === "many2one" || f.type === "many2many" ? <TargetSelect spec={spec} value={f.target} self={e.id} onChange={(target, next) => onSpec(updateField(next ?? spec, e.id, f.id, { target }))} />
           : f.type === "selection" ? <CommitInput aria-label="Choices" value={f.options} placeholder="Low, Normal, High" onCommit={(options) => set(f, { options })} />
           : null}</td>
         <td className="sp-center"><input type="checkbox" aria-label="Required" checked={f.required} onChange={(ev) => set(f, { required: ev.target.checked })} /></td>
@@ -273,25 +324,71 @@ function FieldGrid({ spec, entity: e, onSpec }: StepProps & { entity: SpecEntity
         </td>
       </tr>)}</tbody>
     </table></div>}
-    <button className="btn ghost small sp-start" onClick={add}>+ Add field</button>
+    <div className="sp-field-actions">
+      <button className="btn ghost small" onClick={add}>+ Add field</button>
+      <LinkAdder spec={spec} entity={e} onAdd={(spec2, f) => { onSpec(addSpecField(spec2, e.id, f)); setFocus(f.id); }} />
+    </div>
   </>;
+}
+
+/** Adds a link field (a many2one, the foreign key) to a picked Odoo model or an earlier main entity, labelled after it. */
+function LinkAdder({ spec, entity: e, onAdd }: { spec: AppSpec; entity: SpecEntity; onAdd: (spec: AppSpec, f: SpecField) => void }) {
+  const { odoo, mains } = linkTargets(spec, e.id);
+  const unpicked = NATIVE_MODELS.filter((n) => !entityForModel(spec, n.model));
+  const link = (target: string, label: string) => onAdd(spec, newSpecField({ label, type: "many2one", target }));
+  return <select className="sp-link-add" aria-label="Add a field that links to another record" value="" onChange={(ev) => {
+    const v = ev.target.value;
+    if (v.startsWith("odoo:")) {
+      // An Odoo model not picked yet: pick it for the app (step 3), then link to it.
+      const model = v.slice(5), next = pickNative(spec, model), target = entityForModel(next, model)!;
+      onAdd(next, newSpecField({ label: target.name, type: "many2one", target: target.id }));
+    } else { const t = entityById(spec, v); if (t) link(t.id, t.id === e.id ? `Parent ${t.name}` : t.name); }
+  }}>
+    <option value="">+ Link to…</option>
+    {odoo.length > 0 && <optgroup label="Odoo models picked for the app">{odoo.map((x) => <option key={x.id} value={x.id}>{x.name} ({x.nativeModel})</option>)}</optgroup>}
+    {mains.length > 0 && <optgroup label={e.kind === "main" ? "Main entities named before this one" : "Main entities"}>{mains.map((x) =>
+      <option key={x.id} value={x.id}>{x.name || "(unnamed)"}{x.id === e.id ? " (itself, as a parent)" : ""}</option>)}</optgroup>}
+    {unpicked.length > 0 && <optgroup label="Other Odoo models (picks them for the app)">{unpicked.map((n) =>
+      <option key={n.model} value={`odoo:${n.model}`}>{n.label} ({n.model})</option>)}</optgroup>}
+  </select>;
 }
 
 const OTHER = "__other";
 
-/** What a link field points at: an entity of these specs or one of Odoo's models. */
-function TargetSelect({ spec, value, self, onChange }: { spec: AppSpec; value: string; self: string; onChange: (v: string) => void }) {
+/**
+ * What a link field points at (its foreign key): an Odoo model picked for the app, a main entity named before this one,
+ * any other Odoo model (which picks it for the app), or, for lookups and supporting entities, any entity of the app.
+ */
+function TargetSelect({ spec, value, self, onChange }: { spec: AppSpec; value: string; self: string; onChange: (v: string, spec?: AppSpec) => void }) {
+  // A target typed as a model name that is picked for the app shows as that pick.
+  const shown = entityForModel(spec, value)?.id ?? value;
   const known = !value || !!entityById(spec, value) || !!nativeModel(value);
   const [other, setOther] = useState(!known);
+  const { odoo, mains } = linkTargets(spec, self);
+  const me = entityById(spec, self);
+  const listed = new Set([...odoo, ...mains].map((x) => x.id));
+  const rest = spec.entities.filter((x) => !listed.has(x.id) && (me?.kind !== "main" || isNative(me) || x.id === shown));
+  const unpicked = NATIVE_MODELS.filter((n) => !entityForModel(spec, n.model));
   if (other) return <div className="sp-inline">
     <CommitInput autoFocus aria-label="Odoo model" className="st-code" value={value} placeholder="model.name" onCommit={(v) => onChange(v.trim())} />
     <button className="pill-btn" title="Choose from the list" aria-label="Choose from the list" onClick={() => setOther(false)}>▾</button>
   </div>;
-  return <select aria-label="Links to" value={value} onChange={(ev) => { if (ev.target.value === OTHER) setOther(true); else onChange(ev.target.value); }}>
+  return <select aria-label="Links to" value={shown} onChange={(ev) => {
+    const v = ev.target.value;
+    if (v === OTHER) setOther(true);
+    else if (v.startsWith("odoo:")) { const model = v.slice(5), next = pickNative(spec, model); onChange(entityForModel(next, model)!.id, next); }
+    else onChange(v);
+  }}>
     <option value="">Choose…</option>
-    {spec.entities.length > 0 && <optgroup label="In this app">{spec.entities.map((x) =>
+    {odoo.length > 0 && <optgroup label="Odoo models picked for the app">{odoo.map((x) => <option key={x.id} value={x.id}>{x.name} ({x.nativeModel})</option>)}</optgroup>}
+    {mains.length > 0 && <optgroup label={me?.kind === "main" && !isNative(me) ? "Main entities named before this one" : "Main entities"}>{mains.map((x) =>
       <option key={x.id} value={x.id}>{x.name || "(unnamed)"}{x.id === self ? " (itself)" : ""}</option>)}</optgroup>}
-    <optgroup label="Odoo">{NATIVE_MODELS.map((n) => <option key={n.model} value={n.model}>{n.label} ({n.model})</option>)}</optgroup>
+    {rest.length > 0 && <optgroup label="Other entities in this app">{rest.map((x) =>
+      <option key={x.id} value={x.id}>{x.name || "(unnamed)"}{x.id === self ? " (itself)" : ""}</option>)}</optgroup>}
+    {unpicked.length > 0 && <optgroup label="Other Odoo models (picks them for the app)">{unpicked.map((n) =>
+      <option key={n.model} value={`odoo:${n.model}`}>{n.label} ({n.model})</option>)}</optgroup>}
+    {/* A known Odoo model typed as a target but not picked for the app: keep it selected. */}
+    {shown === value && nativeModel(value) && <option value={value}>{nativeModel(value)!.label} ({value})</option>}
     <option value={OTHER}>Another Odoo model…</option>
   </select>;
 }
@@ -311,25 +408,58 @@ function NativeInput({ value, onChange }: { value: string; onChange: (v: string)
     <datalist id="sp-native">{NATIVE_MODELS.map((n) => <option key={n.model} value={n.model}>{n.label}</option>)}</datalist></>;
 }
 
-// ── 4. Odoo's own models ─────────────────────────────────────────────────────────────────
+// ── 3. Odoo's built-in models ────────────────────────────────────────────────────────────
+/** Picks the Odoo models the app uses, before its own entities, so their fields can link to them. */
 function NativeStep({ spec, onSpec }: StepProps) {
-  if (!spec.entities.length) return <p className="sp-empty">Add main entities first (step 3).</p>;
+  const [other, setOther] = useState("");
+  const picked = pickedNatives(spec);
+  const toggle = (model: string) => {
+    const e = entityForModel(spec, model);
+    if (!e) return onSpec(pickNative(spec, model));
+    if (e.kind !== "main") return; // A lookup or supporting entity that is Odoo's: removed from its own step.
+    const uses = spec.entities.flatMap((x) => x.fields.filter((f) => f.target === e.id || f.target === model).map((f) => `${x.name}: ${f.label || fieldName(f)}`));
+    if ((uses.length || e.fields.length) && !window.confirm(`Stop using ${e.name}?${uses.length ? ` These fields link to it and will need a new target: ${uses.join(", ")}.` : ""}${e.fields.length ? ` Its ${e.fields.length} extra field${e.fields.length > 1 ? "s" : ""} will go.` : ""}`)) return;
+    onSpec(removeEntity(spec, e.id));
+  };
+  const addOther = () => { const m = other.trim(); if (m) { onSpec(pickNative(spec, m)); setOther(""); } };
+  // Entities of the app's own that look like one of Odoo's (from older specs, or named before this step).
+  const lookalikes = spec.entities.filter((e) => e.match === "new" && suggestNative(e.name) && !picked.some((p) => p.nativeModel === suggestNative(e.name)!.model));
   return <>
-    <ul className="sp-legend">{MATCHES.map((m) => <li key={m.match}><strong>{m.label}.</strong> {m.hint}</li>)}</ul>
-    <div className="sp-scroll"><table className="st-table sp-native">
-      <thead><tr><th>Entity</th><th>Kind</th><th>Does Odoo already have it?</th><th>Odoo model</th><th>Suggestion</th></tr></thead>
-      <tbody>{spec.entities.map((e) => {
-        const s = suggestNative(e.name);
-        const set = (patch: Partial<SpecEntity>) => onSpec(updateEntity(spec, e.id, patch));
-        return <tr key={e.id}>
-          <td><strong>{e.name || "(unnamed)"}</strong></td>
-          <td>{kindLabel(e.kind)}</td>
-          <td><MatchSelect entity={e} onChange={set} /></td>
-          <td>{e.match !== "new" ? <NativeInput value={e.nativeModel} onChange={(nativeModel) => set({ nativeModel })} /> : <span className="hint">—</span>}</td>
-          <td>{s && s.model !== e.nativeModel ? <span className="hint">Maybe Odoo's {s.label} (<code>{s.model}</code>)</span> : null}</td>
-        </tr>;
-      })}</tbody>
-    </table></div>
+    <p className="hint">Pick the records Odoo already has that the app works with. They come first so the app's own entities, in the next step, can link to them.</p>
+    <div className="sp-card">
+      <div className="sp-screens sp-natives" role="group" aria-label="Odoo's built-in models">{NATIVE_MODELS.map((n) => {
+        const on = !!entityForModel(spec, n.model);
+        return <button key={n.model} className={`sp-screen${on ? " on" : ""}`} aria-pressed={on} title={`${n.model} (${n.module})`} onClick={() => toggle(n.model)}>
+          {on ? "✓ " : ""}{n.label}</button>;
+      })}</div>
+      <form className="sp-add" onSubmit={(ev) => { ev.preventDefault(); addOther(); }}>
+        <input className="st-code" value={other} placeholder="Another Odoo model, e.g. hr.leave" aria-label="Another Odoo model" onChange={(ev) => setOther(ev.target.value)} />
+        <button className="btn ghost" type="submit" disabled={!other.trim()}>+ Use this model</button>
+      </form>
+    </div>
+    {!picked.length && <p className="sp-empty">No Odoo models picked: the app will only have entities of its own.</p>}
+    {picked.map((e) => <article key={e.id} className="sp-card sp-entity">
+      <header className="sp-entity-head">
+        <CommitInput className="sp-entity-name" aria-label="Name in this app" value={e.name} onCommit={(name) => onSpec(updateEntity(spec, e.id, { name }))} />
+        <span className="st-tag">Odoo: {e.nativeModel || "?"}</span>
+        <span className="spacer" />
+        <button className="btn ghost small danger-text" onClick={() => toggle(e.nativeModel)}>Remove</button>
+      </header>
+      <div className="st-form-grid">
+        <Prop label="Does the app add fields to it?"><select value={e.match} onChange={(ev) => onSpec(updateEntity(spec, e.id, { match: ev.target.value as NativeMatch }))}>
+          <option value="use">No, it is used as it is</option><option value="extend">Yes, add the fields below</option></select></Prop>
+        <Prop label="Odoo model"><NativeInput value={e.nativeModel} onChange={(nativeModel) => onSpec(updateEntity(spec, e.id, { nativeModel }))} /></Prop>
+      </div>
+      {e.match === "extend" ? <FieldGrid spec={spec} entity={e} onSpec={onSpec} />
+        : <p className="hint">The app's fields can link to it; nothing is added to Odoo's <code>{e.nativeModel}</code>.</p>}
+    </article>)}
+    {lookalikes.length > 0 && <div className="sp-card">
+      <h4>These look like Odoo's own models</h4>
+      <ul className="st-plain">{lookalikes.map((e) => { const s = suggestNative(e.name)!; return <li key={e.id}>
+        <strong>{e.name}</strong> ({kindLabel(e.kind).toLowerCase()}) may be Odoo's {s.label} (<code>{s.model}</code>):{" "}
+        <MatchSelect entity={e} onChange={(patch) => onSpec(updateEntity(spec, e.id, patch))} />
+      </li>; })}</ul>
+    </div>}
   </>;
 }
 
@@ -341,7 +471,7 @@ function MasterDetailStep({ spec, onSpec }: StepProps) {
   const details = new Set(spec.relations.map((r) => r.detailId));
   const loose = entitiesOf(spec, "supporting").filter((e) => !details.has(e.id) && e.match !== "use");
   const mains = entitiesOf(spec, "main");
-  if (options.length < 2) return <p className="sp-empty">Master-detail needs at least two entities: add supporting entities (step 6) for lines.</p>;
+  if (options.length < 2) return <p className="sp-empty">Master-detail needs at least two entities: add supporting entities (step {stepNo("supporting")}) for lines.</p>;
   const pick = (value: string, onChange: (v: string) => void, label: string) => <select aria-label={label} value={value} onChange={(ev) => onChange(ev.target.value)}>
     {options.map((e) => <option key={e.id} value={e.id}>{e.name || "(unnamed)"}</option>)}</select>;
   return <>
@@ -373,7 +503,7 @@ const PRESETS = ["Draft, Submitted, Approved, Done", "New, In progress, Done", "
 
 function WorkflowStep({ spec, onSpec }: StepProps) {
   const list = spec.entities.filter((e) => !isNative(e) && e.kind !== "lookup");
-  if (!list.length) return <p className="sp-empty">Add main entities first (step 3).</p>;
+  if (!list.length) return <p className="sp-empty">Add main entities first (step {stepNo("entities")}).</p>;
   return <>{list.map((e) => {
     const set = (patch: Partial<SpecEntity>) => onSpec(updateEntity(spec, e.id, patch));
     const keys = statusKeys(e);
@@ -390,11 +520,55 @@ function WorkflowStep({ spec, onSpec }: StepProps) {
   })}</>;
 }
 
-// ── 9. Screens ───────────────────────────────────────────────────────────────────────────
+// ── 9. Roles and access ──────────────────────────────────────────────────────────────────
+/** Each role's create, read, update and delete rights on each of the app's own entities, on all records or only its own. */
+function AccessStep({ spec, onSpec }: StepProps) {
+  const list = accessEntities(spec);
+  const setAll = (role: SpecRole, patch: Partial<Omit<SpecAccess, "roleId">>) =>
+    onSpec(list.reduce((s, e) => setSpecAccess(s, e.id, role.id, patch), spec));
+  return <>
+    <RolesEditor spec={spec} onSpec={onSpec} />
+    {!spec.roles.length ? <p className="sp-empty">Add roles above (or in step {stepNo("users")}) to say who may do what. Without roles, every internal user may do everything.</p>
+      : !list.length ? <p className="sp-empty">Add main entities first (step {stepNo("entities")}).</p>
+      : <div className="sp-card">
+        <h4>Access rights</h4>
+        <p className="hint">Tick what each role may do with each entity's records: <strong>C</strong>reate, <strong>R</strong>ead, <strong>U</strong>pdate, <strong>D</strong>elete.
+          Any right comes with Read. <strong>Records</strong>: <em>All</em>, or <em>Own</em> for only the records its users created, with full rights on them.
+          Settings administrators always see every record. Odoo's own models keep the rights Odoo gives them.</p>
+        <div className="sp-scroll"><table className="st-table st-access">
+          <thead>
+            <tr><th rowSpan={2}>Entity</th>{spec.roles.map((r) => <th key={r.id} colSpan={SPEC_PERMS.length + 1} className="st-access-role">{r.name || "(unnamed)"}
+              {r.builtin && <small className="hint"> (Odoo)</small>}
+              <div className="st-access-all">
+                <button className="link small" onClick={() => setAll(r, { create: true, read: true, write: true, unlink: true, own: false })}>all</button>
+                <button className="link small" onClick={() => setAll(r, { create: false, read: true, write: false, unlink: false, own: false })}>read</button>
+                <button className="link small" onClick={() => setAll(r, { read: false })}>none</button>
+                <button className="link small" title="Only the records its users created, with full rights on them" onClick={() => setAll(r, { own: true })}>own</button>
+              </div></th>)}</tr>
+            <tr>{spec.roles.map((r) => [...SPEC_PERMS.map((p, i) => <th key={r.id + p.perm} className={`st-access-perm${i === 0 ? " first" : ""}`} title={p.label}>{p.short}</th>),
+              <th key={r.id + "scope"} className="st-access-scope">Records</th>])}</tr>
+          </thead>
+          <tbody>{list.map((e) => <tr key={e.id}>
+            <td><strong>{e.name || "(unnamed)"}</strong><div><small className="hint">{kindLabel(e.kind)}</small></div></td>
+            {spec.roles.map((r) => { const a = specAccessOf(e, r); return [...SPEC_PERMS.map((p, i) =>
+              <td key={r.id + p.perm} className={`st-access-cell${i === 0 ? " first" : ""}`}>
+                <input type="checkbox" aria-label={`${r.name} may ${p.label.toLowerCase()} ${e.name}`} checked={a[p.perm]}
+                  onChange={(ev) => onSpec(setSpecAccess(spec, e.id, r.id, { [p.perm]: ev.target.checked }))} /></td>),
+              <td key={r.id + "scope"} className="st-access-scope">
+                <select aria-label={`Which ${e.name} records ${r.name} may see`} value={a.own ? "own" : "all"} disabled={!a.read}
+                  onChange={(ev) => onSpec(setSpecAccess(spec, e.id, r.id, { own: ev.target.value === "own" }))}>
+                  <option value="all">All</option><option value="own">Own</option></select></td>]; })}
+          </tr>)}</tbody>
+        </table></div>
+      </div>}
+  </>;
+}
+
+// ── 10. Screens ───────────────────────────────────────────────────────────────────────────
 function ScreensStep({ spec, onSpec }: StepProps) {
   const fields = useMemo(() => buildFields(spec), [spec]);
   const list = spec.entities.filter((e) => !isNative(e));
-  if (!list.length) return <p className="sp-empty">Add main entities first (step 3).</p>;
+  if (!list.length) return <p className="sp-empty">Add main entities first (step {stepNo("entities")}).</p>;
   return <>{list.map((e) => {
     const set = (patch: Partial<SpecEntity>) => onSpec(updateEntity(spec, e.id, patch));
     const hint = (k: keyof SpecEntity["hints"], v: string) => set({ hints: { ...e.hints, [k]: v } });
@@ -425,11 +599,12 @@ function ScreensStep({ spec, onSpec }: StepProps) {
   })}</>;
 }
 
-// ── 10. Review and build ─────────────────────────────────────────────────────────────────
+// ── 11. Review and build ─────────────────────────────────────────────────────────────────
 function ReviewStep({ spec, onSpec, problems, onStep, onBuild, onSave }: StepProps & { problems: SpecProblem[]; onStep: (s: StepId) => void; onBuild: () => void; onSave: () => void }) {
   const app = useMemo(() => specToApp(spec), [spec]);
   const appProblems = useMemo(() => validateApp(app), [app]);
   const names = useMemo(() => modelNames(spec), [spec]);
+  const groupIds = useMemo(() => roleXmlIds(app), [app]);
   return <>
     <div className="sp-card">
       <h3>{spec.name || "New app"} <small className="hint">{specTechnicalName(spec)} · Odoo {spec.odooVersion}</small></h3>
@@ -446,6 +621,22 @@ function ReviewStep({ spec, onSpec, problems, onStep, onBuild, onSave }: StepPro
         </tr>)}</tbody>
       </table></div>
       {spec.relations.length > 0 && <p className="hint">Lines: {spec.relations.map((r) => `${targetLabel(spec, r.detailId)} under ${targetLabel(spec, r.masterId)}`).join("; ")}.</p>}
+    </div>
+    <div className="sp-card">
+      <h4>Roles</h4>
+      {spec.roles.length ? <>
+        <table className="st-table sp-review">
+          <thead><tr><th>Role</th><th>Kind</th><th>Odoo group</th><th>When the module installs</th></tr></thead>
+          <tbody>{spec.roles.map((r) => <tr key={r.id}>
+            <td><strong>{r.name || "(unnamed)"}</strong>{r.description && <small> · {r.description}</small>}</td>
+            <td>{r.builtin ? "Odoo built-in" : "Custom"}</td>
+            <td><code>{r.builtin ? r.ref : `${specTechnicalName(spec)}.${groupIds.get(r.id) ?? ""}`}</code></td>
+            <td>{r.builtin ? "Already in Odoo: used as it is" : "Created, and given to the administrator"}</td>
+          </tr>)}</tbody>
+        </table>
+        <p className="hint">What each role may do with each entity is set in step {stepNo("access")}, <button className="link" onClick={() => onStep("access")}>Roles and access</button>;
+          Studio's <strong>Roles & access</strong> shows the same after building.</p>
+      </> : <p className="hint">No roles: every internal user may do everything. Add them in step {stepNo("users")}.</p>}
     </div>
     {problems.length > 0 ? <div className="sp-card sp-problems">
       <h4>{problems.length} answer{problems.length > 1 ? "s" : ""} to check</h4>

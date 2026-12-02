@@ -3,7 +3,7 @@
 import {
   type ButtonNode, type CalendarArch, type CalendarMode, type Decoration, type FormArch, type GraphArch, type GraphChart, type KanbanArch, type PivotArch,
   type SearchArch, type SearchFilter, CALENDAR_MODES, GRAPH_CHARTS, isViewMode, type FormNode, type ListArch, type ListColumn, type OdooApp, type OdooField, type OdooMenu,
-  type OdooModel, type OdooView, type PageNode, type SmartButton, type TType, type WindowAction, DECORATIONS, ODOO_VERSIONS, TTYPES, newId,
+  type OdooAccess, type OdooModel, type OdooRole, type OdooView, type PageNode, type SmartButton, type TType, type WindowAction, DECORATIONS, ODOO_VERSIONS, TTYPES, newId,
 } from "./studioModel";
 
 type Raw = Record<string, unknown>;
@@ -29,7 +29,14 @@ function field(v: unknown): OdooField {
 function model(v: unknown): OdooModel {
   const r = obj(v);
   return { id: str(r.id, newId()), name: str(r.name, "x_model"), description: str(r.description), extend: bool(r.extend), chatter: bool(r.chatter),
-    order: str(r.order), recName: str(r.recName), fields: arr(r.fields).map(field) };
+    order: str(r.order), recName: str(r.recName), fields: arr(r.fields).map(field),
+    ...(Array.isArray(r.access) ? { access: r.access.map((x): OdooAccess => { const a = obj(x);
+      return { roleId: str(a.roleId), read: bool(a.read), write: bool(a.write), create: bool(a.create), unlink: bool(a.unlink), ...(bool(a.own) ? { own: true } : {}) }; }).filter((a) => a.roleId) } : {}), };
+}
+
+function role(v: unknown): OdooRole {
+  const r = obj(v);
+  return { id: str(r.id, newId()), name: str(r.name, "Role"), ref: str(r.ref), implies: arr(r.implies).filter((x): x is string => typeof x === "string"), admin: bool(r.admin) };
 }
 
 const mods = (r: Raw) => ({ invisible: str(r.invisible), readonly: str(r.readonly), required: str(r.required) });
@@ -135,5 +142,6 @@ export function normalizeApp(v: unknown): OdooApp | null {
       viewModes: [...new Set(ids(a.viewModes).filter(isViewMode))], domain: str(a.domain), context: str(a.context) }; }),
     menus: arr(r.menus).map((x): OdooMenu => { const m = obj(x); return { id: str(m.id, newId()), name: str(m.name, "Menu"),
       parentId: typeof m.parentId === "string" ? m.parentId : null, actionId: typeof m.actionId === "string" ? m.actionId : null, sequence: num(m.sequence, 10) }; }),
+    ...(arr(r.roles).length ? { roles: arr(r.roles).map(role) } : {}),
   };
 }

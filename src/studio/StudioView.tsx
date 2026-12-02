@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
 import {
-  type OdooApp, type OdooMenu, type OdooModel, type OdooVersion, type TType, type ViewMode, type ViewType, type WindowAction,
-  ODOO_VERSIONS, MODULE_NAME, TTYPES, VIEW_MODES, VIEW_TYPES, addField, addModel, addView, fieldById, formFieldNodes, isViewMode, modelById, newId, removeField, removeModel,
+  type OdooApp, type OdooField, type OdooMenu, type OdooModel, type OdooVersion, type TType, type ViewMode, type ViewType, type WindowAction,
+  ODOO_VERSIONS, MODULE_NAME, TTYPES, VIEW_MODES, VIEW_TYPES, addField, addModel, addView, fieldById, formFieldNodes, isViewMode, modelById, newId, removeField, removeModel, rolesOf,
   replaceField, replaceModel, ttypeLabel, viewLabel, viewOf,
 } from "../odoo/studioModel";
 import { generateAddon } from "../odoo/generateAddon";
 import type { Problem } from "../odoo/validateApp";
 import { Check, CommitInput, Prop } from "./controls";
 import { FieldProps } from "./FieldProps";
+import { RolesPage } from "./RolesPage";
 import { FormDesigner, paletteField } from "./FormDesigner";
 import { ListDesigner } from "./ListDesigner";
 import { KanbanDesigner } from "./KanbanDesigner";
@@ -18,7 +19,7 @@ import { SearchDesigner } from "./SearchDesigner";
 import { Modal } from "../Modal";
 import "./studio.css";
 
-export type StudioPage = { kind: "app" } | { kind: "menus" } | { kind: "code" } | { kind: "model"; modelId: string; tab: "fields" | ViewType; fieldId?: string };
+export type StudioPage = { kind: "app" } | { kind: "menus" } | { kind: "access" } | { kind: "code" } | { kind: "model"; modelId: string; tab: "fields" | ViewType; fieldId?: string };
 
 interface Props {
   app: OdooApp;
@@ -45,6 +46,7 @@ export function StudioView({ app, onApp, problems, onExport, page: wanted, onPag
       <div className="st-app-name" title={app.technicalName}>{app.name}<small>{app.technicalName} · Odoo {app.odooVersion}</small></div>
       <NavItem active={page.kind === "app"} onClick={() => go({ kind: "app" })}>⚙ Module settings</NavItem>
       <NavItem active={page.kind === "menus"} onClick={() => go({ kind: "menus" })}>☰ Menus & actions</NavItem>
+      <NavItem active={page.kind === "access"} onClick={() => go({ kind: "access" })}>🔒 Roles & access{rolesOf(app).length ? <small className="st-nav-note">{rolesOf(app).length}</small> : null}</NavItem>
       <h3>Models</h3>
       {app.models.map((m) => {
         const on = page.kind === "model" && page.modelId === m.id;
@@ -75,6 +77,7 @@ export function StudioView({ app, onApp, problems, onExport, page: wanted, onPag
       </div>}
       {page.kind === "app" && <AppSettings app={app} onApp={onApp} onOpen={(id) => go({ kind: "model", modelId: id, tab: "fields" })} />}
       {page.kind === "menus" && <MenusEditor app={app} onApp={onApp} />}
+      {page.kind === "access" && <RolesPage app={app} onApp={onApp} onOpen={(id) => go({ kind: "model", modelId: id, tab: "fields" })} />}
       {page.kind === "code" && <CodeView app={app} problems={problems} onExport={onExport} />}
       {model && page.kind === "model" && page.tab === "fields" && <FieldsPage app={app} model={model} onApp={onApp} focusField={page.fieldId} />}
       {model && page.kind === "model" && page.tab !== "fields" && <ViewPage app={app} model={model} type={page.tab} onApp={onApp} />}
@@ -167,6 +170,11 @@ function FieldsPage({ app, model, onApp, focusField }: { app: OdooApp; model: Od
   const onList = new Set(list?.arch.columns.map((c) => c.fieldId) ?? []);
   const setModel = (patch: Partial<OdooModel>) => onApp(replaceModel(app, { ...model, ...patch }));
   const move = (i: number, by: number) => { const fields = model.fields.slice(); fields.splice(i + by, 0, fields.splice(i, 1)[0]); setModel({ fields }); };
+  const deleteField = (f: OdooField) => {
+    if (!window.confirm(`Delete the field ${f.name} from the model and every view?`)) return;
+    onApp(removeField(app, model.id, f.id));
+    if (sel === f.id) setSel(null);
+  };
 
   return <div className="st-split">
     <div className="st-page">
@@ -193,9 +201,7 @@ function FieldsPage({ app, model, onApp, focusField }: { app: OdooApp; model: Od
           <td className="row-actions" onClick={(e) => e.stopPropagation()}>
             <button className="pill-btn" aria-label="Move up" disabled={i === 0} onClick={() => move(i, -1)}>↑</button>
             <button className="pill-btn" aria-label="Move down" disabled={i === model.fields.length - 1} onClick={() => move(i, 1)}>↓</button>
-            <button className="pill-btn" aria-label={`Delete ${f.name}`} title="Delete the field" onClick={() => {
-              if (window.confirm(`Delete the field ${f.name} from the model and every view?`)) { onApp(removeField(app, model.id, f.id)); if (sel === f.id) setSel(null); }
-            }}>×</button>
+            <button className="pill-btn remove" aria-label={`Remove ${f.name}`} title="Remove the field from the model and every view" onClick={() => deleteField(f)}>× Remove</button>
           </td>
         </tr>)}</tbody>
       </table>
@@ -207,7 +213,8 @@ function FieldsPage({ app, model, onApp, focusField }: { app: OdooApp; model: Od
       </div>
     </div>
     <aside className="st-props" aria-label="Field properties">
-      {field ? <><div className="st-props-head"><h3>{field.string || field.name}</h3></div>
+      {field ? <><div className="st-props-head"><h3>{field.string || field.name}</h3>
+          <button className="btn ghost small danger-text" onClick={() => deleteField(field)}>Delete field</button></div>
         <FieldProps app={app} model={model} field={field} onChange={(f) => onApp(replaceField(app, model.id, f))} /></>
         : <p className="hint">Choose a field to change it.</p>}
     </aside>

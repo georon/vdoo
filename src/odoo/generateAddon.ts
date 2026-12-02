@@ -2,7 +2,7 @@
 // files, in the same order, so exports diff cleanly in git.
 import {
   type ButtonNode, type CalendarArch, type FormArch, type FormNode, type GraphArch, type KanbanArch, type ListArch, type OdooApp, type OdooField,
-  type OdooModel, type OdooView, type PivotArch, type SearchArch, DECORATIONS, VIEW_TYPES, defaultSearch, expressionNames, fieldById, formFieldNodes, modelById, modelByName, slug, titleCase,
+  type OdooModel, type OdooView, type PivotArch, type SearchArch, DECORATIONS, VIEW_TYPES, accessOf, defaultSearch, hasOwnRules, expressionNames, fieldById, formFieldNodes, modelById, modelByName, rolesOf, slug, titleCase,
 } from "./studioModel";
 import { conditionToDomain } from "./conditions";
 
@@ -395,6 +395,8 @@ function viewsXml(app: OdooApp, model: OdooModel): string | null {
 
 function menusXml(app: OdooApp): string | null {
   const ids = xmlIds(app);
+  // With roles, the app's top menus show only to them (and the administrator, through the groups it gets).
+  const roleGroups = rolesOf(app).length ? [...roleXmlIds(app).values()].join(",") : undefined;
   const records: El[] = [];
   for (const a of app.actions) {
     const model = modelById(app, a.modelId);
@@ -409,16 +411,97 @@ function menusXml(app: OdooApp): string | null {
   for (const m of orderedMenus(app)) {
     const action = m.actionId ? ids.actions.get(m.actionId) : undefined;
     records.push(el("menuitem", { id: ids.menus.get(m.id)!, name: m.name, parent: m.parentId ? ids.menus.get(m.parentId) : undefined,
-      action, sequence: String(m.sequence) }));
+      action, sequence: String(m.sequence), groups: m.parentId ? undefined : roleGroups }));
   }
   return records.length ? xmlFile(records) : null;
 }
 
+/**
+ * The XML id of each role's group: the existing group's id (base.group_user), or group_<name> for a group the addon
+ * defines. The import reads these back, so keep them in step with importOdoo.ts.
+ */
+export function roleXmlIds(app: OdooApp): Map<string, string> {
+  const ids = new Map<string, string>(), used = new Set<string>();
+  for (const r of rolesOf(app)) {
+    if (r.ref.trim()) { ids.set(r.id, r.ref.trim()); continue; }
+    const base = `group_${slug(r.name || "role")}`;
+    let id = base, n = 1;
+    while (used.has(id)) id = `${base}_${++n}`;
+    used.add(id); ids.set(r.id, id);
+  }
+  return ids;
+}
+
+/** The XML id of the privilege that holds the addon's groups (Odoo 19 shows them together on the user form). */
+export const privilegeXmlId = (app: OdooApp) => `res_groups_privilege_${slug(app.technicalName)}`;
+
+/** The groups the addon defines for its roles, under one privilege named after the app. Null when it defines none. */
+function securityXml(app: OdooApp): string | null {
+  const ids = roleXmlIds(app);
+  const own = rolesOf(app).filter((r) => !r.ref.trim());
+  if (!own.length) return null;
+  const records: El[] = [el("record", { id: privilegeXmlId(app), model: "res.groups.privilege" }, [el("field", { name: "name" }, [app.name || app.technicalName])])];
+  own.forEach((r, i) => {
+    const implied = ["base.group_user", ...r.implies.map((x) => ids.get(x)).filter((x): x is string => !!x)];
+    records.push(el("record", { id: ids.get(r.id)!, model: "res.groups" }, [
+      el("field", { name: "name" }, [r.name || "Role"]),
+      el("field", { name: "sequence" }, [String(10 * (i + 1))]),
+      el("field", { name: "privilege_id", ref: privilegeXmlId(app) }),
+      el("field", { name: "implied_ids", eval: `[${[...new Set(implied)].map((x) => `(4, ref('${x}'))`).join(", ")}]` }),
+      ...(r.admin ? [el("field", { name: "user_ids", eval: "[(4, ref('base.user_root')), (4, ref('base.user_admin'))]" })] : []),
+    ]));
+  });
+  return xmlFile(records);
+}
+
+/** The short key of a role's group in access and rule ids: group_manager → manager, base.group_portal → portal. */
+export const roleKey = (group: string) => slug(group.replace(/^base\./, "").replace(/^[a-z0-9_]+\.(?=group_)/, "").replace(/^group_/, ""));
+/** The domain of an "own records" rule (the records the user created), and of an "all records" one. Keep in step with importSecurity.ts. */
+export const OWN_DOMAIN = "[('create_uid', '=', user.id)]";
+export const ALL_DOMAIN = "[(1, '=', 1)]";
+
+/**
+ * Record rules for models that limit a role to its users' own records. Odoo joins the rules of a user's groups with
+ * "or", so once one group is limited, every role that may see everything needs an "all records" rule of its own, and
+ * so do Odoo's settings administrators: otherwise a manager who is also a user would be limited too.
+ */
+function rulesXml(app: OdooApp): string | null {
+  const ids = roleXmlIds(app), records: El[] = [];
+  const rule = (m: OdooModel, group: string, own: boolean) => {
+    const t = tableName(m.name);
+    records.push(el("record", { id: `rule_${t}_${roleKey(group)}_${own ? "own" : "all"}`, model: "ir.rule" }, [
+      el("field", { name: "name" }, [`${m.description || m.name}: ${own ? "own records" : "all records"} (${roleKey(group)})`]),
+      el("field", { name: "model_id", ref: `model_${t}` }),
+      el("field", { name: "domain_force" }, [own ? OWN_DOMAIN : ALL_DOMAIN]),
+      el("field", { name: "groups", eval: `[(4, ref('${group}'))]` }),
+    ]));
+  };
+  for (const m of app.models.filter((x) => hasOwnRules(app, x)).sort((a, b) => a.name.localeCompare(b.name))) {
+    const groups = new Set<string>();
+    for (const r of rolesOf(app)) {
+      const a = accessOf(m, r.id), group = ids.get(r.id)!;
+      if (!a.read || groups.has(group)) continue;
+      groups.add(group); rule(m, group, !!a.own);
+    }
+    if (!groups.has("base.group_system")) rule(m, "base.group_system", false);
+  }
+  return records.length ? xmlFile(records) : null;
+}
+
+/** One line per model and role that may do something; without roles, every internal user may do everything. */
 function accessCsv(app: OdooApp): string {
   const rows = ["id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink"];
+  const roles = rolesOf(app), ids = roleXmlIds(app);
+  const bit = (b: boolean) => (b ? "1" : "0");
   for (const m of app.models.filter((x) => !x.extend)) {
     const t = tableName(m.name);
-    rows.push(`access_${t}_user,${m.name}.user,model_${t},base.group_user,1,1,1,1`);
+    if (!roles.length) { rows.push(`access_${t}_user,${m.name}.user,model_${t},base.group_user,1,1,1,1`); continue; }
+    for (const r of roles) {
+      const a = accessOf(m, r.id), group = ids.get(r.id)!;
+      if (!a.read && !a.write && !a.create && !a.unlink) continue;
+      const key = roleKey(group);
+      rows.push(`access_${t}_${key},${m.name}.${key},model_${t},${group},${bit(a.read)},${bit(a.write)},${bit(a.create)},${bit(a.unlink)}`);
+    }
   }
   return rows.join("\n") + "\n";
 }
@@ -439,7 +522,12 @@ export function generateAddon(app: OdooApp): AddonFile[] {
   const files: AddonFile[] = [];
   const data: string[] = [];
   const models = app.models.slice().sort((a, b) => a.name.localeCompare(b.name));
+  // The groups go first: the access rules and the menus refer to them.
+  const security = securityXml(app);
+  if (security) { files.push({ path: "security/security.xml", content: security }); data.push("security/security.xml"); }
   if (models.some((m) => !m.extend)) { files.push({ path: "security/ir.model.access.csv", content: accessCsv(app) }); data.push("security/ir.model.access.csv"); }
+  const rules = rulesXml(app);
+  if (rules) { files.push({ path: "security/rules.xml", content: rules }); data.push("security/rules.xml"); }
   for (const m of models) {
     if (m.extend) continue;
     const xml = viewsXml(app, m);

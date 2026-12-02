@@ -1,8 +1,8 @@
 // Problems that would stop the generated addon from installing, or make a view misbehave. Shown in Studio and on export.
 import {
-  type FormNode, type OdooApp, type OdooField, type OdooModel, type OdooView, NEEDS_VIEW, isDate, isGroupable, isNumeric, viewLabel, viewOf, FIELD_NAME, MAGIC_FIELDS, MODEL_NAME, MODULE_NAME, expressionNames, fieldById, formFieldNodes, modelById, modelByName,
+  type FormNode, type OdooApp, type OdooField, type OdooModel, type OdooView, NEEDS_VIEW, isDate, isGroupable, isNumeric, viewLabel, viewOf, FIELD_NAME, MAGIC_FIELDS, MODEL_NAME, MODULE_NAME, expressionNames, fieldById, formFieldNodes, modelById, modelByName, accessOf, rolesOf,
 } from "./studioModel";
-import { smartCountField, smartMethod } from "./generateAddon";
+import { roleXmlIds, smartCountField, smartMethod } from "./generateAddon";
 import { conditionToDomain } from "./conditions";
 
 export interface Problem { message: string; modelId?: string; fieldId?: string }
@@ -90,6 +90,7 @@ export function validateApp(app: OdooApp): Problem[] {
     while (p && steps++ < app.menus.length + 1) p = app.menus.find((m) => m.id === p)?.parentId ?? null;
     if (p) add(`Menu "${menu.name}" is inside itself.`);
   }
+  rolesProblems(app, add);
   return out;
 }
 
@@ -189,4 +190,29 @@ function validateOtherView(m: OdooModel, v: Exclude<OdooView, { type: "form" | "
       break;
     }
   }
+}
+
+/** Roles that wouldn't install (bad or repeated groups, loops), and models nobody may open once there are roles. */
+function rolesProblems(app: OdooApp, add: (message: string, modelId?: string) => void) {
+  const roles = rolesOf(app);
+  if (!roles.length) return;
+  const seen = new Set<string>(), groups = new Set<string>(), ids = roleXmlIds(app);
+  for (const r of roles) {
+    const who = r.name.trim() || "A role";
+    if (!r.name.trim()) add("A role needs a name.");
+    if (seen.has(r.name.trim().toLowerCase())) add(`There are two roles called ${who}.`);
+    seen.add(r.name.trim().toLowerCase());
+    if (r.ref.trim() && !/^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$/.test(r.ref.trim())) add(`${who}: "${r.ref}" isn't an Odoo group id like base.group_user.`);
+    const group = ids.get(r.id)!;
+    if (groups.has(group)) add(`Two roles are the same Odoo group, ${group}.`);
+    groups.add(group);
+  }
+  // A role that ends up "also getting" itself makes Odoo refuse the groups.
+  const implies = new Map(roles.map((r) => [r.id, r.implies]));
+  const reaches = (from: string, to: string, path = new Set<string>()): boolean =>
+    (implies.get(from) ?? []).some((x) => x === to || (!path.has(x) && reaches(x, to, new Set([...path, x]))));
+  for (const r of roles) if (reaches(r.id, r.id)) add(`${r.name || "A role"} also gets its own rights through other roles: remove one of the "also gets".`);
+  for (const m of app.models.filter((x) => !x.extend))
+    if (!roles.some((r) => accessOf(m, r.id).read)) add(`No role may read ${m.description || m.name}: tick Read for at least one role in Roles & access.`, m.id);
+
 }

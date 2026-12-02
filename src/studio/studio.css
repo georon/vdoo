@@ -289,3 +289,17 @@ tr.deco-info td { color: #17a2b8; } tr.deco-muted td { color: var(--text-2); } t
 .ss-item { display: block; width: 100%; padding: 3px 6px; border: none; border-radius: 3px; background: none; text-align: left; font: inherit; font-size: 13px; color: var(--text); cursor: pointer; }
 .ss-item:hover { background: var(--hover); }
 .ss-item.selected { outline: 2px solid var(--select); }
+
+/* Roles & access */
+.st-nav-note { margin-left: auto; font-size: 11px; color: var(--text-2); }
+.st-roles .st-table td { vertical-align: top; }
+.st-check-inline { display: inline-flex; align-items: center; gap: 4px; margin-right: 10px; white-space: nowrap; }
+.st-scroll { overflow-x: auto; }
+.st-access { width: auto; }
+.st-access th.st-access-role { text-align: center; border-left: 1px solid var(--border); }
+.st-access-all { display: flex; justify-content: center; gap: 6px; font-weight: 400; }
+.st-access th.st-access-perm, .st-access td.st-access-cell { text-align: center; width: 30px; padding: 4px 2px; }
+.st-access .first { border-left: 1px solid var(--border); }
+.st-access tbody tr:hover { background: var(--hover); }
+.st-access th.st-access-scope, .st-access td.st-access-scope { padding: 4px 6px; }
+.st-access td.st-access-scope select { width: auto; }

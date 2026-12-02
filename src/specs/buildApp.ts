@@ -2,11 +2,11 @@
 // relational fields, statuses become a status bar with buttons, and screens become views, actions and menus.
 // Pure: the same specs give the same app (ids come from the specs), so building twice gives the same addon.
 import {
-  type OdooApp, type OdooField, type OdooMenu, type OdooModel, type OdooView, type ViewMode, type WindowAction,
+  type OdooApp, type OdooField, type OdooMenu, type OdooModel, type OdooRole, type OdooView, type ViewMode, type WindowAction,
   FIELD_NAME, MAGIC_FIELDS, MODEL_NAME, VIEW_MODES, VIEW_TYPES, buttonNode, defaultView, isDate, isGroupable, isNumeric, isRelational, isViewMode, newField, slug, titleCase,
 } from "../odoo/studioModel";
 import {
-  type AppSpec, type SpecEntity, type SpecField, entityById, fieldName, isNative, nativeModel, selectionOf, specTechnicalName, statusKeys,
+  type AppSpec, type SpecEntity, type SpecField, entityById, fieldName, isNative, specAccessOf, accessEntities, nativeModel, selectionOf, specTechnicalName, statusKeys,
 } from "./specModel";
 import type { StepId } from "./questions";
 
@@ -101,6 +101,11 @@ export function buildFields(spec: AppSpec): Map<string, OdooField[]> {
   return out;
 }
 
+/** The app's roles: a custom role is a new group of the module (the administrator gets it); a built-in one is Odoo's group. */
+export const appRoles = (spec: AppSpec): OdooRole[] => spec.roles.map((r) => ({
+  id: r.id, name: r.name.trim() || "Role", ref: r.builtin ? r.ref.trim() : "", implies: [], admin: !r.builtin,
+}));
+
 /** The view modes an action opens, the default first. */
 function actionModes(e: SpecEntity): ViewMode[] {
   const modes = VIEW_MODES.filter((m) => e.screens.includes(m));
@@ -123,7 +128,15 @@ export function specToApp(spec: AppSpec): OdooApp {
     depends: [...new Set([...spec.depends, ...spec.entities.filter(inOdoo).map((e) => nativeModel(e.nativeModel.trim())?.module ?? "")])]
       .filter((d) => d && d !== "base").sort(),
     models, views: [], actions: [], menus: [],
+    ...(spec.roles.length ? { roles: appRoles(spec) } : {}),
   };
+  // Each role's rights on each of the app's own models, as the specs set them (or the defaults).
+  if (app.roles) app = { ...app, models: app.models.map((m) => {
+    const e = entityById(spec, m.id);
+    if (m.extend || !e) return m;
+    return { ...m, access: spec.roles.map((r) => specAccessOf(e, r)).filter((a) => a.read)
+      .map((a) => ({ roleId: a.roleId, read: a.read, write: a.write, create: a.create, unlink: a.unlink, ...(a.own ? { own: true } : {}) })) };
+  }) };
 
   for (const e of spec.entities.filter(hasViews)) {
     const model = models.find((m) => m.id === e.id)!;
@@ -198,11 +211,25 @@ export function specProblems(spec: AppSpec): SpecProblem[] {
   const add = (step: StepId, message: string, entityId?: string) => out.push({ step, message, entityId });
   const built = buildFields(spec);
   if (!spec.name.trim()) add("app", "The app needs a name.");
+  const roleNames = new Set<string>();
+  for (const r of spec.roles) {
+    const who = r.name.trim() || "A role";
+    if (!r.name.trim()) add("users", "A role needs a name.");
+    else if (roleNames.has(r.name.trim().toLowerCase())) add("users", `There are two roles called ${who}.`);
+    roleNames.add(r.name.trim().toLowerCase());
+    if (r.builtin && !/^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$/.test(r.ref.trim())) add("users", `${who} is one of Odoo's roles: choose its group (e.g. base.group_user).`);
+  }
+  const refs = spec.roles.filter((r) => r.builtin && r.ref.trim()).map((r) => r.ref.trim());
+  if (new Set(refs).size < refs.length) add("users", "Two built-in roles are the same Odoo group.");
+  if (spec.roles.length) for (const e of accessEntities(spec))
+    if (!spec.roles.some((r) => specAccessOf(e, r).read)) add("access", `No role may read ${e.name.trim() || "an entity"}: tick Read for at least one role.`, e.id);
   if (spec.technicalName && !/^[a-z][a-z0-9_]*$/.test(spec.technicalName)) add("app", "The technical name may contain only lowercase letters, digits and underscores.");
-  if (!spec.entities.some((e) => e.kind === "main")) add("entities", "Add at least one main entity: the thing the app is about.");
+  // Odoo's models picked for the app are main entities too; the app still needs one of its own, unless it only adds fields to Odoo's.
+  if (!spec.entities.some((e) => e.kind === "main" && (!isNative(e) || e.match === "extend"))) add("entities", "Add at least one main entity: the thing the app is about.");
   const seen = new Set<string>();
   for (const e of spec.entities) {
-    const step: StepId = e.kind === "main" ? "entities" : e.kind === "lookup" ? "lookups" : "supporting";
+    // Odoo's models picked for the app (and their extra fields) are answered on the built-in models step.
+    const step: StepId = e.kind === "main" ? (isNative(e) ? "native" : "entities") : e.kind === "lookup" ? "lookups" : "supporting";
     const who = e.name.trim() || "An entity";
     if (!e.name.trim()) add(step, `A ${e.kind === "main" ? "main entity" : e.kind === "lookup" ? "lookup" : "supporting entity"} needs a name.`, e.id);
     if (seen.has(e.name.trim().toLowerCase())) add(step, `There are two entities called ${who}.`, e.id);

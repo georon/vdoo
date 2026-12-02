@@ -62,7 +62,44 @@ export interface OdooModel {
   /** The field shown as the record's name; empty means "name". */
   recName: string;
   fields: OdooField[];
+  /** What each role may do with the model's records. Only used once the app has roles; see OdooApp.roles. */
+  access?: OdooAccess[];
 }
+
+/**
+ * A kind of user: an Odoo user group (res.groups). `ref` empty means the addon defines the group itself (security.xml);
+ * otherwise it is an existing group of Odoo's, such as base.group_user, and nothing is defined for it.
+ */
+export interface OdooRole {
+  id: string;
+  name: string;
+  ref: string;
+  /** Roles whose rights this one also gets (a manager is also a user): the group's implied_ids. */
+  implies: string[];
+  /** The administrator gets the role when the addon installs, so the app can be tried at once. New groups only. */
+  admin: boolean;
+}
+
+/** One role's rights on a model's records: one line of ir.model.access.csv. */
+export interface OdooAccess {
+  roleId: string; read: boolean; write: boolean; create: boolean; unlink: boolean;
+  /** Only the records the user created (create_uid), rather than all of them: a record rule. */
+  own?: boolean;
+}
+export type Perm = "read" | "write" | "create" | "unlink";
+/** The CRUD rights in the order people say them, with Odoo's names for them. */
+export const PERMS: { perm: Perm; label: string; short: string }[] = [
+  { perm: "create", label: "Create", short: "C" }, { perm: "read", label: "Read", short: "R" },
+  { perm: "write", label: "Update", short: "U" }, { perm: "unlink", label: "Delete", short: "D" },
+];
+/** Odoo's own groups a role can be, rather than a group the addon defines. */
+export const ODOO_GROUPS: { ref: string; label: string }[] = [
+  { ref: "base.group_user", label: "Internal users (every employee who logs in)" },
+  { ref: "base.group_portal", label: "Portal users (customers, vendors)" },
+  { ref: "base.group_public", label: "Public (not logged in)" },
+  { ref: "base.group_system", label: "Settings administrators" },
+  { ref: "base.group_erp_manager", label: "Access rights administrators" },
+];
 
 // ── Views ──────────────────────────────────────────────────────────────────────────────
 /** Odoo 17+ modifiers: Python expressions over the record's fields. "" means never, "True" always. */
@@ -174,6 +211,8 @@ export interface OdooApp {
   views: OdooView[];
   actions: WindowAction[];
   menus: OdooMenu[];
+  /** The kinds of users and their groups. None means every internal user may do everything with the app's models. */
+  roles?: OdooRole[];
 }
 
 // ── Construction ─────────────────────────────────────────────────────────────────────────
@@ -316,7 +355,7 @@ export function addModel(app: OdooApp, description: string, name?: string): { ap
   let modelName = base, n = 1;
   while (app.models.some((m) => m.name === modelName)) modelName = `${base}_${++n}`;
   const model: OdooModel = { id: newId(), name: modelName, description, extend: false, chatter: false, order: "", recName: "",
-    fields: [newField({ name: "name", string: "Name", required: true })] };
+    fields: [newField({ name: "name", string: "Name", required: true })], ...(rolesOf(app).length ? { access: newModelAccess(app) } : {}) };
   const action: WindowAction = { id: newId(), name: description, modelId: model.id, viewModes: ["list", "form"], domain: "", context: "" };
   const root = app.menus.find((m) => m.parentId === null);
   const menus = [...app.menus];
@@ -328,6 +367,64 @@ export function addModel(app: OdooApp, description: string, name?: string): { ap
     { id: newId(), modelId: model.id, type: "list", arch: defaultList(model) }];
   return { app: { ...app, models: [...app.models, model], views: [...app.views, ...views], actions: [...app.actions, action], menus }, model };
 }
+
+// ── Roles and access rights ──────────────────────────────────────────────────────────────
+export const rolesOf = (app: OdooApp) => app.roles ?? [];
+const FULL = { read: true, write: true, create: true, unlink: true }, READ = { read: true, write: false, create: false, unlink: false };
+/** A role's rights on a model: none when the model doesn't list it. */
+export const accessOf = (model: OdooModel, roleId: string): OdooAccess =>
+  model.access?.find((a) => a.roleId === roleId) ?? { roleId, read: false, write: false, create: false, unlink: false };
+
+/**
+ * Adds a role. The first one may do everything with every model, so adding it changes nothing until it is narrowed;
+ * later ones start read-only.
+ */
+export function addRole(app: OdooApp, name: string, ref = ""): { app: OdooApp; role: OdooRole } {
+  const role: OdooRole = { id: newId(), name, ref, implies: [], admin: !ref };
+  const rights = rolesOf(app).length ? READ : FULL;
+  const models = app.models.map((m) => (m.extend ? m : { ...m, access: [...(m.access ?? []), { roleId: role.id, ...rights }] }));
+  return { app: { ...app, roles: [...rolesOf(app), role], models }, role };
+}
+
+export const updateRole = (app: OdooApp, id: string, patch: Partial<OdooRole>): OdooApp =>
+  ({ ...app, roles: rolesOf(app).map((r) => (r.id === id ? { ...r, ...patch } : r)) });
+
+/** Removes a role, its rights on every model, and other roles' "also gets" of it. */
+export function removeRole(app: OdooApp, id: string): OdooApp {
+  return { ...app, roles: rolesOf(app).filter((r) => r.id !== id).map((r) => ({ ...r, implies: r.implies.filter((x) => x !== id) })),
+    models: app.models.map((m) => (m.access ? { ...m, access: m.access.filter((a) => a.roleId !== id) } : m)) };
+}
+
+/** Sets one right of a role on a model. Reading comes with any other right, since Odoo can't update what it can't read. */
+export function setAccess(app: OdooApp, modelId: string, roleId: string, perm: Perm, on: boolean): OdooApp {
+  return { ...app, models: app.models.map((m) => {
+    if (m.id !== modelId) return m;
+    let next: OdooAccess = { ...accessOf(m, roleId), [perm]: on };
+    if (on && perm !== "read") next = { ...next, read: true };
+    if (!on && perm === "read") next = { ...next, write: false, create: false, unlink: false };
+    const rest = (m.access ?? []).filter((a) => a.roleId !== roleId);
+    return { ...m, access: next.read ? [...rest, next] : rest };
+  }) };
+}
+
+/**
+ * Limits a role to the records its users created on a model, with full rights on them (create, read, update, delete:
+ * each can still be unticked), or gives it all the records again with the rights it had.
+ */
+export function setOwn(app: OdooApp, modelId: string, roleId: string, own: boolean): OdooApp {
+  return { ...app, models: app.models.map((m) => {
+    if (m.id !== modelId) return m;
+    const rest = (m.access ?? []).filter((a) => a.roleId !== roleId), a = accessOf(m, roleId);
+    const next: OdooAccess = own ? { ...FULL, roleId, own: true } : { roleId, read: a.read, write: a.write, create: a.create, unlink: a.unlink };
+    return { ...m, access: next.read ? [...rest, next] : rest };
+  }) };
+}
+/** The model limits some role to its own records, so it needs record rules. */
+export const hasOwnRules = (app: OdooApp, model: OdooModel) =>
+  !model.extend && rolesOf(app).some((r) => { const a = accessOf(model, r.id); return a.read && !!a.own; });
+
+/** A new model's rights: the first role may do everything, the others may read. */
+export const newModelAccess = (app: OdooApp): OdooAccess[] => rolesOf(app).map((r, i) => ({ roleId: r.id, ...(i === 0 ? FULL : READ) }));
 
 /** A new app, like Studio's "New app": a root menu and a first model. */
 export function newApp(name: string, firstModel = name, odooVersion: OdooVersion = "19.0"): OdooApp {

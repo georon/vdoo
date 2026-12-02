@@ -2,7 +2,7 @@
 // page shows them beside the answers, the AI asks them in "grill me" mode, and the grill-odoo-specs skill
 // (.claude/skills/grill-odoo-specs/SKILL.md) lists the same steps for chat agents. Keep the three in step.
 
-export type StepId = "app" | "users" | "entities" | "native" | "lookups" | "supporting" | "master-detail" | "workflow" | "screens" | "review";
+export type StepId = "app" | "users" | "native" | "entities" | "lookups" | "supporting" | "master-detail" | "workflow" | "access" | "screens" | "review";
 
 export interface Step {
   id: StepId;
@@ -35,6 +35,7 @@ export const STEPS: Step[] = [
     questions: [
       "Who will use the app? List the kinds of users, for example requesters, approvers and managers.",
       "What does each kind of user do in it, and what must they not be able to do?",
+      "Is each role one Odoo already has (every employee, portal users) or one specific to this module (Approver, Technician)? The module creates its own roles when it installs.",
       "What problem does it solve today, and how will you know it works?",
       "Which Odoo apps does it have to work with (Contacts, Sales, Inventory, Employees…)?",
     ],
@@ -44,30 +45,33 @@ export const STEPS: Step[] = [
     ],
   },
   {
+    id: "native", title: "Odoo's built-in models", goal: "The records Odoo already has that the app uses, picked first so the app's own entities can link to them.",
+    questions: [
+      "Which of Odoo's records does the app deal with: contacts (customers, vendors), users, employees, products, projects, invoices…?",
+      "For each one: is Odoo's record fine as it is, or do you need extra fields on it?",
+      "If you need extra fields, what are they? (Label and type, as for any field.)",
+      "Is anything you were going to build the same as one of these? (A separate model is right only when the rules or the people differ.)",
+    ],
+    challenge: [
+      "A new \"Customer\" or \"Vendor\" entity: Odoo's contacts (res.partner) already are both.",
+      "A new \"Product\" or \"Employee\": copying them loses prices, stock and HR data that Odoo already has.",
+      "A text field for a person's name (\"assigned to\", \"approved by\"): link to Odoo's users or employees instead.",
+    ],
+  },
+  {
     id: "entities", title: "Main entities and fields", goal: "The few things the app is about, and what is recorded for each.",
     questions: [
       "What are the main things the app keeps track of? (Usually one to three, e.g. Purchase request, Equipment, Booking.)",
       "For each one: what do you write down about it? Give each field a label and a type (text, number, amount, date, choice, checkbox, file, link to something else).",
+      "Which fields point at one of Odoo's models picked in the last step, or at a main entity named before this one (a link, or foreign key)?",
       "Which fields must always be filled in?",
       "For a choice field, what are the choices?",
       "What identifies a record when you look it up: its name, a reference number, a title?",
     ],
     challenge: [
       "A field holding a list (\"items\", \"attendees\"): that is a separate entity, handled in the lines step.",
-      "A text field that names another thing (\"vendor name\"): it should probably link to that thing instead.",
+      "A text field that names another thing (\"vendor name\"): it should link to that thing instead (Odoo's contacts, or another entity).",
       "An amount without a currency, or a quantity without a unit.",
-    ],
-  },
-  {
-    id: "native", title: "Odoo's own models", goal: "Which entities Odoo already has, so the app reuses them instead of copying them.",
-    questions: [
-      "Is any of these the same as something Odoo already has (contacts, products, employees, tasks, invoices…)?",
-      "If it is the same: do you need extra fields on Odoo's record, or is it fine as it is?",
-      "If it is only similar: why not use Odoo's? (A separate model is right when the rules or the people differ.)",
-    ],
-    challenge: [
-      "A new \"Customer\" or \"Vendor\" entity: Odoo's contacts (res.partner) already are both.",
-      "A new \"Product\" or \"Employee\": copying them loses prices, stock and HR data that Odoo already has.",
     ],
   },
   {
@@ -118,6 +122,20 @@ export const STEPS: Step[] = [
     challenge: [
       "More than about seven steps: some are probably sub-states or separate checks.",
       "A status that nobody sets (\"Overdue\"): it is a filter on a date, not a step.",
+    ],
+  },
+  {
+    id: "access", title: "Roles and access", goal: "Who may create, read, update and delete each entity's records, and whether only their own.",
+    questions: [
+      "For each role and each entity: may it create records, read them, update them, delete them?",
+      "Should a role see every record, or only the ones its users created (their own)?",
+      "Who must see everything: managers, administrators?",
+      "Is any role missing, now that you go through the entities? (Add it here or in Users and goals.)",
+    ],
+    challenge: [
+      "Everyone may delete everything: ask who really deletes, and whether archiving is enough.",
+      "A role that sees only its own records but must approve other people's: it needs to see them all.",
+      "An entity no role may read: nobody can open it.",
     ],
   },
   {

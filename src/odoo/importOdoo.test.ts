@@ -14,7 +14,7 @@ import { exampleApp } from "./exampleApp";
 import { normalizeApp } from "./normalize";
 import { validateApp } from "./validateApp";
 import { relativePath, resolvePath, viewsByName } from "./viewFile";
-import { type OdooApp, modelByName, viewOf } from "./studioModel";
+import { type OdooApp, PERMS, addRole, modelByName, removeRole, setAccess, setOwn, updateRole, viewOf } from "./studioModel";
 
 const MODELS_PY = `# -*- coding: utf-8 -*-
 from odoo import api, fields, models, _
@@ -347,7 +347,7 @@ describe.skipIf(!existsSync(MAINTENANCE))("a real Odoo addon (maintenance)", () 
       for (const name of readdirSync(dir)) {
         const full = join(dir, name);
         if (statSync(full).isDirectory()) { if (!/^(static|i18n|tests)$/.test(name)) walk(full); }
-        else if (/\.(py|xml)$/.test(name)) files.push({ path: relative(MAINTENANCE, full), text: readFileSync(full, "utf8") });
+        else if (/\.(py|xml)$|^ir\.model\.access\.csv$/.test(name)) files.push({ path: relative(MAINTENANCE, full), text: readFileSync(full, "utf8") });
       }
     };
     walk(MAINTENANCE);
@@ -368,5 +368,131 @@ describe("paths between linked files", () => {
     expect(resolvePath("/a/b", "../c/m.vdoomodel")).toBe("/a/c/m.vdoomodel");
     expect(resolvePath("/a/b", "/x/m.vdoomodel")).toBe("/x/m.vdoomodel");
     expect(resolvePath("C:\\work\\views", "../models/m.vdoomodel")).toBe("C:\\work\\models\\m.vdoomodel");
+  });
+});
+
+describe("roles and access rights", () => {
+  /** The example app with a User, a Manager who also gets the user's rights, and Odoo's portal users. */
+  const withRoles = () => {
+    const user = addRole(exampleApp(), "User"), manager = addRole(user.app, "Manager"), portal = addRole(manager.app, "Portal users", "base.group_portal");
+    let app = updateRole(portal.app, manager.role.id, { implies: [user.role.id] });
+    for (const m of app.models.filter((x) => !x.extend)) for (const p of PERMS) {
+      app = setAccess(app, m.id, manager.role.id, p.perm, true);
+      app = setAccess(app, m.id, user.role.id, p.perm, p.perm !== "unlink");
+    }
+    app = setAccess(app, app.models[0].id, portal.role.id, "read", true);
+    return app;
+  };
+  /** Roles and rights by name, so apps with different ids compare. */
+  const rights = (app: OdooApp) => {
+    const roles = app.roles ?? [], name = (id: string) => roles.find((r) => r.id === id)?.name;
+    return {
+      roles: roles.map((r) => ({ name: r.name, ref: r.ref, admin: r.admin, implies: r.implies.map(name) })).sort((a, b) => a.name.localeCompare(b.name)),
+      access: Object.fromEntries(app.models.filter((m) => !m.extend).map((m) => [m.name,
+        (m.access ?? []).map((a) => ({ ...a, roleId: name(a.roleId) })).sort((a, b) => a.roleId!.localeCompare(b.roleId!))])),
+    };
+  };
+
+  it("keeps the old rule (every internal user may do everything) without roles", () => {
+    const csv = generateAddon(exampleApp()).find((f) => f.path === "security/ir.model.access.csv")!.content;
+    expect(csv.trim().split("\n").slice(1).every((l) => l.endsWith(",base.group_user,1,1,1,1"))).toBe(true);
+    expect(generateAddon(exampleApp()).some((f) => f.path === "security/security.xml")).toBe(false);
+  });
+
+  it("writes the groups and one access line per model and role", () => {
+    const app = withRoles(), files = generateAddon(app);
+    const xml = files.find((f) => f.path === "security/security.xml")!.content;
+    expect(xml).toContain('model="res.groups.privilege"');
+    expect(xml).toContain('<record id="group_manager" model="res.groups">');
+    expect(xml).toContain("(4, ref('base.group_user')), (4, ref('group_user'))");
+    expect(xml).toContain("ref('base.user_admin')");
+    expect(xml).not.toContain("group_portal\" model");
+    const csv = files.find((f) => f.path === "security/ir.model.access.csv")!.content;
+    const t = app.models[0].name.replace(/\./g, "_");
+    expect(csv).toContain(`access_${t}_user,${app.models[0].name}.user,model_${t},group_user,1,1,1,0`);
+    expect(csv).toContain(`access_${t}_manager,${app.models[0].name}.manager,model_${t},group_manager,1,1,1,1`);
+    expect(csv).toContain(`model_${t},base.group_portal,1,0,0,0`);
+    // The groups load before the rights that name them, and the top menu shows to the roles.
+    const manifest = files.find((f) => f.path === "__manifest__.py")!.content;
+    expect(manifest.indexOf("security/security.xml")).toBeLessThan(manifest.indexOf("security/ir.model.access.csv"));
+    expect(files.find((f) => f.path === "views/menus.xml")!.content).toContain('groups="group_user,group_manager,base.group_portal"');
+    expect(validateApp(app)).toEqual([]);
+  });
+
+  it("imports back with the same roles and rights", () => {
+    const app = withRoles();
+    const files = generateAddon(app).map((f) => ({ path: f.path, text: f.content }));
+    const { app: back, warnings } = importOdooFiles(files, null, app.technicalName);
+    expect(warnings).toEqual([]);
+    expect(rights(back)).toEqual(rights(app));
+  });
+
+  it("flags a model nobody may read, and roles that get their own rights", () => {
+    let app = withRoles();
+    const [user, manager, portal] = app.roles!;
+    for (const r of [user, manager, portal]) app = setAccess(app, app.models[0].id, r.id, "read", false);
+    app = updateRole(app, user.id, { implies: [manager.id] });
+    const problems = validateApp(app).map((p) => p.message);
+    expect(problems.some((m) => m.startsWith("No role may read"))).toBe(true);
+    expect(problems.some((m) => m.includes("also gets its own rights"))).toBe(true);
+  });
+
+  it("removes a role with its rights", () => {
+    const app = withRoles(), [user] = app.roles!;
+    const next = removeRole(app, user.id);
+    expect(next.roles!.map((r) => r.name)).toEqual(["Manager", "Portal users"]);
+    expect(next.roles![0].implies).toEqual([]);
+    expect(next.models.every((m) => !(m.access ?? []).some((a) => a.roleId === user.id))).toBe(true);
+  });
+});
+
+describe("own records only", () => {
+  /** The example app with a User limited to the records they created, and a Manager who sees them all. */
+  const limited = () => {
+    const user = addRole(exampleApp(), "User"), manager = addRole(user.app, "Manager");
+    let app = updateRole(manager.app, manager.role.id, { implies: [user.role.id] });
+    for (const m of app.models.filter((x) => !x.extend)) {
+      for (const p of PERMS) app = setAccess(app, m.id, manager.role.id, p.perm, true);
+      app = setOwn(app, m.id, user.role.id, true);
+    }
+    return { app, user: user.role };
+  };
+
+  it("gives a role limited to its own records full rights on them", () => {
+    const { app, user } = limited();
+    expect(app.models.filter((m) => !m.extend).map((m) => m.access!.find((a) => a.roleId === user.id)))
+      .toEqual(app.models.filter((m) => !m.extend).map(() => ({ roleId: user.id, read: true, write: true, create: true, unlink: true, own: true })));
+    const csv = generateAddon(app).find((f) => f.path === "security/ir.model.access.csv")!.content;
+    expect(csv).toContain(",group_user,1,1,1,1");
+  });
+
+  it("writes a created-by rule for the limited role, and all-records rules for the others and the administrators", () => {
+    const { app } = limited();
+    expect(validateApp(app)).toEqual([]);
+    const files = generateAddon(app), rules = files.find((f) => f.path === "security/rules.xml")!.content;
+    const t = app.models[0].name.replace(/\./g, "_");
+    expect(rules).toContain(`<record id="rule_${t}_user_own" model="ir.rule">`);
+    expect(rules).toContain("[('create_uid', '=', user.id)]");
+    expect(rules).toContain(`<record id="rule_${t}_manager_all" model="ir.rule">`);
+    expect(rules).toContain(`<record id="rule_${t}_system_all" model="ir.rule">`);
+    const manifest = files.find((f) => f.path === "__manifest__.py")!.content;
+    expect(manifest.indexOf("security/ir.model.access.csv")).toBeLessThan(manifest.indexOf("security/rules.xml"));
+  });
+
+  it("goes back to all records with the rights it had", () => {
+    const { app, user } = limited();
+    const all = app.models.reduce((a, m) => setOwn(a, m.id, user.id, false), app);
+    expect(all.models[0].access!.find((a) => a.roleId === user.id)).toEqual({ roleId: user.id, read: true, write: true, create: true, unlink: true });
+    expect(generateAddon(all).some((f) => f.path === "security/rules.xml")).toBe(false);
+  });
+
+  it("imports back as own records", () => {
+    const { app } = limited();
+    const files = generateAddon(app).map((f) => ({ path: f.path, text: f.content }));
+    const { app: back, warnings } = importOdooFiles(files, null, app.technicalName);
+    expect(warnings).toEqual([]);
+    const scopes = (a: OdooApp) => a.models.filter((m) => !m.extend).map((m) => ({ model: m.name,
+      own: (m.access ?? []).filter((x) => x.own).map((x) => a.roles!.find((r) => r.id === x.roleId)!.name) })).sort((x, y) => x.model.localeCompare(y.model));
+    expect(scopes(back)).toEqual(scopes(app));
   });
 });

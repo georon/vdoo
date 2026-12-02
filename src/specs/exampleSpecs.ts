@@ -55,6 +55,14 @@ export function exampleSpecs(): AppSpec {
     screens: ["list", "form"], menu: "none",
   });
 
+  // Who may do what: employees report and follow their own requests and only read the rest; technicians may do
+  // everything but delete equipment; managers (not listed) may do everything.
+  const EMPLOYEE = "r1a2b3c4", TECHNICIAN = "r2a2b3c4";
+  const rights = (roleId: string, c: boolean, r: boolean, w: boolean, d: boolean, own = false) => ({ roleId, create: c, read: r, write: w, unlink: d, own });
+  request.access = [rights(EMPLOYEE, true, true, true, true, true)];
+  for (const e of [equipment, category, tag, part]) e.access = [rights(EMPLOYEE, false, true, false, false)];
+  equipment.access!.push(rights(TECHNICIAN, true, true, true, false));
+
   return {
     ...newSpec("Equipment Maintenance"),
     technicalName: "x_equipment_maintenance",
@@ -62,7 +70,11 @@ export function exampleSpecs(): AppSpec {
     description: "Employees report broken equipment. A technician schedules the repair, records the parts used and its cost, and marks it repaired or scrapped. Managers see costs by equipment and category.",
     category: "Services", author: "vdoo",
     audience: "Every employee can report a problem. Technicians plan and do the repairs. The maintenance manager watches costs.",
-    roles: "Employee: reports problems and follows their requests\nTechnician: schedules and records repairs\nManager: sees every request and the cost reports",
+    roles: [
+      { id: EMPLOYEE, name: "Employee", description: "Reports problems and follows their requests", builtin: true, ref: "base.group_user" },
+      { id: TECHNICIAN, name: "Technician", description: "Schedules and records repairs", builtin: false, ref: "" },
+      { id: "r3a2b3c4", name: "Manager", description: "Sees every request and the cost reports", builtin: false, ref: "" },
+    ],
     goals: "No broken equipment forgotten; know what each machine costs to keep running.",
     depends: ["hr", "product"],
     entities: [equipment, request, category, tag, technician, part],

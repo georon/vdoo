@@ -9,9 +9,9 @@ import { exampleApp } from "../odoo/exampleApp";
 import { applyLinkedViews, copyIntoSpec, refreshLinked } from "./fromModels";
 import { specProblems, specToApp } from "./buildApp";
 import { normalizeSpec, parseSpec } from "./normalizeSpec";
-import { STEPS } from "./questions";
+import { STEPS, stepIndex } from "./questions";
 import {
-  addEntity, entitiesOf, fieldName, newEntity, newSpec, newSpecField, removeEntity, removeLink, removeSpecField, serializeSpec, setScreens, suggestNative, updateEntity,
+  type AppSpec, addEntity, addSpecField, entitiesOf, entityForModel, linkTargets, newSpecRole, setSpecAccess, ownMains, pickNative, pickedNatives, fieldName, newEntity, newSpec, newSpecField, removeEntity, removeLink, removeSpecField, serializeSpec, setScreens, suggestNative, updateEntity,
 } from "./specModel";
 
 const model = (spec = exampleSpecs(), name: string) => modelByName(specToApp(spec), name)!;
@@ -267,5 +267,104 @@ describe("models and views brought into the specs", () => {
     expect(read.entities.map((e) => e.link)).toEqual(spec.entities.map(() => "lnk00001"));
     const dangling = normalizeSpec({ ...spec, links: [] });
     expect(dangling.entities.every((e) => e.link === "")).toBe(true);
+  });
+});
+
+describe("Odoo's built-in models first, then links to them", () => {
+  it("puts the built-in models step before the main entities", () => {
+    expect(stepIndex("native")).toBeLessThan(stepIndex("entities"));
+  });
+  it("picks an Odoo model once, before the app's own entities, and offers it and earlier main entities as link targets", () => {
+    let spec = addEntity(newSpec("Repairs"), newEntity("main", "Request"));
+    spec = addEntity(spec, newEntity("main", "Visit"));
+    spec = pickNative(pickNative(spec, "res.partner"), "res.partner");
+    expect(pickedNatives(spec).map((e) => e.nativeModel)).toEqual(["res.partner"]);
+    expect(spec.entities[0].nativeModel).toBe("res.partner");
+    const [request, visit] = ownMains(spec);
+    expect(linkTargets(spec, request.id).mains.map((e) => e.name)).toEqual(["Request"]);
+    expect(linkTargets(spec, visit.id).mains.map((e) => e.name)).toEqual(["Request", "Visit"]);
+    expect(linkTargets(spec, visit.id).odoo.map((e) => e.nativeModel)).toEqual(["res.partner"]);
+    // A link to the picked contact model builds as a many2one to res.partner, and nothing is written for res.partner itself.
+    const contact = entityForModel(spec, "res.partner")!;
+    spec = addSpecField(spec, visit.id, newSpecField({ label: "Customer", type: "many2one", target: contact.id }));
+    spec = addSpecField(spec, visit.id, newSpecField({ label: "Request", type: "many2one", target: request.id }));
+    const app = specToApp(spec);
+    expect(app.models.some((m) => m.name === "res.partner")).toBe(false);
+    const fields = app.models.find((m) => m.id === visit.id)!.fields;
+    expect(fields.find((f) => f.name === "customer_id")?.comodel).toBe("res.partner");
+    expect(fields.find((f) => f.name === "request_id")?.comodel).toBe(app.models.find((m) => m.id === request.id)!.name);
+    expect(specProblems(spec).filter((p) => p.step === "entities" || p.step === "native")).toEqual([]);
+  });
+});
+
+describe("roles in the specs", () => {
+  it("reads older specs' roles, one per line, as custom roles", () => {
+    const spec = normalizeSpec({ format: "vdoospecs", version: 1, roles: "Requester: creates requests\nApprover" });
+    expect(spec.roles.map((r) => [r.name, r.description, r.builtin])).toEqual([["Requester", "creates requests", false], ["Approver", "", false]]);
+  });
+
+  it("builds custom roles as new groups the module creates, and built-in ones as Odoo's groups", () => {
+    const spec = exampleSpecs();
+    const app = specToApp(spec);
+    expect(app.roles!.map((r) => [r.name, r.ref, r.admin])).toEqual([["Employee", "base.group_user", false], ["Technician", "", true], ["Manager", "", true]]);
+    expect(validateApp(app)).toEqual([]);
+    const files = generateAddon(app);
+    const xml = files.find((f) => f.path === "security/security.xml")!.content;
+    expect(xml).toContain('<record id="group_technician" model="res.groups">');
+    expect(xml).toContain('<record id="group_manager" model="res.groups">');
+    expect(xml).not.toContain('id="group_employee"');
+    const manifest = files.find((f) => f.path === "__manifest__.py")!.content;
+    expect(manifest).toContain("security/security.xml");
+    const csv = files.find((f) => f.path === "security/ir.model.access.csv")!.content;
+    expect(csv).toContain(",group_technician,1,1,1,1");
+    expect(csv).toContain(",base.group_user,1,1,1,1");
+  });
+
+  it("asks for the group of a built-in role, and flags duplicates", () => {
+    const spec = { ...exampleSpecs(), roles: [newSpecRole({ name: "Staff", builtin: true, ref: "" }), newSpecRole({ name: "Boss" }), newSpecRole({ name: "boss" })] };
+    const messages = specProblems(spec).filter((p) => p.step === "users").map((p) => p.message);
+    expect(messages).toEqual(["Staff is one of Odoo's roles: choose its group (e.g. base.group_user).", "There are two roles called boss."]);
+  });
+
+  it("builds no roles when there are none", () => {
+    expect(specToApp({ ...exampleSpecs(), roles: [] }).roles).toBeUndefined();
+  });
+});
+
+describe("roles and access in the specs", () => {
+  it("builds each role's rights on each entity, with own records as a rule", () => {
+    let spec = exampleSpecs();
+    const [employee, technician] = spec.roles;
+    const request = spec.entities.find((e) => e.name === "Maintenance request")!;
+    spec = setSpecAccess(spec, request.id, employee.id, { own: true });
+    spec = setSpecAccess(spec, request.id, technician.id, { unlink: false });
+    const equipment = spec.entities.find((e) => e.name === "Equipment")!;
+    spec = setSpecAccess(spec, equipment.id, employee.id, { create: false, write: false, unlink: false });
+    const app = specToApp(spec);
+    expect(validateApp(app)).toEqual([]);
+    const rights = (entityId: string, roleId: string) => app.models.find((m) => m.id === entityId)!.access!.find((a) => a.roleId === roleId);
+    expect(rights(request.id, employee.id)).toEqual({ roleId: employee.id, read: true, write: true, create: true, unlink: true, own: true });
+    expect(rights(request.id, technician.id)).toEqual({ roleId: technician.id, read: true, write: true, create: true, unlink: false });
+    expect(rights(equipment.id, employee.id)).toEqual({ roleId: employee.id, read: true, write: false, create: false, unlink: false });
+    const files = generateAddon(app);
+    expect(files.find((f) => f.path === "security/rules.xml")!.content).toContain("[('create_uid', '=', user.id)]");
+  });
+
+  it("couples Read with the other rights, and keeps the rights through a save", () => {
+    let spec = exampleSpecs();
+    const [, technician] = spec.roles, e = spec.entities.find((x) => x.name === "Equipment")!;
+    spec = setSpecAccess(spec, e.id, technician.id, { read: false });
+    const tech = (x: AppSpec) => x.entities.find((y) => y.id === e.id)!.access!.filter((a) => a.roleId === technician.id);
+    expect(tech(spec)).toEqual([{ roleId: technician.id, create: false, read: false, write: false, unlink: false, own: false }]);
+    spec = setSpecAccess(spec, e.id, technician.id, { write: true });
+    const back = parseSpec(serializeSpec(spec));
+    expect(tech(back)).toEqual([{ roleId: technician.id, create: false, read: true, write: true, unlink: false, own: false }]);
+  });
+
+  it("flags an entity no role may read on the access step", () => {
+    let spec = exampleSpecs();
+    const e = spec.entities.find((x) => x.name === "Equipment")!;
+    for (const r of spec.roles) spec = setSpecAccess(spec, e.id, r.id, { read: false });
+    expect(specProblems(spec).filter((p) => p.step === "access").map((p) => p.message)).toEqual(["No role may read Equipment: tick Read for at least one role."]);
   });
 });
