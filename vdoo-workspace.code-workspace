@@ -11,6 +11,9 @@
 		},
 		{
 			"path": "../../Documents/vdoo_files"
+		},
+		{
+			"path": "../odoo"
 		}
 	],
 	"settings": {}

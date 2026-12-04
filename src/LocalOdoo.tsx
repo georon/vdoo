@@ -3,8 +3,10 @@ import { Modal } from "./Modal";
 import { readSetting, writeSetting } from "./preferences";
 
 const MODULE_NAME = /^[A-Za-z][A-Za-z0-9_]{0,127}$/;
-const LABELS: Record<LocalOdooAction, string> = { start: "Start local Odoo", stop: "Stop local Odoo", install: "Install a module" };
-const commandsOf = ({ start, stop, install, cwd }: LocalOdooCommands): LocalOdooCommands => ({ start, stop, install, cwd });
+const LABELS: Record<LocalOdooAction, string> = { start: "Start local Odoo", stop: "Stop local Odoo", install: "Install a module on local Odoo", update: "Update a module on local Odoo" };
+const commandsOf = ({ start, stop, install, update, cwd }: LocalOdooCommands): LocalOdooCommands => ({ start, stop, install, update, cwd });
+/** The actions that take a module name. */
+const takesModule = (action: LocalOdooAction) => action === "install" || action === "update";
 /** The values last given for a command's $N parameters, so the next run starts from them. */
 const lastArgs = (action: LocalOdooAction): string[] => {
   try { const v = JSON.parse(readSetting(`vdoo:local-odoo-args:${action}`) ?? "[]"); return Array.isArray(v) ? v.map(String) : []; } catch { return []; }
@@ -38,6 +40,7 @@ export function LocalOdooSettings({ local }: { local: VdooLocalOdoo }) {
       {field("start", "Start command", "bash startOdoo.sh   or   python3 odoo-bin -c odoo.conf > odoo.log 2>&1 &")}
       {field("stop", "Stop command", "bash stopOdoo.sh   or   kill $(cat odoo.pid)")}
       {field("install", "Install command ({module}, or $1, is the module name)", "python3 odoo-bin -c odoo.conf -d odoo -i {module} --stop-after-init --no-http")}
+      {field("update", "Update command ({module}, or $1, is the module name)", "python3 odoo-bin -c odoo.conf -d odoo -u {module} --stop-after-init --no-http")}
     </div>
     <p className="settings-hint">A start command should put Odoo in the background (end it with &amp;); vdoo waits 30 seconds at most.
       Use $1, $2 … (bash only) for values vdoo asks for each time you run the command; they reach the shell as arguments, so
@@ -48,7 +51,7 @@ export function LocalOdooSettings({ local }: { local: VdooLocalOdoo }) {
   </form>;
 }
 
-/** Odoo › Start, Stop or Install: runs the saved command and shows its output. Install asks for the module name, and any
+/** Odoo › Start, Stop, Install or Update: runs the saved command and shows its output. Install and Update ask for the module name, and any
  * command with $1, $2 … asks for those values; a command that needs nothing runs straight away. */
 export function LocalOdooDialog({ local, action, defaultModule, onSettings, onClose }: { local: VdooLocalOdoo; action: LocalOdooAction;
   defaultModule?: string; onSettings: () => void; onClose: () => void }) {
@@ -66,25 +69,26 @@ export function LocalOdooDialog({ local, action, defaultModule, onSettings, onCl
       setParams(wanted);
     }).catch((e) => { setParams([]); setResult({ ok: false, error: cleanError(e) }); });
   }, [local, action]);
-  const asks = action === "install" || !!params?.length;
+  const needsModule = takesModule(action);
+  const asks = needsModule || !!params?.length;
   const run = async () => {
     if (!params) return;
     setRunning(true); setResult(null);
     if (params.length) writeSetting(`vdoo:local-odoo-args:${action}`, JSON.stringify(args));
-    try { setResult(await local.run(action, action === "install" ? moduleName.trim() : undefined, args)); }
+    try { setResult(await local.run(action, needsModule ? moduleName.trim() : undefined, args)); }
     catch (e) { setResult({ ok: false, error: cleanError(e) }); }
     finally { setRunning(false); }
   };
   useEffect(() => { if (params && !asks && !started.current) { started.current = true; void run(); } });
-  const validModule = action !== "install" || MODULE_NAME.test(moduleName.trim());
+  const validModule = !needsModule || MODULE_NAME.test(moduleName.trim());
   const validArgs = args.every((a) => !/[\r\n]/.test(a) && a.length <= 1000);
   const ready = !!params && validModule && validArgs && !running;
-  const verb = action === "install" ? "Install" : "Run";
+  const verb = action === "install" ? "Install" : action === "update" ? "Update" : "Run";
   const summary = !result ? null
     : result.error ? result.error
-    : result.stillRunning ? "The command is still running, so vdoo stopped waiting. Odoo may still be starting or installing; check its log."
+    : result.stillRunning ? "The command is still running, so vdoo stopped waiting. Odoo may still be starting, installing or updating; check its log."
     : result.ok ? "Done." : `The command failed (exit code ${result.code ?? "unknown"}).`;
-  return <Modal title={action === "install" ? "Install a module on local Odoo" : LABELS[action]} wide onClose={onClose} footer={<>
+  return <Modal title={LABELS[action]} wide onClose={onClose} footer={<>
     <button className="btn ghost" onClick={() => { onClose(); onSettings(); }}>Edit commands…</button>
     <span className="spacer" />
     {asks ? <button className="btn primary" disabled={!ready} onClick={() => void run()}>{result ? `${verb} again` : verb}</button>
@@ -92,14 +96,14 @@ export function LocalOdooDialog({ local, action, defaultModule, onSettings, onCl
     <button className="btn ghost" onClick={onClose}>Close</button></>}>
     {!params && <p className="hint">Reading the command…</p>}
     {params && asks && <form className="form-grid" onSubmit={(e) => { e.preventDefault(); if (ready) void run(); }}>
-      {action === "install" && <label>Module name<input autoFocus spellCheck={false} value={moduleName} disabled={running} placeholder="e.g. x_equipment"
+      {needsModule && <label>Module name<input autoFocus spellCheck={false} value={moduleName} disabled={running} placeholder="e.g. x_equipment"
         onChange={(e) => setModuleName(e.target.value)} /></label>}
-      {params.map((name, i) => <label key={name}>Parameter {name}<input autoFocus={action !== "install" && i === 0} spellCheck={false} value={args[i]}
+      {params.map((name, i) => <label key={name}>Parameter {name}<input autoFocus={!needsModule && i === 0} spellCheck={false} value={args[i]}
         disabled={running} maxLength={1000} onChange={(e) => setArgs(args.map((a, j) => (j === i ? e.target.value : a)))} /></label>)}
       <button type="submit" hidden />
     </form>}
-    {action === "install" && moduleName.trim() && !validModule && <p className="form-error">A module name has letters, digits and underscores, and starts with a letter.</p>}
-    {running && <p role="status" className="hint">Running{action === "install" ? ` the install of ${moduleName.trim()}` : ""}…</p>}
+    {needsModule && moduleName.trim() && !validModule && <p className="form-error">A module name has letters, digits and underscores, and starts with a letter.</p>}
+    {running && <p role="status" className="hint">Running{needsModule ? ` the ${action} of ${moduleName.trim()}` : ""}…</p>}
     {summary && <p role={result?.ok ? "status" : "alert"} className={result?.ok ? "settings-hint" : "form-error"}>{summary}
       {result?.needsSetup && <> <button className="link" onClick={() => { onClose(); onSettings(); }}>Open Settings</button></>}</p>}
     {result?.output && <div className="code-block"><pre>{result.output}</pre></div>}

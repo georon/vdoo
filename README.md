@@ -1,9 +1,28 @@
 # vdoo
 
-A desktop editor for data models and Odoo modules. Design tables and relationships, see them as a Mermaid ER diagram,
-and ask AI (Claude, ChatGPT, or any OpenAI-compatible endpoint) to review or change the design. Design Odoo models and
-views in Studio, or import an existing addon, and export an installable addon. Around the model it is also a small
-tabbed editor for the text, Markdown and HTML files that sit next to it.
+A desktop app for designing Odoo apps. Its main job is to write and edit an Odoo app's specs, then build from them the
+app's ER diagram and an installable Odoo module. Next to that it is a schema and ER diagram editor, with AI (Claude,
+ChatGPT, or any OpenAI-compatible endpoint) to review or change the design. It also has a small tabbed editor for the
+text, Markdown and HTML files that sit next to the model.
+
+## Odoo app specs and modules
+
+- **Specs:** **Studio › New views, step by step** walks you through an app's specs in ten steps of questions
+  (entities and fields, which are Odoo's own models, lookups, master-detail lines, statuses, screens), with an AI that
+  can grill you on them. Specs are saved as `.vdoospecs`. They can copy or link the models of existing `.vdoomodel` and
+  `.vdooview` files, and a build reads linked files again. The same interview is a Claude Code skill,
+  [grill-odoo-specs](.claude/skills/grill-odoo-specs/SKILL.md), that writes the `.vdoospecs` file from a chat.
+- **From specs to diagram and module:** **Build the views in Studio** turns the specs into the app's models, shown as
+  an ER diagram, and its views, actions and menus. Like an addon, they are kept as a `.vdoomodel` (the models, as in
+  `models/*.py`) and a `.vdooview` (views, actions and menus, as in `views/*.xml`) that links to it.
+- **Studio:** designs the Odoo module (models, fields, views, menus) and exports it as an installable addon.
+  **File › Import an Odoo addon folder** (or single `.py` and `.xml` files) brings existing Odoo code into Studio, with
+  a report of anything it can't design.
+- **Odoo source from vdoo files:** the [vdoo-to-odoo](.claude/skills/vdoo-to-odoo/SKILL.md) skill creates or updates an
+  addon's source from `.vdooview`, `.vdoomodel` and `.vdoospecs` files with vdoo's own generator, merging with code
+  written by hand. **Settings › Ask AI › Skills folder** gives Ask AI the same skills as Claude Code, with every provider.
+
+## Schema and ER diagrams
 
 - **Diagram:** the model is drawn with Mermaid's `erDiagram`. Click a table to edit its columns, or click a
   relationship line or its label to edit the relationship. Ctrl+scroll or the zoom buttons zoom; **Fit** shows the
@@ -21,55 +40,8 @@ tabbed editor for the text, Markdown and HTML files that sit next to it.
 - **Files:** models are saved as `.vdoomodel` (JSON; older `.vdoo` files still open). Open `.mmd` Mermaid files too. Export Mermaid, SQL (`CREATE TABLE`
   with keys) or an SVG image. File › Export as PDF (Ctrl+P) saves the active file tab as a PDF: Markdown rendered,
   rich text formatted, plain text as is. Images from the web or from file paths are not included in the PDF.
-- **Odoo models and views:** Studio designs an Odoo module (models, fields, views, menus) and exports it as an
-  installable addon. Like an addon, it is kept as a `.vdoomodel` (the models, as in `models/*.py`) and a `.vdooview`
-  (views, actions and menus, as in `views/*.xml`) that links to it. **File › Import an Odoo addon folder** (or single
-  `.py` and `.xml` files) brings existing Odoo code into Studio, with a report of anything it can't design.
-  **Studio › New views, step by step** starts with the specs instead: ten steps of questions (entities and fields,
-  which are Odoo's own models, lookups, master-detail lines, statuses, screens), an AI that can grill you on them, and
-  **Build the views in Studio**. Specs can copy or link the models of existing `.vdoomodel` and `.vdooview` files, and a
-  build reads linked files again. Specs are saved as `.vdoospecs`. The same interview is a Claude Code skill,
-  [grill-odoo-specs](.claude/skills/grill-odoo-specs/SKILL.md), that writes the `.vdoospecs` file from a chat.
-- **Odoo source from vdoo files:** the [vdoo-to-odoo](.claude/skills/vdoo-to-odoo/SKILL.md) skill creates or updates an
-  addon's source from `.vdooview`, `.vdoomodel` and `.vdoospecs` files with vdoo's own generator, merging with code
-  written by hand. **Settings › Ask AI › Skills folder** gives Ask AI the same skills as Claude Code, with every provider.
 - **Odoo diagrams:** [odoo_native_tables/](odoo_native_tables/README.md) has ER diagrams of the main Odoo 19 apps,
   generated from the Odoo source.
-
-## Files, tabs and editor modes
-
-- **Menu bar and toolbar:** File, Edit, Model, Studio, Odoo, Mode and View menus across the top, with a toolbar of
-  the common commands below it. The toolbar follows the active tab: diagram tools on the Model tab, the mode switch on
-  a file tab.
-- **Files pane:** File › Open folder shows the folder as a tree in the left pane (the **Files** tab, next to Tables
-  and Mermaid). Sub-folders load when opened. The folder is reopened the next time vdoo starts.
-- **Tabs:** every file opens in its own tab; a • marks unsaved changes. The first tab is always the Model tab.
-  `.vdoomodel`, `.mmd` and `.mermaid` files open there, `.vdooview` files in Studio's tabs, and everything else gets a
-  file tab.
-- **Three modes per file tab,** from the Mode menu or the toolbar:
-  - **Text:** plain text.
-  - **Rich text:** WYSIWYG with a formatting bar (bold, italic, underline, strikethrough, font size, lists,
-    alignment, clear formatting). Saved as HTML.
-  - **Markdown:** source on the left and a live preview on the right, with a bar that inserts Markdown (headings,
-    lists, task lists, quote, link, image, code block, table, rule).
-- **Mode follows the file:** `.md` and `.markdown` open as Markdown, `.html` and `.htm` as rich text, anything else
-  as text. Switching mode never changes the content, only how it is shown.
-
-| Action | Shortcut |
-|---|---|
-| New file / New model | Ctrl+N / Ctrl+Shift+N |
-| Open file / Open folder | Ctrl+O / Ctrl+Shift+O |
-| Save / Save as (the active tab) | Ctrl+S / Ctrl+Shift+S |
-| Close tab | Ctrl+W |
-| Text / Rich text / Markdown mode | Ctrl+Alt+T / Ctrl+Alt+R / Ctrl+Alt+M |
-| Show or hide the sidebar | Ctrl+Shift+B |
-| Find in the file (Enter: next match, Shift+Enter: previous) | Ctrl+F |
-| Bold / Italic / Link (Markdown) | Ctrl+B / Ctrl+I / Ctrl+K |
-
-Things to know: the page can only read and write inside the folder you opened and the files you picked in a dialog.
-Files over 10 MB and binary files are not opened. HTML is sanitized before it is shown, and an HTML file edited as
-rich text is saved as the edited body only (its `<head>`, scripts and styles are dropped). The Markdown preview does
-not render raw HTML and does not load images from the network.
 
 ## Build and run
 
@@ -108,6 +80,41 @@ VDOO_SMOKE_AI=1 npm run smoke               # also asks your AI provider to chan
 
 On Windows, run the tests from a path with a capital drive letter (`C:\projects\vdoo`, as PowerShell and cmd do).
 Vitest can't find its runner when the path starts with `c:` (lowercase), as it does in Git Bash.
+
+## Text, rich text and Markdown files
+
+- **Menu bar and toolbar:** File, Edit, Model, Studio, Odoo, Mode and View menus across the top, with a toolbar of
+  the common commands below it. The toolbar follows the active tab: diagram tools on the Model tab, the mode switch on
+  a file tab.
+- **Files pane:** File › Open folder shows the folder as a tree in the left pane (the **Files** tab, next to Tables
+  and Mermaid). Sub-folders load when opened. The folder is reopened the next time vdoo starts.
+- **Tabs:** every file opens in its own tab; a • marks unsaved changes. The first tab is always the Model tab.
+  `.vdoomodel`, `.mmd` and `.mermaid` files open there, `.vdooview` files in Studio's tabs, and everything else gets a
+  file tab.
+- **Three modes per file tab,** from the Mode menu or the toolbar:
+  - **Text:** plain text.
+  - **Rich text:** WYSIWYG with a formatting bar (bold, italic, underline, strikethrough, font size, lists,
+    alignment, clear formatting). Saved as HTML.
+  - **Markdown:** source on the left and a live preview on the right, with a bar that inserts Markdown (headings,
+    lists, task lists, quote, link, image, code block, table, rule).
+- **Mode follows the file:** `.md` and `.markdown` open as Markdown, `.html` and `.htm` as rich text, anything else
+  as text. Switching mode never changes the content, only how it is shown.
+
+| Action | Shortcut |
+|---|---|
+| New file / New model | Ctrl+N / Ctrl+Shift+N |
+| Open file / Open folder | Ctrl+O / Ctrl+Shift+O |
+| Save / Save as (the active tab) | Ctrl+S / Ctrl+Shift+S |
+| Close tab | Ctrl+W |
+| Text / Rich text / Markdown mode | Ctrl+Alt+T / Ctrl+Alt+R / Ctrl+Alt+M |
+| Show or hide the sidebar | Ctrl+Shift+B |
+| Find in the file (Enter: next match, Shift+Enter: previous) | Ctrl+F |
+| Bold / Italic / Link (Markdown) | Ctrl+B / Ctrl+I / Ctrl+K |
+
+Things to know: the page can only read and write inside the folder you opened and the files you picked in a dialog.
+Files over 10 MB and binary files are not opened. HTML is sanitized before it is shown, and an HTML file edited as
+rich text is saved as the edited body only (its `<head>`, scripts and styles are dropped). The Markdown preview does
+not render raw HTML and does not load images from the network.
 
 ## Credits
 

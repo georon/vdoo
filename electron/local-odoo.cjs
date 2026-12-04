@@ -1,12 +1,12 @@
-// Shell commands for an Odoo server on this computer: start it, stop it, install a module.
+// Shell commands for an Odoo server on this computer: start it, stop it, install or update a module.
 //
 // The commands are the person's own (Settings › Odoo › Local Odoo commands) and run as them, so the page can't
 // slip one in: saving new commands shows them in a native dialog first, and the page can only ask to run one of
-// the three by name. The module name is checked before it replaces {module} in the install command.
+// the four by name. The module name is checked before it replaces {module} in the install or update command.
 //
 // A command may use positional parameters ($1 … $9, or ${1}); the page asks for them each time and they reach the
 // shell as real arguments (bash -lc 'command' vdoo arg1 arg2), never pasted into the command text, so a value
-// can't add shell syntax. In the install command without {module}, the module name is $1.
+// can't add shell syntax. In an install or update command without {module}, the module name is $1.
 //
 // Each command runs in a login shell (bash -lc, so ~ and the person's PATH work; cmd.exe on Windows), detached,
 // with stdin closed and its output going to a log file, so a command that leaves Odoo running in the background
@@ -19,12 +19,14 @@ const { spawn } = require("node:child_process");
 
 const CONFIG_FILE = "local-odoo.json";
 const LOG_FILE = "local-odoo.log";
-const ACTIONS = ["start", "stop", "install"];
+const ACTIONS = ["start", "stop", "install", "update"];
+/** The actions that take a module name. */
+const MODULE_ACTIONS = ["install", "update"];
 const MAX_COMMAND = 4000;
 const MAX_OUTPUT = 16 * 1024;
-const TIMEOUT = { start: 30_000, stop: 60_000, install: 15 * 60_000 };
+const TIMEOUT = { start: 30_000, stop: 60_000, install: 15 * 60_000, update: 15 * 60_000 };
 const MODULE_NAME = /^[A-Za-z][A-Za-z0-9_]{0,127}$/;
-const EMPTY = { start: "", stop: "", install: "", cwd: "" };
+const EMPTY = { start: "", stop: "", install: "", update: "", cwd: "" };
 const MAX_ARG = 1000;
 
 /** The highest positional parameter a command uses: 2 for "deploy.sh $1 ${2}". An escaped \$1 doesn't count. */
@@ -33,10 +35,10 @@ function paramCount(command) {
   for (const m of command.matchAll(/(\\?)\$(?:\{([1-9])\}|([1-9]))/g)) if (!m[1]) max = Math.max(max, Number(m[2] ?? m[3]));
   return max;
 }
-/** The parameters the page asks for, beyond the module name: install without {module} takes the module as $1. */
+/** The parameters the page asks for, beyond the module name: install or update without {module} takes the module as $1. */
 function paramsOf(action, command) {
   const count = paramCount(command);
-  const first = action === "install" && !command.includes("{module}") ? 2 : 1;
+  const first = MODULE_ACTIONS.includes(action) && !command.includes("{module}") ? 2 : 1;
   return Array.from({ length: Math.max(0, count - first + 1) }, (_, i) => `$${first + i}`);
 }
 
@@ -70,10 +72,11 @@ function createLocalOdoo({ file, writeAtomic, confirm, logPath, platform = proce
       if (!validCommand(value)) return { ok: false, error: `The ${key === "cwd" ? "working folder" : `${key} command`} is too long or not text.` };
       next[key] = value.trim();
     }
-    if (next.install && !next.install.includes("{module}") && !paramCount(next.install))
-      return { ok: false, error: "Put {module} (or $1) in the install command where the module name goes, e.g. -i {module}." };
+    for (const key of MODULE_ACTIONS)
+      if (next[key] && !next[key].includes("{module}") && !paramCount(next[key]))
+        return { ok: false, error: `Put {module} (or $1) in the ${key} command where the module name goes, e.g. ${key === "update" ? "-u" : "-i"} {module}.` };
     if (platform === "win32" && ACTIONS.some((key) => paramCount(next[key])))
-      return { ok: false, error: "$1, $2 … parameters work with bash, not on Windows. Use {module} in the install command." };
+      return { ok: false, error: "$1, $2 … parameters work with bash, not on Windows. Use {module} in the install and update commands." };
     if (next.cwd) {
       const dir = expandHome(next.cwd);
       if (!path.isAbsolute(dir)) return { ok: false, error: "The working folder must be a full path, e.g. ~/odoo or /opt/odoo." };
@@ -106,7 +109,7 @@ function createLocalOdoo({ file, writeAtomic, confirm, logPath, platform = proce
     if (args.some((arg) => typeof arg !== "string" || arg.length > MAX_ARG || /[\0\r\n]/.test(arg)))
       return { ok: false, error: "A parameter is too long or has a line break in it." };
     let positional = args;
-    if (action === "install") {
+    if (MODULE_ACTIONS.includes(action)) {
       if (typeof moduleName !== "string" || !MODULE_NAME.test(moduleName))
         return { ok: false, error: "A module name has letters, digits and underscores, and starts with a letter (e.g. x_equipment)." };
       if (command.includes("{module}")) command = command.replaceAll("{module}", moduleName);

@@ -20,7 +20,7 @@ function setup({ approve = true } = {}) {
 
 test("starts with no commands and asks to set them up", async () => {
   const { local } = setup();
-  assert.deepEqual(local.status(), { start: "", stop: "", install: "", cwd: "", running: null, params: { start: [], stop: [], install: [] } });
+  assert.deepEqual(local.status(), { start: "", stop: "", install: "", update: "", cwd: "", running: null, params: { start: [], stop: [], install: [], update: [] } });
   const result = await local.run("start");
   assert.equal(result.ok, false);
   assert.equal(result.needsSetup, true);
@@ -96,7 +96,7 @@ test("finds the $N parameters a command asks for", () => {
 test("passes parameters as arguments, never as shell code", { skip: process.platform === "win32" }, async () => {
   const { local } = setup();
   assert.equal((await local.save({ start: 'printf "[%s]" "$1" "$2"', stop: "", install: "bash -c 'echo mod=$0 db=$1' \"$1\" \"$2\"", cwd: "" })).ok, true);
-  assert.deepEqual(local.status().params, { start: ["$1", "$2"], stop: [], install: ["$2"] });
+  assert.deepEqual(local.status().params, { start: ["$1", "$2"], stop: [], install: ["$2"], update: [] });
   const start = await local.run("start", undefined, ["a b", "$(echo pwned); `id`"]);
   assert.equal(start.ok, true);
   assert.match(start.output, /\[a b\]\[\$\(echo pwned\); `id`\]/);
@@ -111,4 +111,15 @@ test("passes parameters as arguments, never as shell code", { skip: process.plat
 test("an install command may use $1 instead of {module}", async () => {
   const { local } = setup();
   assert.equal((await local.save({ start: "", stop: "", install: "bash installModule.sh $1", cwd: "" })).ok, true);
+});
+
+test("updates a module with the module name as {module} or $1", { skip: process.platform === "win32" }, async () => {
+  const { local } = setup();
+  assert.match((await local.save({ start: "", stop: "", install: "", update: "odoo -u x", cwd: "" })).error, /update command/);
+  await local.save({ start: "", stop: "", install: "", update: "echo updating $1 $VDOO_MODULE $2", cwd: "" });
+  assert.deepEqual(local.status().params.update, ["$2"]);
+  const update = await local.run("update", "x_equipment", ["extra"]);
+  assert.equal(update.ok, true);
+  assert.match(update.output, /updating x_equipment x_equipment extra/);
+  assert.equal((await local.run("update", "x; id", ["extra"])).ok, false);
 });

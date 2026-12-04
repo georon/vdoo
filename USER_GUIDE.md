@@ -566,20 +566,23 @@ is left out. When you import only XML, the models it names are added with placeh
 
 #### Running Odoo on this computer
 
-The **Odoo** menu runs your own shell commands for a local Odoo server: **Start local Odoo**, **Stop local Odoo** and
-**Install a module…**. Set the commands first in **Settings › Local Odoo commands** (also **Odoo › Local Odoo
+The **Odoo** menu runs your own shell commands for a local Odoo server: **Start local Odoo**, **Stop local Odoo**,
+**Install a module…** and **Update a module…**. Set the commands first in **Settings › Local Odoo commands** (also **Odoo › Local Odoo
 commands…**). Each one opens a window that shows the command's output and whether it worked.
 
 - **Install a module…** asks for the module name, filled in with the open module's technical name. It replaces `{module}`
   in the install command, for example `python3 odoo-bin -c odoo.conf -d odoo -i {module} --stop-after-init --no-http`.
   With no `{module}`, the module name is `$1` instead, as in `bash installModule.sh $1`. The name may have only
   letters, digits and underscores.
+- **Update a module…** works the same way with the update command, which upgrades a module that is already installed,
+  for example `python3 odoo-bin -c odoo.conf -d odoo -u {module} --stop-after-init --no-http` or
+  `bash updateOdooModule.sh $1`.
 - **Parameters:** a command that uses `$1`, `$2` … (or `${1}`) asks for those values each time you run it, starting
   from the values you gave last time. A command with no parameters runs straight away. The values reach the shell
   as arguments, not as part of the command, so spaces or symbols in them are passed through as they are; quote them
   in the command as usual (`"$1"`). Write `\$1` for a literal `$1`. Parameters need bash, so they don't work on Windows.
 - A start command should put Odoo in the background (end it with `&`). vdoo waits up to 30 seconds for a start
-  command, a minute for a stop command and 15 minutes for an install, then stops waiting and leaves the command running.
+  command, a minute for a stop command and 15 minutes for an install or update, then stops waiting and leaves the command running.
 - Only one command runs at a time. Commands run without input, so a script that asks a question (`read`) gets an
   empty answer.
 
@@ -673,7 +676,7 @@ Open **File › Settings…** or the **Settings** toolbar button.
 | **Files** | The **Default directory** where the Open and Save dialogs start. **Choose…** sets it and **Clear** removes it. |
 | **Ask AI** | The AI provider. **Claude** uses your Claude subscription through Claude Code, and **Check again** re-detects it. **ChatGPT** uses "Sign in with ChatGPT", with **Sign out**. A **custom endpoint** takes a base URL, an optional key (kept in the OS credential store) and a model. **Skills folder** is the folder of skills Ask AI follows, with a tick box per skill (see [Skills](#skills)). |
 | **Odoo** | The Odoo **URL** (for example `http://localhost:8069`), the **admin user** and, optionally, the **database**. **Save** stores them, and **Test connection** asks for the password and signs in. The password is never saved. Addresses must use https, except on this computer or your local network, where vdoo asks before connecting the first time. |
-| **Local Odoo commands** | The shell commands the **Odoo** menu runs: a **working folder** (empty for your home folder) and the **start**, **stop** and **install** commands. The install command must contain `{module}` or `$1`. Use `$1`, `$2` … for values vdoo asks for each time. **Save commands** shows them in a confirmation window first, because vdoo runs them as you, in a login shell (`bash -lc`, `cmd` on Windows). |
+| **Local Odoo commands** | The shell commands the **Odoo** menu runs: a **working folder** (empty for your home folder) and the **start**, **stop**, **install** and **update** commands. The install and update commands must contain `{module}` or `$1`. Use `$1`, `$2` … for values vdoo asks for each time. **Save commands** shows them in a confirmation window first, because vdoo runs them as you, in a login shell (`bash -lc`, `cmd` on Windows). |
 
 ---
 
