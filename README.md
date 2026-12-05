@@ -7,7 +7,7 @@ text, Markdown and HTML files that sit next to the model.
 
 ## Odoo app specs and modules
 
-- **Specs:** **Studio › New views, step by step** walks you through an app's specs in ten steps of questions
+- **Specs:** **Studio › New views, step by step** walks you through an app's specs in twelve steps of questions
   (entities and fields, which are Odoo's own models, lookups, master-detail lines, statuses, screens), with an AI that
   can grill you on them. Specs are saved as `.vdoospecs`. They can copy or link the models of existing `.vdoomodel` and
   `.vdooview` files, and a build reads linked files again. The same interview is a Claude Code skill,

@@ -78,6 +78,8 @@ export interface SpecEntity {
   link: string;
   /** What each role may do with its records. A role not listed has the default rights (see specAccessOf). */
   access?: SpecAccess[];
+  /** Fields some roles may not see or not change. Only limits are kept: anything else follows the role's rights on the entity. */
+  fieldAccess?: SpecFieldAccess[];
 }
 
 /** A role's rights on an entity's records: create, read, update (write) and delete (unlink), on all or only its own. */
@@ -112,6 +114,40 @@ export function setSpecAccess(s: AppSpec, entityId: string, roleId: string, patc
   if (patch.read === false) next = { ...next, create: false, write: false, unlink: false, own: false };
   return updateEntity(s, entityId, { access: [...(e.access ?? []).filter((a) => a.roleId !== roleId), next] });
 }
+
+/**
+ * One role's limit on one field of an entity. `fieldId` is the id of the field as the build makes it: a field of the
+ * entity, or one the build adds (the status field is statusFieldId in buildApp.ts). A role that may read the entity sees
+ * every field, and one that may create or update it changes every field, unless a limit says otherwise.
+ */
+export interface SpecFieldAccess { fieldId: string; roleId: string; see: boolean; change: boolean }
+
+/** Whether a role may see and change a field: its rights on the entity, less the field's limits. */
+export function specFieldAccessOf(e: SpecEntity, fieldId: string, role: SpecRole): { see: boolean; change: boolean } {
+  const a = specAccessOf(e, role), limit = e.fieldAccess?.find((x) => x.fieldId === fieldId && x.roleId === role.id);
+  const see = a.read && (limit?.see ?? true);
+  return { see, change: see && (a.create || a.write) && (limit?.change ?? true) };
+}
+
+/**
+ * Sets whether a role may see or change a field. Not seeing a field means not changing it either, and changing it means
+ * seeing it. A role back to its full rights on the field is dropped from the limits.
+ */
+export function setSpecFieldAccess(s: AppSpec, entityId: string, fieldId: string, roleId: string, patch: { see?: boolean; change?: boolean }): AppSpec {
+  const e = entityById(s, entityId);
+  if (!e) return s;
+  const prev = e.fieldAccess?.find((x) => x.fieldId === fieldId && x.roleId === roleId) ?? { fieldId, roleId, see: true, change: true };
+  let next = { ...prev, ...patch };
+  if (patch.see === false) next = { ...next, change: false };
+  if (patch.change === true) next = { ...next, see: true };
+  const rest = (e.fieldAccess ?? []).filter((x) => !(x.fieldId === fieldId && x.roleId === roleId));
+  const list = next.see && next.change ? rest : [...rest, next];
+  return updateEntity(s, entityId, { fieldAccess: list.length ? list : undefined });
+}
+
+/** How many field limits an entity has, counting only roles and fields that still exist (fieldIds: the built fields). */
+export const fieldLimitCount = (s: AppSpec, e: SpecEntity, fieldIds: string[]) =>
+  (e.fieldAccess ?? []).filter((x) => fieldIds.includes(x.fieldId) && s.roles.some((r) => r.id === x.roleId)).length;
 
 /**
  * A .vdoomodel or .vdooview file the specs follow. Its models are entities here (with `link` set), and each build reads
@@ -343,7 +379,8 @@ export function removeSpecField(s: AppSpec, entityId: string, fieldId: string): 
   const e = entityById(s, entityId);
   if (!e) return s;
   const hints = Object.fromEntries(Object.entries(e.hints).map(([k, v]) => [k, v === fieldId ? "" : v])) as unknown as ScreenHints;
-  return updateEntity(s, entityId, { fields: e.fields.filter((f) => f.id !== fieldId), hints });
+  const fieldAccess = e.fieldAccess?.filter((x) => x.fieldId !== fieldId);
+  return updateEntity(s, entityId, { fields: e.fields.filter((f) => f.id !== fieldId), hints, fieldAccess: fieldAccess?.length ? fieldAccess : undefined });
 }
 
 /** Stops following a file: its entities stay, as copies. */

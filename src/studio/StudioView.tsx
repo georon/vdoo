@@ -77,7 +77,8 @@ export function StudioView({ app, onApp, problems, onExport, page: wanted, onPag
       </div>}
       {page.kind === "app" && <AppSettings app={app} onApp={onApp} onOpen={(id) => go({ kind: "model", modelId: id, tab: "fields" })} />}
       {page.kind === "menus" && <MenusEditor app={app} onApp={onApp} />}
-      {page.kind === "access" && <RolesPage app={app} onApp={onApp} onOpen={(id) => go({ kind: "model", modelId: id, tab: "fields" })} />}
+      {page.kind === "access" && <RolesPage app={app} onApp={onApp} onOpen={(id) => go({ kind: "model", modelId: id, tab: "fields" })}
+        onOpenField={(modelId, fieldId) => go({ kind: "model", modelId, tab: "fields", fieldId })} />}
       {page.kind === "code" && <CodeView app={app} problems={problems} onExport={onExport} />}
       {model && page.kind === "model" && page.tab === "fields" && <FieldsPage app={app} model={model} onApp={onApp} focusField={page.fieldId} />}
       {model && page.kind === "model" && page.tab !== "fields" && <ViewPage app={app} model={model} type={page.tab} onApp={onApp} />}

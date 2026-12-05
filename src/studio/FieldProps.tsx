@@ -1,4 +1,4 @@
-import { type OdooApp, type OdooField, type OdooModel, type TType, FIELD_NAME, TTYPES, isRelational, slug } from "../odoo/studioModel";
+import { type OdooApp, type OdooField, type OdooModel, type TType, FIELD_NAME, TTYPES, isRelational, rolesOf, slug } from "../odoo/studioModel";
 import { Check, CommitInput, Prop } from "./controls";
 
 /** Models a relational field can point to: the app's own, plus the usual Odoo ones. */
@@ -71,7 +71,31 @@ export function FieldProps({ app, model, field, onChange }: Props) {
       <CommitInput value={field.default} onCommit={(d) => set({ default: d })} />
     </Prop>}
     <Prop label="Help tooltip"><CommitInput multiline value={field.help} onCommit={(help) => set({ help })} /></Prop>
+    {rolesOf(app).length > 0 && <FieldAccess app={app} field={field} onChange={set} />}
   </div>;
+}
+
+/**
+ * Which roles may see the field and which may change it. None ticked means no limit beyond the model's rights; Settings
+ * administrators always may. Roles that may only see it get it read-only, and the addon refuses their changes.
+ */
+export function FieldAccess({ app, field, onChange }: { app: OdooApp; field: OdooField; onChange: (patch: Partial<OdooField>) => void }) {
+  const roles = rolesOf(app);
+  const list = (key: "visibleTo" | "editableBy", label: string, none: string) => {
+    const ids = (field[key] ?? []).filter((id) => roles.some((r) => r.id === id));
+    return <Prop label={label} hint={ids.length ? "Settings administrators also may." : none}>
+      <div>{roles.map((r) => <label key={r.id} className="st-check-inline">
+        <input type="checkbox" aria-label={`${label}: ${r.name}`} checked={ids.includes(r.id)} onChange={(e) => {
+          const next = e.target.checked ? [...ids, r.id] : ids.filter((x) => x !== r.id);
+          onChange({ [key]: next.length ? next : undefined });
+        }} /> {r.name || "(unnamed)"}</label>)}</div>
+    </Prop>;
+  };
+  return <fieldset className="st-selection">
+    <legend>Field access</legend>
+    {list("visibleTo", "Visible to", "Everyone who may read the model.")}
+    {list("editableBy", "Editable by", "Everyone who may update the model. Tick roles to make it read-only for the others.")}
+  </fieldset>;
 }
 
 function SelectionEditor({ values, onChange }: { values: [string, string][]; onChange: (v: [string, string][]) => void }) {

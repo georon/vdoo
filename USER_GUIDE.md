@@ -203,7 +203,7 @@ The Model tab and Studio each have their own files, Save, undo history and unsav
 ### Starting from specs, step by step
 
 When you aren't sure yet what the module needs, start with its **specs**. **Studio › New views, step by step (specs)…** (also
-**File › New Odoo views, step by step…**) opens a **✎ Specs:** tab that interviews you in eleven steps:
+**File › New Odoo views, step by step…**) opens a **✎ Specs:** tab that interviews you in twelve steps:
 
 | Step | What it settles |
 |---|---|
@@ -216,8 +216,9 @@ When you aren't sure yet what the module needs, start with its **specs**. **Stud
 | 7. Master and detail | Which records belong to another and show as its lines, and what deleting the master does |
 | 8. Statuses and tracking | The steps a record goes through, and the chatter |
 | 9. Roles and access | The roles again, and a grid of what each may create, read, update and delete in each entity, on all records or only its own |
-| 10. Screens | List, form, kanban, calendar, pivot, graph and search for each entity; the kanban columns, calendar dates and the number to total; the menu it sits in |
-| 11. Review and build | A summary, what still needs an answer, and open questions |
+| 10. Field access | Fields some roles may not see, or may see but not change, one entity at a time |
+| 11. Screens | List, form, kanban, calendar, pivot, graph and search for each entity; the kanban columns, calendar dates and the number to total; the menu it sits in |
+| 12. Review and build | A summary, what still needs an answer, and open questions |
 
 - **The questions:** each step lists the questions to answer, and the answers to push back on, beside the inputs.
 - **Grill me on this step:** opens **Ask AI**, which asks you those questions one at a time and challenges vague answers.
@@ -238,6 +239,17 @@ When you aren't sure yet what the module needs, start with its **specs**. **Stud
   Until you change them, a role may do everything with all records, and Odoo's portal and public users may only read. Odoo's
   own models keep Odoo's rights. An entity no role may read is listed as a problem. Building carries the rights into Studio's
   **Roles & access** and the addon's access file and record rules.
+- **Field access** (step 10): pick an entity at the top (each shows how many limits it has); its fields then appear in a
+  grid with **See** and **Change** under every role that may read it. Everything starts ticked: a role that may read an
+  entity sees all its fields, and one that may create or update it changes them all. Untick **See** to hide a field from
+  a role, or **Change** to make it read-only for that role. The fields the build adds, such as the **Status**, are listed too,
+  and a status that only some roles may change shows its buttons only to them. **Clear the limits** puts an entity back.
+  - The last role that sees or changes a field can't be unticked. A user with several roles gets the most any of them allows,
+    and Settings administrators always may.
+  - **Problems:** hiding the record's name, its status or a field a screen is built around from a role that reads the
+    entity, and a required field that a role may create records without being able to fill in.
+  - Building sets each field's **Field access** in Studio (Visible to, Editable by), so the module hides the field, makes it
+    read-only and refuses the change on the server.
 - **Odoo's built-in models first:** step 3 lists Odoo's common models to pick (and takes any other by its technical name).
   A picked model is used as it is, or gets extra fields. Entities that look like one of Odoo's are listed there too.
 - **Links (foreign keys):** a field of type *Link to one…* or *Link to several…* points at the Odoo models picked in step 3
@@ -493,6 +505,16 @@ view › Search** starts from that default and lets you change it.
   name sets every model at once. **+ User and Manager** limits the user to their own records and lets the manager see them all.
   - **Administrators see everything:** a role set to **All**, and Odoo's settings administrators, always see every record.
     The administrator gets the module's new roles when it installs.
+- **Field access:** with roles, every field's properties have a **Field access** box. **Visible to** hides the field from
+  every role not ticked; **Editable by** shows it to the others read-only, and the module also refuses their changes on the
+  server (through the API, imports or buttons that write it), and lets them create a record only with the field empty or
+  at its default. Nothing ticked means no limit. Settings administrators always may see and change it. The **Field access**
+  table under the rights lists every limited field; click one to open it.
+  - **Problems:** a field hidden from some roles that a condition, row colour or filter reads (Odoo refuses that view), a
+    required field others can't fill in, and a role that may change a field it can't see.
+  - **Export:** `groups=` on the field for **Visible to**. For **Editable by**, the form and list show the field twice, one
+    editable copy for the allowed groups and one read-only copy for everyone else, and the model's `create` and `write`
+    check who is changing it.
 - **Defaults:** the first role starts with every right on every model, later roles start read-only, and a new model
   gives the first role every right and the others Read.
 - **Without roles** every internal user may do everything, as before.

@@ -4,14 +4,15 @@
 import { useState } from "react";
 import {
   type OdooApp, type OdooRole, type Perm, ODOO_GROUPS, PERMS, accessOf, addRole, removeRole, rolesOf,
-  setAccess, setOwn, updateRole,
+  fieldEditableBy, fieldVisibleTo, hasFieldAccess, setAccess, setOwn, updateRole,
 } from "../odoo/studioModel";
 import { roleXmlIds } from "../odoo/generateAddon";
 import { CommitInput } from "./controls";
 
 const SUGGESTED = ["User", "Manager"];
 
-export function RolesPage({ app, onApp, onOpen }: { app: OdooApp; onApp: (app: OdooApp) => void; onOpen: (modelId: string) => void }) {
+export function RolesPage({ app, onApp, onOpen, onOpenField }: { app: OdooApp; onApp: (app: OdooApp) => void; onOpen: (modelId: string) => void;
+  onOpenField?: (modelId: string, fieldId: string) => void }) {
   const roles = rolesOf(app);
   const ids = roleXmlIds(app);
   const models = app.models.filter((m) => !m.extend);
@@ -117,6 +118,24 @@ export function RolesPage({ app, onApp, onOpen }: { app: OdooApp; onApp: (app: O
       </table></div>
       {!models.length && <p className="hint">The module has no models of its own yet.</p>}
       {extended.length > 0 && <p className="hint">Models the module only adds fields to ({extended.map((m) => m.name).join(", ")}) keep the rights Odoo gives them.</p>}
+
+      <h3>Field access</h3>
+      <p className="hint">Fields only some roles may see or change. Set them in a field's properties, under <strong>Field access</strong>.
+        A field others may see but not change is read-only for them, and the module refuses their changes on the server too.
+        Settings administrators always may.</p>
+      {(() => {
+        const limited = app.models.flatMap((m) => m.fields.filter((f) => hasFieldAccess(app, f)).map((f) => ({ m, f })));
+        const names = (rs: { name: string }[]) => (rs.length ? rs.map((r) => r.name).join(", ") : <span className="hint">everyone</span>);
+        return limited.length ? <table className="st-table">
+          <thead><tr><th>Model</th><th>Field</th><th>Visible to</th><th>Editable by</th></tr></thead>
+          <tbody>{limited.map(({ m, f }) => <tr key={m.id + f.id}>
+            <td>{m.description || m.name}</td>
+            <td>{onOpenField ? <button className="link" onClick={() => onOpenField(m.id, f.id)}>{f.string || f.name}</button> : f.string || f.name}
+              <div><small className="hint"><code>{f.name}</code></small></div></td>
+            <td>{names(fieldVisibleTo(app, f))}</td><td>{names(fieldEditableBy(app, f))}</td>
+          </tr>)}</tbody>
+        </table> : <p className="hint">No field is limited yet.</p>;
+      })()}
     </>}
   </div>;
 }

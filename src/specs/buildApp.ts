@@ -6,7 +6,7 @@ import {
   FIELD_NAME, MAGIC_FIELDS, MODEL_NAME, VIEW_MODES, VIEW_TYPES, buttonNode, defaultView, isDate, isGroupable, isNumeric, isRelational, isViewMode, newField, slug, titleCase,
 } from "../odoo/studioModel";
 import {
-  type AppSpec, type SpecEntity, type SpecField, entityById, fieldName, isNative, specAccessOf, accessEntities, nativeModel, selectionOf, specTechnicalName, statusKeys,
+  type AppSpec, type SpecEntity, type SpecField, entityById, fieldName, isNative, specAccessOf, specFieldAccessOf, accessEntities, nativeModel, selectionOf, specTechnicalName, statusKeys,
 } from "./specModel";
 import type { StepId } from "./questions";
 
@@ -106,6 +106,23 @@ export const appRoles = (spec: AppSpec): OdooRole[] => spec.roles.map((r) => ({
   id: r.id, name: r.name.trim() || "Role", ref: r.builtin ? r.ref.trim() : "", implies: [], admin: !r.builtin,
 }));
 
+/**
+ * Who may see and who may change a field, from the specs' field limits: the roles that may read the entity and see the
+ * field (Studio's Visible to), and those that may create or update it and change the field (Editable by). A field
+ * nobody is limited on, or that every role is limited on (a problem, see fieldAccessProblems), gets no limit.
+ */
+function fieldAccess(spec: AppSpec, e: SpecEntity, f: OdooField): OdooField {
+  if (!e.fieldAccess?.length) return f;
+  const rs = spec.roles.map((r) => ({ id: r.id, a: specAccessOf(e, r), fa: specFieldAccessOf(e, f.id, r) }));
+  const readers = rs.filter((x) => x.a.read), seers = readers.filter((x) => x.fa.see);
+  const writers = readers.filter((x) => x.a.create || x.a.write), changers = writers.filter((x) => x.fa.change);
+  return { ...f, ...(seers.length && seers.length < readers.length ? { visibleTo: seers.map((x) => x.id) } : {}),
+    ...(changers.length && changers.length < writers.length ? { editableBy: changers.map((x) => x.id) } : {}) };
+}
+
+/** The fields an entity's field limits can apply to: those the build makes for it, in their order. */
+export const accessFields = (spec: AppSpec, e: SpecEntity, built = buildFields(spec)) => built.get(e.id) ?? [];
+
 /** The view modes an action opens, the default first. */
 function actionModes(e: SpecEntity): ViewMode[] {
   const modes = VIEW_MODES.filter((m) => e.screens.includes(m));
@@ -135,7 +152,8 @@ export function specToApp(spec: AppSpec): OdooApp {
     const e = entityById(spec, m.id);
     if (m.extend || !e) return m;
     return { ...m, access: spec.roles.map((r) => specAccessOf(e, r)).filter((a) => a.read)
-      .map((a) => ({ roleId: a.roleId, read: a.read, write: a.write, create: a.create, unlink: a.unlink, ...(a.own ? { own: true } : {}) })) };
+      .map((a) => ({ roleId: a.roleId, read: a.read, write: a.write, create: a.create, unlink: a.unlink, ...(a.own ? { own: true } : {}) })),
+      fields: m.fields.map((f) => fieldAccess(spec, e, f)) };
   }) };
 
   for (const e of spec.entities.filter(hasViews)) {
@@ -203,6 +221,35 @@ function withHints(view: OdooView, model: OdooModel, e: SpecEntity,
 }
 
 // ── Checks ───────────────────────────────────────────────────────────────────────────────
+/**
+ * Field limits that would lock people out or that Odoo refuses: a field nobody may see or change, a required field a
+ * role may create records without being able to fill in, and hidden fields that the record's name, its status bar and
+ * buttons, or its screens read.
+ */
+function fieldAccessProblems(spec: AppSpec, built: Map<string, OdooField[]>, add: (step: StepId, message: string, entityId?: string) => void) {
+  for (const e of accessEntities(spec)) {
+    if (!e.fieldAccess?.length) continue;
+    const who = e.name.trim() || "An entity", fields = built.get(e.id) ?? [];
+    const readers = spec.roles.filter((r) => specAccessOf(e, r).read);
+    const creators = readers.filter((r) => specAccessOf(e, r).create), writers = readers.filter((r) => { const a = specAccessOf(e, r); return a.create || a.write; });
+    // Fields every reader must see: the record's name, the status the buttons read, and what the screens are built around.
+    const recName = fields.find((f) => f.name === "name") ?? fields.find((f) => f.ttype === "char");
+    const needed = new Set([recName?.id, statusFieldId(e), e.hints.groupBy, e.hints.dateStart, e.hints.dateStop, e.hints.measure].filter(Boolean));
+    for (const f of fields) {
+      const label = f.string || f.name, see = readers.filter((r) => specFieldAccessOf(e, f.id, r).see);
+      if (!e.fieldAccess.some((x) => x.fieldId === f.id)) continue;
+      if (readers.length && !see.length) { add("field-access", `Nobody may see ${who}'s ${label}: keep See ticked for at least one role.`, e.id); continue; }
+      if (writers.length && !writers.some((r) => specFieldAccessOf(e, f.id, r).change))
+        add("field-access", `Nobody may change ${who}'s ${label}: keep Change ticked for at least one role.`, e.id);
+      if (needed.has(f.id) && see.length < readers.length)
+        add("field-access", `${who}'s ${label} must be seen by every role that may read ${who} (${f.id === statusFieldId(e) ? "the status bar and buttons use it" : f.id === recName?.id ? "it names the record" : "a screen is built around it"}).`, e.id);
+      const stuck = creators.filter((r) => !specFieldAccessOf(e, f.id, r).change);
+      if (f.required && !f.default.trim() && stuck.length)
+        add("field-access", `${stuck.map((r) => r.name).join(", ")} may create ${plural(who)} but not fill in ${label}, which is required.`, e.id);
+    }
+  }
+}
+
 export interface SpecProblem { step: StepId; message: string; entityId?: string }
 
 /** What is missing or contradictory in the answers, by the step that asks about it. */
@@ -223,6 +270,7 @@ export function specProblems(spec: AppSpec): SpecProblem[] {
   if (new Set(refs).size < refs.length) add("users", "Two built-in roles are the same Odoo group.");
   if (spec.roles.length) for (const e of accessEntities(spec))
     if (!spec.roles.some((r) => specAccessOf(e, r).read)) add("access", `No role may read ${e.name.trim() || "an entity"}: tick Read for at least one role.`, e.id);
+  if (spec.roles.length) fieldAccessProblems(spec, built, add);
   if (spec.technicalName && !/^[a-z][a-z0-9_]*$/.test(spec.technicalName)) add("app", "The technical name may contain only lowercase letters, digits and underscores.");
   // Odoo's models picked for the app are main entities too; the app still needs one of its own, unless it only adds fields to Odoo's.
   if (!spec.entities.some((e) => e.kind === "main" && (!isNative(e) || e.match === "extend"))) add("entities", "Add at least one main entity: the thing the app is about.");

@@ -7,11 +7,11 @@ import { modelByName, viewOf } from "../odoo/studioModel";
 import { exampleSpecs } from "./exampleSpecs";
 import { exampleApp } from "../odoo/exampleApp";
 import { applyLinkedViews, copyIntoSpec, refreshLinked } from "./fromModels";
-import { specProblems, specToApp } from "./buildApp";
+import { specProblems, specToApp, statusFieldId } from "./buildApp";
 import { normalizeSpec, parseSpec } from "./normalizeSpec";
 import { STEPS, stepIndex } from "./questions";
 import {
-  type AppSpec, addEntity, addSpecField, entitiesOf, entityForModel, linkTargets, newSpecRole, setSpecAccess, ownMains, pickNative, pickedNatives, fieldName, newEntity, newSpec, newSpecField, removeEntity, removeLink, removeSpecField, serializeSpec, setScreens, suggestNative, updateEntity,
+  type AppSpec, addEntity, addSpecField, entitiesOf, entityForModel, linkTargets, newSpecRole, setSpecAccess, ownMains, pickNative, pickedNatives, fieldName, newEntity, newSpec, newSpecField, removeEntity, removeLink, removeSpecField, serializeSpec, setScreens, setSpecFieldAccess, specFieldAccessOf, suggestNative, updateEntity,
 } from "./specModel";
 
 const model = (spec = exampleSpecs(), name: string) => modelByName(specToApp(spec), name)!;
@@ -366,5 +366,67 @@ describe("roles and access in the specs", () => {
     const e = spec.entities.find((x) => x.name === "Equipment")!;
     for (const r of spec.roles) spec = setSpecAccess(spec, e.id, r.id, { read: false });
     expect(specProblems(spec).filter((p) => p.step === "access").map((p) => p.message)).toEqual(["No role may read Equipment: tick Read for at least one role."]);
+  });
+});
+
+describe("field access in the specs", () => {
+  /** The example with the status changed only by technicians and managers, and the description hidden from employees. */
+  const limited = () => {
+    let spec = exampleSpecs();
+    const [employee, technician, manager] = spec.roles;
+    const request = spec.entities.find((e) => e.name === "Maintenance request")!;
+    const description = request.fields.find((f) => f.label === "Description")!;
+    spec = setSpecFieldAccess(spec, request.id, statusFieldId(request), employee.id, { change: false });
+    spec = setSpecFieldAccess(spec, request.id, description.id, employee.id, { see: false });
+    return { spec, employee, technician, manager, request, description };
+  };
+
+  it("gives every role the fields of what it may read and change until a field is limited", () => {
+    const spec = exampleSpecs(), request = spec.entities.find((e) => e.name === "Maintenance request")!;
+    expect(spec.roles.map((r) => specFieldAccessOf(request, statusFieldId(request), r))).toEqual(spec.roles.map(() => ({ see: true, change: true })));
+    expect(specToApp(spec).models.flatMap((m) => m.fields).some((f) => f.visibleTo || f.editableBy)).toBe(false);
+  });
+
+  it("builds the limits as the fields' Visible to and Editable by, with the status buttons for those who may change it", () => {
+    const { spec, technician, manager, request, description } = limited();
+    expect(specProblems(spec)).toEqual([]);
+    const app = specToApp(spec);
+    expect(validateApp(app).map((p) => p.message)).toEqual([]);
+    const fields = app.models.find((m) => m.id === request.id)!.fields;
+    expect(fields.find((f) => f.id === statusFieldId(request))!.editableBy).toEqual([technician.id, manager.id]);
+    expect(fields.find((f) => f.id === description.id)!.visibleTo).toEqual([technician.id, manager.id]);
+    const xml = generateAddon(app).find((f) => f.path === "views/x_equipment_maintenance_maintenance_request_views.xml")!.content;
+    const groups = "x_equipment_maintenance.group_technician,x_equipment_maintenance.group_manager,base.group_system";
+    expect(xml).toMatch(new RegExp(`<button name="action_in_progress"[^>]* groups="${groups}"`));
+  });
+
+  it("couples See and Change, forgets a limit set back, and keeps the limits through a save", () => {
+    let { spec, employee, request } = limited();
+    const state = statusFieldId(request);
+    spec = setSpecFieldAccess(spec, request.id, state, employee.id, { see: false });
+    expect(specFieldAccessOf(spec.entities.find((e) => e.id === request.id)!, state, employee)).toEqual({ see: false, change: false });
+    spec = setSpecFieldAccess(spec, request.id, state, employee.id, { change: true });
+    expect(specFieldAccessOf(spec.entities.find((e) => e.id === request.id)!, state, employee)).toEqual({ see: true, change: true });
+    expect(spec.entities.find((e) => e.id === request.id)!.fieldAccess!.some((x) => x.fieldId === state)).toBe(false);
+    const saved = limited(), back = parseSpec(serializeSpec(saved.spec));
+    expect(back.entities.find((e) => e.id === saved.request.id)!.fieldAccess).toEqual(saved.spec.entities.find((e) => e.id === saved.request.id)!.fieldAccess);
+  });
+
+  it("flags limits that lock people out or that Odoo refuses", () => {
+    let { spec, employee, technician, manager, request } = limited();
+    const subject = request.fields.find((f) => f.label === "Subject")!, scheduled = request.fields.find((f) => f.label === "Scheduled date")!;
+    spec = setSpecFieldAccess(spec, request.id, statusFieldId(request), technician.id, { see: false });
+    spec = setSpecFieldAccess(spec, request.id, subject.id, employee.id, { change: false });
+    for (const r of [employee, technician, manager]) spec = setSpecFieldAccess(spec, request.id, scheduled.id, r.id, { see: false });
+    const problems = specProblems(spec).filter((p) => p.step === "field-access").map((p) => p.message);
+    expect(problems).toContain("Maintenance request's Status must be seen by every role that may read Maintenance request (the status bar and buttons use it).");
+    expect(problems).toContain("Employee may create Maintenance requests but not fill in Subject, which is required.");
+    expect(problems).toContain("Nobody may see Maintenance request's Scheduled date: keep See ticked for at least one role.");
+  });
+
+  it("drops a removed field's limits", () => {
+    const { spec, request, description } = limited();
+    const next = removeSpecField(spec, request.id, description.id);
+    expect(next.entities.find((e) => e.id === request.id)!.fieldAccess!.every((x) => x.fieldId !== description.id)).toBe(true);
   });
 });

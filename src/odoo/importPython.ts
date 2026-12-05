@@ -59,6 +59,9 @@ const selectionOf = (v: Py | undefined): [string, string][] | null =>
   v && v.k === "list" ? v.items.flatMap((x): [string, string][] =>
     (x.k === "tuple" || x.k === "list") && x.items[0]?.k === "str" ? [[x.items[0].v, pyStr(x.items[1]) ?? x.items[0].v]] : []) : null;
 
+/** The groups of a `groups="a,b"` spec, without negated ones (vdoo writes none on fields). */
+const groupList = (spec: string | undefined) => (spec ?? "").split(",").map((g) => g.trim()).filter((g) => g && !g.startsWith("!"));
+
 /** One `name = fields.Type(...)` line as a field, or a warning when it isn't one vdoo can hold. */
 function readField(name: string, call: Extract<Py, { k: "call" }>, warn: (m: string) => void, modelName: string, related?: Map<string, string>): OdooField | null {
   const kind = call.fn.replace(/^fields\./, "");
@@ -151,9 +154,16 @@ export function importPython(src: string, file = "models.py"): PythonModels {
     const extend = !name || inherit.includes(name);
     const fields: OdooField[] = [];
     const related = new Map<string, string>();
+    // Fields only some groups may change: vdoo's `_<module>_edit_groups = {"field": "groups"}` (generateAddon.ts editGuard).
+    const editGroups = new Map<string, string>();
+    for (const [key, { value }] of attrs) if (/^_\w+_edit_groups$/.test(key)) for (const [f, g] of pyDict(value)) if (pyStr(g)) editGroups.set(f, pyStr(g)!);
     for (const [key, { value }] of attrs) {
       if (value.k !== "call" || !/^fields\.\w+$/.test(value.fn)) continue;
       const field = readField(key, value, warn, target, related);
+      // Group XML ids for now; importOdooFiles turns them into roles once the groups are read (fieldAccessFromGroups).
+      const visible = groupList(pyStr(value.kwargs.groups)), editable = groupList(editGroups.get(key));
+      if (field && visible.length) field.visibleTo = visible;
+      if (field && editable.length) field.editableBy = editable;
       if (field) fields.push(field);
       if (field && value.kwargs.group_expand) groupExpand.push(`${target}/${key}`);
     }

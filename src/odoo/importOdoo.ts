@@ -2,7 +2,7 @@
 // .py and .xml files. Python models become the .vdoomodel side and XML views, actions and menus the .vdooview side.
 import { type ImportWarning, applyMixins, importManifest, importPython, mergeModels } from "./importPython";
 import { importXml } from "./importXml";
-import { importSecurity } from "./importSecurity";
+import { fieldAccessFromGroups, importSecurity } from "./importSecurity";
 import { joinViews } from "./viewFile";
 import { type OdooApp, type OdooModel, MODULE_NAME, newApp, slug, titleCase } from "./studioModel";
 import { smartCountField } from "./generateAddon";
@@ -121,6 +121,6 @@ export function importOdooFiles(files: ImportedFile[], base: OdooApp | null, add
   const joined = joinViews(app, part, { missingModels: app.models.length ? "skip" : "add" });
   warnings.push(...joined.warnings.map((message) => ({ file: "views", message })));
   // Groups and access rights, once the models are in, become roles and each model's rights.
-  const secured = importSecurity(joined.app, files, technical, warnings);
+  const secured = fieldAccessFromGroups(importSecurity(joined.app, files, technical, warnings), technical, warnings);
   return { app: secured, warnings, models: count, views: part.views.length, menus: part.menus.length };
 }

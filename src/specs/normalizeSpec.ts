@@ -50,6 +50,8 @@ function entity(v: unknown, id: (v: unknown) => string, fieldId: (v: unknown) =>
     link: str(r.link),
     ...(Array.isArray(r.access) ? { access: r.access.map((x) => { const a = obj(x);
       return { roleId: str(a.roleId), create: bool(a.create), read: bool(a.read), write: bool(a.write), unlink: bool(a.unlink), own: bool(a.own) }; }).filter((a) => a.roleId) } : {}),
+    ...(arr(r.fieldAccess).length ? { fieldAccess: arr(r.fieldAccess).map((x) => { const a = obj(x);
+      return { fieldId: str(a.fieldId), roleId: str(a.roleId), see: bool(a.see, true), change: bool(a.change, true) }; }).filter((a) => a.fieldId && a.roleId && !(a.see && a.change)) } : {}),
   };
 }
 

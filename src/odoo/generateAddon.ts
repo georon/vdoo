@@ -2,7 +2,7 @@
 // files, in the same order, so exports diff cleanly in git.
 import {
   type ButtonNode, type CalendarArch, type FormArch, type FormNode, type GraphArch, type KanbanArch, type ListArch, type OdooApp, type OdooField,
-  type OdooModel, type OdooView, type PivotArch, type SearchArch, DECORATIONS, VIEW_TYPES, accessOf, defaultSearch, hasOwnRules, expressionNames, fieldById, formFieldNodes, modelById, modelByName, rolesOf, slug, titleCase,
+  type OdooModel, type OdooView, type PivotArch, type SearchArch, DECORATIONS, VIEW_TYPES, accessOf, defaultSearch, fieldEditableBy, fieldVisibleTo, hasOwnRules, expressionNames, fieldById, formFieldNodes, modelById, modelByName, rolesOf, slug, titleCase,
 } from "./studioModel";
 import { conditionToDomain } from "./conditions";
 
@@ -129,7 +129,7 @@ function defaultValue(f: OdooField): string | null {
  * belongs to and `siblings` its other fields, so a many2many whose default table name would be too long, or would be
  * shared with another many2many to the same model, gets one of its own.
  */
-export function fieldLine(f: OdooField, expand = false, modelName?: string, siblings: OdooField[] = []): string {
+export function fieldLine(f: OdooField, expand = false, modelName?: string, siblings: OdooField[] = [], groups = ""): string {
   const args: string[] = [];
   if (f.ttype === "selection") args.push(`[${f.selection.map(([k, l]) => `(${py(k)}, ${py(l)})`).join(", ")}]`);
   if (f.ttype === "many2one" || f.ttype === "one2many" || f.ttype === "many2many") args.push(py(f.comodel));
@@ -150,6 +150,7 @@ export function fieldLine(f: OdooField, expand = false, modelName?: string, sibl
   const d = defaultValue(f);
   if (d) args.push(`default=${d}`);
   if (f.help) args.push(`help=${py(f.help)}`);
+  if (groups) args.push(`groups=${py(groups)}`);
   return `${f.name} = fields.${FIELD_CLASS[f.ttype]}(${args.join(", ")})`;
 }
 
@@ -211,27 +212,84 @@ function modelPy(app: OdooApp, model: OdooModel): string {
     if (rec && rec.name !== "name") head.push(`    _rec_name = ${py(rec.name)}`);
   }
   const expanded = new Set(app.views.flatMap((v) => (v.modelId === model.id && v.type === "kanban" && v.arch.expandGroups ? [v.arch.groupByFieldId] : [])));
-  const body = [...model.fields.map((f) => fieldLine(f, expanded.has(f.id), model.name, model.fields)), ...extra.fields].map((l) => `    ${l}`);
-  const methods = extra.methods.map((m) => m.map((l) => `    ${l}`).join("\n"));
-  const imports = `from odoo import ${extra.usesApi ? "api, " : ""}fields, models`;
-  return [imports, "", "", [...head, "", ...body].join("\n") + (methods.length ? "\n\n" + methods.join("\n\n") : ""), ""].join("\n");
+  const body = [...model.fields.map((f) => fieldLine(f, expanded.has(f.id), model.name, model.fields, fieldGroups(app, f).visible)), ...extra.fields].map((l) => `    ${l}`);
+  const guard = editGuard(app, model);
+  if (guard) body.push("", ...guard.attr.map((l) => `    ${l}`));
+  const methods = [...extra.methods, ...(guard?.methods ?? [])].map((m) => m.map((l) => `    ${l}`).join("\n"));
+  const imports = [`from odoo import ${guard ? "_, " : ""}${extra.usesApi || guard ? "api, " : ""}fields, models`, ...(guard ? ["from odoo.exceptions import AccessError"] : [])];
+  return [...imports, "", "", [...head, "", ...body].join("\n") + (methods.length ? "\n\n" + methods.join("\n\n") : ""), ""].join("\n");
+}
+
+// ── Field access ─────────────────────────────────────────────────────────────────────────
+/** A group's fully qualified XML id, as Python and view `groups` need it: group_admin → <module>.group_admin. */
+export const qualifiedGroup = (app: OdooApp, xmlId: string) => (xmlId.includes(".") ? xmlId : `${app.technicalName}.${xmlId}`);
+const SETTINGS_ADMIN = "base.group_system";
+
+/**
+ * The groups that may see a field and those that may change it, as comma-separated qualified XML ids with Settings
+ * administrators added; "" when the field isn't limited. The import reads these back (importOdoo.ts).
+ */
+export function fieldGroups(app: OdooApp, f: OdooField): { visible: string; editable: string } {
+  const ids = roleXmlIds(app);
+  const spec = (roles: { id: string }[]) => (roles.length ? [...new Set([...roles.map((r) => qualifiedGroup(app, ids.get(r.id)!)), SETTINGS_ADMIN])].join(",") : "");
+  return { visible: spec(fieldVisibleTo(app, f)), editable: spec(fieldEditableBy(app, f)) };
+}
+
+/** The model's class attribute naming the fields only some roles may change. Named after the module, so two addons extending one model don't clash; the import looks for it. */
+export const editGroupsAttr = (app: OdooApp) => `_${slug(app.technicalName)}_edit_groups`;
+
+/**
+ * The server-side check for fields only some roles may change: a class attribute naming each such field's groups, and
+ * create/write overrides that refuse a change by anyone else. The views only make the field read-only; this also stops
+ * changes through the API, imports and other code run as the user.
+ */
+function editGuard(app: OdooApp, model: OdooModel): { attr: string[]; methods: string[][] } | null {
+  const limited = model.fields.map((f) => [f.name, fieldGroups(app, f).editable] as const).filter(([, g]) => g);
+  if (!limited.length) return null;
+  const attr = editGroupsAttr(app), check = `_${slug(app.technicalName)}_check_edit_groups`;
+  return {
+    attr: [`${attr} = {`, ...limited.map(([n, g]) => `    ${py(n)}: ${py(g)},`), "}"],
+    methods: [
+      [`def ${check}(self, vals, creating=False):`,
+        '    """Refuses changes to the fields only some roles may change."""',
+        "    if self.env.su:", "        return",
+        `    for name, groups in self.${attr}.items():`,
+        "        if name not in vals or self.env.user.has_groups(groups):", "            continue",
+        "        # A new record may leave the field empty or at its default.",
+        "        if creating and (not vals[name] or vals[name] == self.default_get([name]).get(name)):", "            continue",
+        '        raise AccessError(_("You are not allowed to change %s.", self._fields[name].string))'],
+      ["@api.model_create_multi", "def create(self, vals_list):", "    for vals in vals_list:", `        self.${check}(vals, creating=True)`, "    return super().create(vals_list)"],
+      ["def write(self, vals):", `    self.${check}(vals)`, "    return super().write(vals)"],
+    ],
+  };
+}
+
+/**
+ * A field node as the views write it. A field only some roles may change appears twice: editable for those groups, and
+ * read-only for everyone else (groups="!a,!b"), so each user gets exactly one of the two.
+ */
+function gated(app: OdooApp, f: OdooField, node: El): El[] {
+  const { editable } = fieldGroups(app, f);
+  if (!editable) return [node];
+  return [el(node.tag, { ...node.attrs, groups: editable }, node.children),
+    el(node.tag, { ...node.attrs, groups: editable.split(",").map((g) => `!${g}`).join(","), readonly: "True" }, node.children)];
 }
 
 // ── Views ────────────────────────────────────────────────────────────────────────────────
 const mods = (n: { invisible?: string; readonly?: string; required?: string }) =>
   ({ invisible: n.invisible?.trim(), readonly: n.readonly?.trim(), required: n.required?.trim() });
 
-function formNodeXml(model: OdooModel, n: FormNode): El | null {
+function formNodeXml(app: OdooApp, model: OdooModel, n: FormNode): El[] {
   switch (n.kind) {
     case "field": {
       const f = fieldById(model, n.fieldId);
-      if (!f) return null;
-      return el("field", { name: f.name, string: n.string, widget: n.widget, placeholder: n.placeholder, nolabel: n.nolabel ? "1" : "", ...mods(n) });
+      if (!f) return [];
+      return gated(app, f, el("field", { name: f.name, string: n.string, widget: n.widget, placeholder: n.placeholder, nolabel: n.nolabel ? "1" : "", ...mods(n) }));
     }
-    case "group": return el("group", { string: n.string, invisible: n.invisible.trim() }, n.children.map((c) => formNodeXml(model, c)).filter((c): c is El => !!c));
-    case "notebook": return el("notebook", {}, n.pages.map((p) => el("page", { string: p.string || "Page", name: slug(p.string || p.id), invisible: p.invisible.trim() },
-      p.children.map((c) => formNodeXml(model, c)).filter((c): c is El => !!c))));
-    case "separator": return el("separator", { string: n.string });
+    case "group": return [el("group", { string: n.string, invisible: n.invisible.trim() }, n.children.flatMap((c) => formNodeXml(app, model, c)))];
+    case "notebook": return [el("notebook", {}, n.pages.map((p) => el("page", { string: p.string || "Page", name: slug(p.string || p.id), invisible: p.invisible.trim() },
+      p.children.flatMap((c) => formNodeXml(app, model, c)))))];
+    case "separator": return [el("separator", { string: n.string })];
   }
 }
 
@@ -243,8 +301,10 @@ function missingFields(model: OdooModel, exprs: string[], shown: Set<string>): s
 
 function formXml(app: OdooApp, model: OdooModel, arch: FormArch): El {
   const status = fieldById(model, arch.statusbarFieldId), title = fieldById(model, arch.titleFieldId);
+  // A button that sets a field only some roles may change shows only to them: the server would refuse anyone else.
+  const buttonGroups = (b: ButtonNode) => { const f = b.setField ? fieldById(model, b.setField.fieldId) : undefined; return f ? fieldGroups(app, f).editable : ""; };
   const header: El[] = arch.buttons.map((b) => el("button", { name: b.method, type: "object", string: b.string, class: b.primary ? "btn-primary" : "btn-secondary",
-    invisible: b.invisible.trim(), confirm: b.confirm }));
+    invisible: b.invisible.trim(), confirm: b.confirm, groups: buttonGroups(b) }));
   // Not clickable: the header buttons are the only way to move between states, so approval steps can't be skipped.
   if (status) header.push(el("field", { name: status.name, widget: "statusbar" }));
   const sheet: El[] = [];
@@ -252,8 +312,8 @@ function formXml(app: OdooApp, model: OdooModel, arch: FormArch): El {
   if (smart.length) sheet.push(el("div", { class: "oe_button_box", name: "button_box" }, smart.map(({ sb, f }) =>
     el("button", { name: smartMethod(f!), type: "object", class: "oe_stat_button", icon: sb.icon || "fa-list" },
       [el("field", { name: smartCountField(f!), widget: "statinfo", string: sb.string || f!.string || titleCase(f!.name) })]))));
-  if (title) sheet.push(el("div", { class: "oe_title" }, [el("h1", {}, [el("field", { name: title.name, placeholder: title.string || titleCase(title.name) })])]));
-  sheet.push(...arch.body.map((n) => formNodeXml(model, n)).filter((n): n is El => !!n));
+  if (title) sheet.push(el("div", { class: "oe_title" }, [el("h1", {}, gated(app, title, el("field", { name: title.name, placeholder: title.string || titleCase(title.name) })))]));
+  sheet.push(...arch.body.flatMap((n) => formNodeXml(app, model, n)));
   const nodes = formFieldNodes(arch.body);
   const shown = new Set([...nodes.map((n) => fieldById(model, n.fieldId)?.name), status?.name, title?.name].filter((n): n is string => !!n));
   const exprs = [...nodes.flatMap((n) => [n.invisible, n.readonly, n.required]), ...arch.buttons.map((b) => b.invisible), ...groupExprs(arch.body)];
@@ -273,8 +333,8 @@ function listXml(app: OdooApp, model: OdooModel, arch: ListArch): El {
   const attrs: Attrs = { string: model.description, editable: arch.editable };
   for (const d of DECORATIONS) attrs[`decoration-${d}`] = arch.decorations[d]?.trim();
   const cols = arch.columns.map((c) => ({ c, f: fieldById(model, c.fieldId) })).filter(({ f }) => !!f);
-  const children = cols.map(({ c, f }) => el("field", { name: f!.name, string: c.string, widget: c.widget, optional: c.optional,
-    sum: c.sum ? "Total" : "", ...mods(c) }));
+  const children = cols.flatMap(({ c, f }) => gated(app, f!, el("field", { name: f!.name, string: c.string, widget: c.widget, optional: c.optional,
+    sum: c.sum ? "Total" : "", ...mods(c) })));
   const shown = new Set(cols.map(({ f }) => f!.name));
   const exprs = [...cols.flatMap(({ c }) => [c.invisible, c.readonly, c.required]), ...Object.values(arch.decorations).map((e) => e ?? "")];
   for (const name of missingFields(model, exprs, shown)) children.push(el("field", { name, column_invisible: "1" }));
@@ -424,7 +484,7 @@ export function roleXmlIds(app: OdooApp): Map<string, string> {
   const ids = new Map<string, string>(), used = new Set<string>();
   for (const r of rolesOf(app)) {
     if (r.ref.trim()) { ids.set(r.id, r.ref.trim()); continue; }
-    const base = `group_${slug(r.name || "role")}`;
+    const base = r.xmlId?.trim() || `group_${slug(r.name || "role")}`;
     let id = base, n = 1;
     while (used.has(id)) id = `${base}_${++n}`;
     used.add(id); ids.set(r.id, id);

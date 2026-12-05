@@ -1,6 +1,6 @@
 // Problems that would stop the generated addon from installing, or make a view misbehave. Shown in Studio and on export.
 import {
-  type FormNode, type OdooApp, type OdooField, type OdooModel, type OdooView, NEEDS_VIEW, isDate, isGroupable, isNumeric, viewLabel, viewOf, FIELD_NAME, MAGIC_FIELDS, MODEL_NAME, MODULE_NAME, expressionNames, fieldById, formFieldNodes, modelById, modelByName, accessOf, rolesOf,
+  type FormNode, type OdooApp, type OdooField, type OdooModel, type OdooView, NEEDS_VIEW, isDate, isGroupable, isNumeric, viewLabel, viewOf, FIELD_NAME, MAGIC_FIELDS, MODEL_NAME, MODULE_NAME, expressionNames, fieldById, formFieldNodes, modelById, modelByName, accessOf, rolesOf, fieldEditableBy, fieldVisibleTo, mapExpressions,
 } from "./studioModel";
 import { roleXmlIds, smartCountField, smartMethod } from "./generateAddon";
 import { conditionToDomain } from "./conditions";
@@ -91,6 +91,7 @@ export function validateApp(app: OdooApp): Problem[] {
     if (p) add(`Menu "${menu.name}" is inside itself.`);
   }
   rolesProblems(app, add);
+  fieldAccessProblems(app, add);
   return out;
 }
 
@@ -215,4 +216,29 @@ function rolesProblems(app: OdooApp, add: (message: string, modelId?: string) =>
   for (const m of app.models.filter((x) => !x.extend))
     if (!roles.some((r) => accessOf(m, r.id).read)) add(`No role may read ${m.description || m.name}: tick Read for at least one role in Roles & access.`, m.id);
 
+}
+
+/**
+ * Field access Odoo would refuse or that would lock users out: a field hidden from some roles that a condition, row
+ * colour or filter reads (Odoo refuses such views), and a required field some roles can't fill in when they create a record.
+ */
+function fieldAccessProblems(app: OdooApp, add: (message: string, modelId?: string, fieldId?: string) => void) {
+  for (const m of app.models) {
+    const hidden = m.fields.filter((f) => fieldVisibleTo(app, f).length);
+    if (hidden.length) {
+      const read = new Set<string>();
+      mapExpressions(app, m.id, (e) => { expressionNames(e).forEach((n) => read.add(n)); return e; });
+      for (const f of hidden) if (read.has(f.name))
+        add(`${m.name}.${f.name} is visible only to some roles, but a condition, row colour or filter reads it. Odoo refuses that view: remove the limit or the condition.`, m.id, f.id);
+    }
+    for (const f of m.fields) {
+      const editors = fieldEditableBy(app, f);
+      if (!editors.length) continue;
+      if (f.required && !f.default.trim() && !f.readonly)
+        add(`${m.name}.${f.name} is required but only ${editors.map((r) => r.name).join(", ")} may change it, so other roles can't create a record. Give it a default value or untick Required.`, m.id, f.id);
+      const viewers = fieldVisibleTo(app, f);
+      if (viewers.length && editors.some((r) => !viewers.includes(r)))
+        add(`${m.name}.${f.name}: ${editors.filter((r) => !viewers.includes(r)).map((r) => r.name).join(", ")} may change it but not see it. Add them to Visible to.`, m.id, f.id);
+    }
+  }
 }

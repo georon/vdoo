@@ -12,6 +12,7 @@ const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 const str = (v: unknown, d = "") => (typeof v === "string" ? v : d);
 const bool = (v: unknown) => v === true;
 const num = (v: unknown, d: number) => (typeof v === "number" && Number.isFinite(v) ? v : d);
+const roleIds = (v: unknown) => arr(v).filter((x): x is string => typeof x === "string");
 const TYPES = new Set(TTYPES.map((t) => t.type));
 
 function field(v: unknown): OdooField {
@@ -23,6 +24,8 @@ function field(v: unknown): OdooField {
     selection: arr(r.selection).filter((p): p is [string, string] => Array.isArray(p) && typeof p[0] === "string" && typeof p[1] === "string").map(([k, l]) => [k, l]),
     comodel: str(r.comodel), inverseName: str(r.inverseName),
     ondelete: r.ondelete === "restrict" || r.ondelete === "cascade" ? r.ondelete : "set null", currencyField: str(r.currencyField),
+    ...(roleIds(r.visibleTo).length ? { visibleTo: roleIds(r.visibleTo) } : {}),
+    ...(roleIds(r.editableBy).length ? { editableBy: roleIds(r.editableBy) } : {}),
   };
 }
 
@@ -36,7 +39,8 @@ function model(v: unknown): OdooModel {
 
 function role(v: unknown): OdooRole {
   const r = obj(v);
-  return { id: str(r.id, newId()), name: str(r.name, "Role"), ref: str(r.ref), implies: arr(r.implies).filter((x): x is string => typeof x === "string"), admin: bool(r.admin) };
+  return { id: str(r.id, newId()), name: str(r.name, "Role"), ref: str(r.ref), implies: arr(r.implies).filter((x): x is string => typeof x === "string"), admin: bool(r.admin),
+    ...(str(r.xmlId).trim() ? { xmlId: str(r.xmlId).trim() } : {}) };
 }
 
 const mods = (r: Raw) => ({ invisible: str(r.invisible), readonly: str(r.readonly), required: str(r.required) });

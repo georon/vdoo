@@ -4,13 +4,13 @@
   "name": "Service Providers",
   "tables": [
     {
-      "id": "t_a19ce77e",
-      "name": "eb_serv_providers_eb_services",
-      "comment": "EB_SERVICES",
+      "id": "t_d5e68337",
+      "name": "eb_serv_providers_eb_service_category",
+      "comment": "EB_SERVICE_CATEGORY",
       "color": "",
       "columns": [
         {
-          "id": "a19ce77e.id",
+          "id": "d5e68337.id",
           "name": "id",
           "type": "serial",
           "pk": true,
@@ -19,113 +19,24 @@
           "comment": "Record id"
         },
         {
-          "id": "a19ce77e.03541cad",
+          "id": "d5e68337.6b5dcfd6",
           "name": "name",
           "type": "varchar",
           "pk": false,
           "nullable": false,
           "unique": false,
-          "comment": "name"
-        },
-        {
-          "id": "a19ce77e.18d7e94f",
-          "name": "description",
-          "type": "varchar",
-          "pk": false,
-          "nullable": true,
-          "unique": false,
-          "comment": "description"
-        },
-        {
-          "id": "a19ce77e.lk868a19",
-          "name": "eb_service_category_id",
-          "type": "int",
-          "pk": false,
-          "nullable": false,
-          "unique": false,
-          "comment": "EB_SERVICE_CATEGORY → eb_serv_providers.eb_service_category"
+          "comment": "SERV_CATEGORY_NAME"
         }
       ]
     },
     {
-      "id": "t_5e5cda37",
-      "name": "eb_serv_providers_eb_service_providers",
-      "comment": "EB_SERVICE_PROVIDERS",
-      "color": "",
-      "columns": [
-        {
-          "id": "5e5cda37.id",
-          "name": "id",
-          "type": "serial",
-          "pk": true,
-          "nullable": false,
-          "unique": false,
-          "comment": "Record id"
-        },
-        {
-          "id": "5e5cda37.cfad03de",
-          "name": "name",
-          "type": "varchar",
-          "pk": false,
-          "nullable": false,
-          "unique": false,
-          "comment": "Name"
-        },
-        {
-          "id": "5e5cda37.a1371ee6",
-          "name": "phone",
-          "type": "varchar",
-          "pk": false,
-          "nullable": false,
-          "unique": false,
-          "comment": "PHONE"
-        },
-        {
-          "id": "5e5cda37.c9f49de5",
-          "name": "validated",
-          "type": "varchar",
-          "pk": false,
-          "nullable": true,
-          "unique": false,
-          "comment": "VALIDATED"
-        },
-        {
-          "id": "5e5cda37.317e007e",
-          "name": "on_leave",
-          "type": "boolean",
-          "pk": false,
-          "nullable": true,
-          "unique": false,
-          "comment": "ON_LEAVE"
-        },
-        {
-          "id": "5e5cda37.745f7ddd",
-          "name": "eb_services_id",
-          "type": "int",
-          "pk": false,
-          "nullable": true,
-          "unique": false,
-          "comment": "EB_SERVICES → eb_serv_providers.eb_services"
-        },
-        {
-          "id": "5e5cda37.st5e5cda",
-          "name": "state",
-          "type": "varchar",
-          "pk": false,
-          "nullable": true,
-          "unique": false,
-          "comment": "Status (new | validated | inactive)"
-        }
-      ]
-    },
-    {
-      "id": "t_1f078f63",
+      "id": "t_61ad254e",
       "name": "eb_serv_providers_eb_service_provider_availability",
       "comment": "EB_SERVICE_PROVIDER_AVAILABILITY",
       "color": "",
       "columns": [
         {
-          "id": "1f078f63.id",
+          "id": "61ad254e.id",
           "name": "id",
           "type": "serial",
           "pk": true,
@@ -134,7 +45,7 @@
           "comment": "Record id"
         },
         {
-          "id": "1f078f63.md266df0",
+          "id": "61ad254e.affc971f",
           "name": "eb_service_providers_id",
           "type": "int",
           "pk": false,
@@ -143,7 +54,7 @@
           "comment": "EB_SERVICE_PROVIDERS → eb_serv_providers.eb_service_providers"
         },
         {
-          "id": "1f078f63.cc79e81c",
+          "id": "61ad254e.1edb87c7",
           "name": "name",
           "type": "int",
           "pk": false,
@@ -152,7 +63,7 @@
           "comment": "DAY_OF_WEEK"
         },
         {
-          "id": "1f078f63.534b3b5c",
+          "id": "61ad254e.c2765f7f",
           "name": "from_hour",
           "type": "int",
           "pk": false,
@@ -161,7 +72,7 @@
           "comment": "FROM_HOUR"
         },
         {
-          "id": "1f078f63.036987ad",
+          "id": "61ad254e.9e370994",
           "name": "from_time",
           "type": "int",
           "pk": false,
@@ -170,7 +81,7 @@
           "comment": "FROM_TIME"
         },
         {
-          "id": "1f078f63.b97f98c2",
+          "id": "61ad254e.1fed0d88",
           "name": "to_hour",
           "type": "int",
           "pk": false,
@@ -179,7 +90,7 @@
           "comment": "TO_HOUR"
         },
         {
-          "id": "1f078f63.92a8d35e",
+          "id": "61ad254e.050943e4",
           "name": "to_time",
           "type": "int",
           "pk": false,
@@ -190,13 +101,13 @@
       ]
     },
     {
-      "id": "t_868db559",
-      "name": "eb_serv_providers_eb_service_category",
-      "comment": "EB_SERVICE_CATEGORY",
+      "id": "t_a30f14b9",
+      "name": "eb_serv_providers_eb_service_providers",
+      "comment": "EB_SERVICE_PROVIDERS",
       "color": "",
       "columns": [
         {
-          "id": "868db559.id",
+          "id": "a30f14b9.id",
           "name": "id",
           "type": "serial",
           "pk": true,
@@ -205,60 +116,149 @@
           "comment": "Record id"
         },
         {
-          "id": "868db559.2797fa9a",
+          "id": "a30f14b9.e32e57cb",
           "name": "name",
           "type": "varchar",
           "pk": false,
           "nullable": false,
           "unique": false,
-          "comment": "SERV_CATEGORY_NAME"
+          "comment": "Name"
+        },
+        {
+          "id": "a30f14b9.11d16147",
+          "name": "phone",
+          "type": "varchar",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "comment": "PHONE"
+        },
+        {
+          "id": "a30f14b9.054c174e",
+          "name": "validated",
+          "type": "varchar",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "comment": "VALIDATED"
+        },
+        {
+          "id": "a30f14b9.b6c69bb3",
+          "name": "on_leave",
+          "type": "boolean",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "comment": "ON_LEAVE"
+        },
+        {
+          "id": "a30f14b9.c2679c1d",
+          "name": "eb_services_id",
+          "type": "int",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "comment": "EB_SERVICES → eb_serv_providers.eb_services"
+        },
+        {
+          "id": "a30f14b9.2debb917",
+          "name": "state",
+          "type": "varchar",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "comment": "Status (new | validated | inactive)"
+        }
+      ]
+    },
+    {
+      "id": "t_5ac22d76",
+      "name": "eb_serv_providers_eb_services",
+      "comment": "EB_SERVICES",
+      "color": "",
+      "columns": [
+        {
+          "id": "5ac22d76.id",
+          "name": "id",
+          "type": "serial",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "comment": "Record id"
+        },
+        {
+          "id": "5ac22d76.fa925887",
+          "name": "name",
+          "type": "varchar",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "comment": "name"
+        },
+        {
+          "id": "5ac22d76.e409fdc4",
+          "name": "description",
+          "type": "varchar",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "comment": "description"
+        },
+        {
+          "id": "5ac22d76.7c61235b",
+          "name": "eb_service_category_id",
+          "type": "int",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "comment": "EB_SERVICE_CATEGORY → eb_serv_providers.eb_service_category"
         }
       ]
     }
   ],
   "relations": [
     {
-      "id": "r_a19ce77e_lk868a19",
-      "parent": "t_868db559",
-      "child": "t_a19ce77e",
-      "parentCard": "one",
-      "childCard": "zeroOrMany",
-      "identifying": false,
-      "label": "eb_service_category_id",
-      "columns": [
-        {
-          "fk": "a19ce77e.lk868a19",
-          "ref": "868db559.id"
-        }
-      ]
-    },
-    {
-      "id": "r_5e5cda37_745f7ddd",
-      "parent": "t_a19ce77e",
-      "child": "t_5e5cda37",
-      "parentCard": "zeroOrOne",
-      "childCard": "zeroOrMany",
-      "identifying": false,
-      "label": "eb_services_id",
-      "columns": [
-        {
-          "fk": "5e5cda37.745f7ddd",
-          "ref": "a19ce77e.id"
-        }
-      ]
-    },
-    {
-      "id": "r_1f078f63_md266df0",
-      "parent": "t_5e5cda37",
-      "child": "t_1f078f63",
+      "id": "r_61ad254e_affc971f",
+      "parent": "t_a30f14b9",
+      "child": "t_61ad254e",
       "parentCard": "one",
       "childCard": "zeroOrMany",
       "identifying": false,
       "label": "eb_service_providers_id",
       "columns": [
         {
-          "fk": "1f078f63.md266df0",
-          "ref": "5e5cda37.id"
+          "fk": "61ad254e.affc971f",
+          "ref": "a30f14b9.id"
+        }
+      ]
+    },
+    {
+      "id": "r_a30f14b9_c2679c1d",
+      "parent": "t_5ac22d76",
+      "child": "t_a30f14b9",
+      "parentCard": "zeroOrOne",
+      "childCard": "zeroOrMany",
+      "identifying": false,
+      "label": "eb_services_id",
+      "columns": [
+        {
+          "fk": "a30f14b9.c2679c1d",
+          "ref": "5ac22d76.id"
+        }
+      ]
+    },
+    {
+      "id": "r_5ac22d76_7c61235b",
+      "parent": "t_d5e68337",
+      "child": "t_5ac22d76",
+      "parentCard": "one",
+      "childCard": "zeroOrMany",
+      "identifying": false,
+      "label": "eb_service_category_id",
+      "columns": [
+        {
+          "fk": "5ac22d76.7c61235b",
+          "ref": "d5e68337.id"
         }
       ]
     }
@@ -278,18 +278,18 @@
     ],
     "models": [
       {
-        "id": "a19ce77e",
-        "name": "eb_serv_providers.eb_services",
-        "description": "EB_SERVICES",
+        "id": "d5e68337",
+        "name": "eb_serv_providers.eb_service_category",
+        "description": "EB_SERVICE_CATEGORY",
         "extend": false,
-        "chatter": true,
+        "chatter": false,
         "order": "",
         "recName": "",
         "fields": [
           {
-            "id": "03541cad",
+            "id": "6b5dcfd6",
             "name": "name",
-            "string": "name",
+            "string": "SERV_CATEGORY_NAME",
             "ttype": "char",
             "required": true,
             "readonly": false,
@@ -304,10 +304,10 @@
             "currencyField": ""
           },
           {
-            "id": "18d7e94f",
-            "name": "description",
-            "string": "description",
-            "ttype": "char",
+            "id": "151514f9",
+            "name": "eb_services_ids",
+            "string": "EB_SERVICES",
+            "ttype": "one2many",
             "required": false,
             "readonly": false,
             "index": false,
@@ -315,15 +315,49 @@
             "help": "",
             "default": "",
             "selection": [],
-            "comodel": "",
-            "inverseName": "",
+            "comodel": "eb_serv_providers.eb_services",
+            "inverseName": "eb_service_category_id",
             "ondelete": "set null",
             "currencyField": ""
+          }
+        ],
+        "access": [
+          {
+            "roleId": "2dcf3efb",
+            "read": true,
+            "write": true,
+            "create": true,
+            "unlink": true
           },
           {
-            "id": "lk868a19",
-            "name": "eb_service_category_id",
-            "string": "EB_SERVICE_CATEGORY",
+            "roleId": "96927ec6",
+            "read": true,
+            "write": false,
+            "create": false,
+            "unlink": false
+          },
+          {
+            "roleId": "9fe022a4",
+            "read": true,
+            "write": true,
+            "create": true,
+            "unlink": true
+          }
+        ]
+      },
+      {
+        "id": "61ad254e",
+        "name": "eb_serv_providers.eb_service_provider_availability",
+        "description": "EB_SERVICE_PROVIDER_AVAILABILITY",
+        "extend": false,
+        "chatter": true,
+        "order": "",
+        "recName": "",
+        "fields": [
+          {
+            "id": "affc971f",
+            "name": "eb_service_providers_id",
+            "string": "EB_SERVICE_PROVIDERS",
             "ttype": "many2one",
             "required": true,
             "readonly": false,
@@ -332,15 +366,125 @@
             "help": "",
             "default": "",
             "selection": [],
-            "comodel": "eb_serv_providers.eb_service_category",
+            "comodel": "eb_serv_providers.eb_service_providers",
             "inverseName": "",
             "ondelete": "restrict",
             "currencyField": ""
+          },
+          {
+            "id": "1edb87c7",
+            "name": "name",
+            "string": "DAY_OF_WEEK",
+            "ttype": "integer",
+            "required": true,
+            "readonly": false,
+            "index": false,
+            "tracking": false,
+            "help": "0 to 6",
+            "default": "",
+            "selection": [],
+            "comodel": "",
+            "inverseName": "",
+            "ondelete": "set null",
+            "currencyField": ""
+          },
+          {
+            "id": "c2765f7f",
+            "name": "from_hour",
+            "string": "FROM_HOUR",
+            "ttype": "integer",
+            "required": true,
+            "readonly": false,
+            "index": false,
+            "tracking": false,
+            "help": "",
+            "default": "",
+            "selection": [],
+            "comodel": "",
+            "inverseName": "",
+            "ondelete": "set null",
+            "currencyField": ""
+          },
+          {
+            "id": "9e370994",
+            "name": "from_time",
+            "string": "FROM_TIME",
+            "ttype": "integer",
+            "required": true,
+            "readonly": false,
+            "index": false,
+            "tracking": false,
+            "help": "",
+            "default": "",
+            "selection": [],
+            "comodel": "",
+            "inverseName": "",
+            "ondelete": "set null",
+            "currencyField": ""
+          },
+          {
+            "id": "1fed0d88",
+            "name": "to_hour",
+            "string": "TO_HOUR",
+            "ttype": "integer",
+            "required": true,
+            "readonly": false,
+            "index": false,
+            "tracking": false,
+            "help": "",
+            "default": "",
+            "selection": [],
+            "comodel": "",
+            "inverseName": "",
+            "ondelete": "set null",
+            "currencyField": ""
+          },
+          {
+            "id": "050943e4",
+            "name": "to_time",
+            "string": "TO_TIME",
+            "ttype": "integer",
+            "required": true,
+            "readonly": false,
+            "index": false,
+            "tracking": false,
+            "help": "",
+            "default": "",
+            "selection": [],
+            "comodel": "",
+            "inverseName": "",
+            "ondelete": "set null",
+            "currencyField": ""
+          }
+        ],
+        "access": [
+          {
+            "roleId": "9fe022a4",
+            "read": true,
+            "write": true,
+            "create": true,
+            "unlink": true,
+            "own": true
+          },
+          {
+            "roleId": "2dcf3efb",
+            "read": true,
+            "write": true,
+            "create": true,
+            "unlink": true
+          },
+          {
+            "roleId": "96927ec6",
+            "read": true,
+            "write": true,
+            "create": true,
+            "unlink": true,
+            "own": true
           }
         ]
       },
       {
-        "id": "5e5cda37",
+        "id": "a30f14b9",
         "name": "eb_serv_providers.eb_service_providers",
         "description": "EB_SERVICE_PROVIDERS",
         "extend": false,
@@ -349,7 +493,7 @@
         "recName": "",
         "fields": [
           {
-            "id": "cfad03de",
+            "id": "e32e57cb",
             "name": "name",
             "string": "Name",
             "ttype": "char",
@@ -366,7 +510,7 @@
             "currencyField": ""
           },
           {
-            "id": "a1371ee6",
+            "id": "11d16147",
             "name": "phone",
             "string": "PHONE",
             "ttype": "char",
@@ -383,7 +527,7 @@
             "currencyField": ""
           },
           {
-            "id": "c9f49de5",
+            "id": "054c174e",
             "name": "validated",
             "string": "VALIDATED",
             "ttype": "char",
@@ -397,10 +541,13 @@
             "comodel": "",
             "inverseName": "",
             "ondelete": "set null",
-            "currencyField": ""
+            "currencyField": "",
+            "editableBy": [
+              "2dcf3efb"
+            ]
           },
           {
-            "id": "317e007e",
+            "id": "b6c69bb3",
             "name": "on_leave",
             "string": "ON_LEAVE",
             "ttype": "boolean",
@@ -417,7 +564,7 @@
             "currencyField": ""
           },
           {
-            "id": "745f7ddd",
+            "id": "c2679c1d",
             "name": "eb_services_id",
             "string": "EB_SERVICES",
             "ttype": "many2one",
@@ -434,7 +581,7 @@
             "currencyField": ""
           },
           {
-            "id": "st5e5cda",
+            "id": "2debb917",
             "name": "state",
             "string": "Status",
             "ttype": "selection",
@@ -461,10 +608,13 @@
             "comodel": "",
             "inverseName": "",
             "ondelete": "set null",
-            "currencyField": ""
+            "currencyField": "",
+            "editableBy": [
+              "2dcf3efb"
+            ]
           },
           {
-            "id": "ml266df0",
+            "id": "aaf1e824",
             "name": "eb_service_provider_availability_ids",
             "string": "EB_SERVICE_PROVIDER_AVAILABILITies",
             "ttype": "one2many",
@@ -480,134 +630,46 @@
             "ondelete": "set null",
             "currencyField": ""
           }
+        ],
+        "access": [
+          {
+            "roleId": "9fe022a4",
+            "read": true,
+            "write": true,
+            "create": true,
+            "unlink": true,
+            "own": true
+          },
+          {
+            "roleId": "2dcf3efb",
+            "read": true,
+            "write": true,
+            "create": true,
+            "unlink": true
+          },
+          {
+            "roleId": "96927ec6",
+            "read": true,
+            "write": true,
+            "create": true,
+            "unlink": false,
+            "own": true
+          }
         ]
       },
       {
-        "id": "1f078f63",
-        "name": "eb_serv_providers.eb_service_provider_availability",
-        "description": "EB_SERVICE_PROVIDER_AVAILABILITY",
+        "id": "5ac22d76",
+        "name": "eb_serv_providers.eb_services",
+        "description": "EB_SERVICES",
         "extend": false,
         "chatter": true,
         "order": "",
         "recName": "",
         "fields": [
           {
-            "id": "md266df0",
-            "name": "eb_service_providers_id",
-            "string": "EB_SERVICE_PROVIDERS",
-            "ttype": "many2one",
-            "required": true,
-            "readonly": false,
-            "index": false,
-            "tracking": false,
-            "help": "",
-            "default": "",
-            "selection": [],
-            "comodel": "eb_serv_providers.eb_service_providers",
-            "inverseName": "",
-            "ondelete": "restrict",
-            "currencyField": ""
-          },
-          {
-            "id": "cc79e81c",
+            "id": "fa925887",
             "name": "name",
-            "string": "DAY_OF_WEEK",
-            "ttype": "integer",
-            "required": true,
-            "readonly": false,
-            "index": false,
-            "tracking": false,
-            "help": "0 to 6",
-            "default": "",
-            "selection": [],
-            "comodel": "",
-            "inverseName": "",
-            "ondelete": "set null",
-            "currencyField": ""
-          },
-          {
-            "id": "534b3b5c",
-            "name": "from_hour",
-            "string": "FROM_HOUR",
-            "ttype": "integer",
-            "required": true,
-            "readonly": false,
-            "index": false,
-            "tracking": false,
-            "help": "",
-            "default": "",
-            "selection": [],
-            "comodel": "",
-            "inverseName": "",
-            "ondelete": "set null",
-            "currencyField": ""
-          },
-          {
-            "id": "036987ad",
-            "name": "from_time",
-            "string": "FROM_TIME",
-            "ttype": "integer",
-            "required": true,
-            "readonly": false,
-            "index": false,
-            "tracking": false,
-            "help": "",
-            "default": "",
-            "selection": [],
-            "comodel": "",
-            "inverseName": "",
-            "ondelete": "set null",
-            "currencyField": ""
-          },
-          {
-            "id": "b97f98c2",
-            "name": "to_hour",
-            "string": "TO_HOUR",
-            "ttype": "integer",
-            "required": true,
-            "readonly": false,
-            "index": false,
-            "tracking": false,
-            "help": "",
-            "default": "",
-            "selection": [],
-            "comodel": "",
-            "inverseName": "",
-            "ondelete": "set null",
-            "currencyField": ""
-          },
-          {
-            "id": "92a8d35e",
-            "name": "to_time",
-            "string": "TO_TIME",
-            "ttype": "integer",
-            "required": true,
-            "readonly": false,
-            "index": false,
-            "tracking": false,
-            "help": "",
-            "default": "",
-            "selection": [],
-            "comodel": "",
-            "inverseName": "",
-            "ondelete": "set null",
-            "currencyField": ""
-          }
-        ]
-      },
-      {
-        "id": "868db559",
-        "name": "eb_serv_providers.eb_service_category",
-        "description": "EB_SERVICE_CATEGORY",
-        "extend": false,
-        "chatter": false,
-        "order": "",
-        "recName": "",
-        "fields": [
-          {
-            "id": "2797fa9a",
-            "name": "name",
-            "string": "SERV_CATEGORY_NAME",
+            "string": "name",
             "ttype": "char",
             "required": true,
             "readonly": false,
@@ -622,10 +684,10 @@
             "currencyField": ""
           },
           {
-            "id": "mlde131e",
-            "name": "eb_services_ids",
-            "string": "EB_SERVICES",
-            "ttype": "one2many",
+            "id": "e409fdc4",
+            "name": "description",
+            "string": "description",
+            "ttype": "char",
             "required": false,
             "readonly": false,
             "index": false,
@@ -633,12 +695,79 @@
             "help": "",
             "default": "",
             "selection": [],
-            "comodel": "eb_serv_providers.eb_services",
-            "inverseName": "eb_service_category_id",
+            "comodel": "",
+            "inverseName": "",
             "ondelete": "set null",
             "currencyField": ""
+          },
+          {
+            "id": "7c61235b",
+            "name": "eb_service_category_id",
+            "string": "EB_SERVICE_CATEGORY",
+            "ttype": "many2one",
+            "required": true,
+            "readonly": false,
+            "index": false,
+            "tracking": false,
+            "help": "",
+            "default": "",
+            "selection": [],
+            "comodel": "eb_serv_providers.eb_service_category",
+            "inverseName": "",
+            "ondelete": "restrict",
+            "currencyField": ""
+          }
+        ],
+        "access": [
+          {
+            "roleId": "2dcf3efb",
+            "read": true,
+            "write": true,
+            "create": true,
+            "unlink": true
+          },
+          {
+            "roleId": "96927ec6",
+            "read": true,
+            "write": false,
+            "create": false,
+            "unlink": false
+          },
+          {
+            "roleId": "9fe022a4",
+            "read": true,
+            "write": true,
+            "create": true,
+            "unlink": true
           }
         ]
+      }
+    ],
+    "roles": [
+      {
+        "id": "96927ec6",
+        "name": "User",
+        "ref": "",
+        "implies": [],
+        "admin": false,
+        "xmlId": "group_eb_serv_providers_user"
+      },
+      {
+        "id": "2dcf3efb",
+        "name": "Administrator",
+        "ref": "",
+        "implies": [
+          "96927ec6"
+        ],
+        "admin": true,
+        "xmlId": "group_eb_serv_providers_admin"
+      },
+      {
+        "id": "9fe022a4",
+        "name": "Settings administrators",
+        "ref": "base.group_system",
+        "implies": [],
+        "admin": false
       }
     ]
   }

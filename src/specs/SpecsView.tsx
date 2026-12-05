@@ -6,9 +6,9 @@ import { validateApp } from "../odoo/validateApp";
 import { roleXmlIds } from "../odoo/generateAddon";
 import { Check, CommitInput, Prop } from "../studio/controls";
 import { type StepId, STEPS, stepIndex } from "./questions";
-import { type SpecProblem, buildFields, modelNames, specProblems, specToApp } from "./buildApp";
+import { type SpecProblem, buildFields, modelNames, specProblems, specToApp, statusFieldId } from "./buildApp";
 import {
-  type AppSpec, type EntityKind, type NativeMatch, type SpecEntity, type SpecField, type SpecRelation, type SpecRole, type SpecAccess, SPEC_PERMS, accessEntities, newSpecRole, setSpecAccess, specAccessOf,
+  type AppSpec, type EntityKind, type NativeMatch, type SpecEntity, type SpecField, type SpecRelation, type SpecRole, type SpecAccess, SPEC_PERMS, accessEntities, fieldLimitCount, newSpecRole, setSpecAccess, setSpecFieldAccess, specAccessOf, specFieldAccessOf,
   MATCHES, MENU_PLACES, NATIVE_MODELS, ODOO_APPS, SPEC_TYPES,
   addEntity, addSpecField, entitiesOf, entityById, entityForModel, fieldName, isNative, kindLabel, linkTargets, nativeModel, newEntity, newSpecField,
   ownMains, pickNative, pickedNatives, removeEntity, removeSpecField, removeLink, setScreens, specTechnicalName, statusKeys, suggestNative, targetLabel,
@@ -73,6 +73,7 @@ export function SpecsView({ spec, onSpec, step, onStep, onBuild, onSave, onGrill
             {step === "master-detail" && <MasterDetailStep {...props} />}
             {step === "workflow" && <WorkflowStep {...props} />}
             {step === "access" && <AccessStep {...props} />}
+            {step === "field-access" && <FieldAccessStep {...props} />}
             {step === "screens" && <ScreensStep {...props} />}
             {step === "review" && <ReviewStep {...props} problems={problems} onStep={onStep} onBuild={onBuild} onSave={onSave} />}
           </div>
@@ -112,6 +113,7 @@ function answered(spec: AppSpec, step: StepId): boolean {
     case "master-detail": return spec.relations.length > 0;
     case "workflow": return owned.some((e) => e.statuses.length > 1);
     case "access": return spec.roles.length > 0 && spec.entities.some((e) => !!e.access?.length);
+    case "field-access": return spec.roles.length > 0 && spec.entities.some((e) => !!e.fieldAccess?.length);
     case "screens": return owned.some((e) => e.screens.length > 2 || e.screens.some((s) => s !== "list" && s !== "form" && s !== "search"));
     case "review": return false;
   }
@@ -564,7 +566,72 @@ function AccessStep({ spec, onSpec }: StepProps) {
   </>;
 }
 
-// ── 10. Screens ───────────────────────────────────────────────────────────────────────────
+// ── 10. Field access ─────────────────────────────────────────────────────────────────────
+/**
+ * Fields some roles may not see, or see but not change. One entity at a time, picked above the table, so the page stays
+ * short: every field starts with the role's rights on the entity, and unticking a box adds a limit.
+ */
+function FieldAccessStep({ spec, onSpec }: StepProps) {
+  const list = accessEntities(spec);
+  const built = useMemo(() => buildFields(spec), [spec]);
+  const [picked, setPicked] = useState("");
+  if (!spec.roles.length) return <p className="sp-empty">Add roles first (step {stepNo("users")} or {stepNo("access")}). Without roles, everyone sees and changes every field.</p>;
+  if (!list.length) return <p className="sp-empty">Add main entities first (step {stepNo("entities")}).</p>;
+  const e = list.find((x) => x.id === picked) ?? list[0];
+  const fields = built.get(e.id) ?? [];
+  const readers = spec.roles.filter((r) => specAccessOf(e, r).read), others = spec.roles.filter((r) => !specAccessOf(e, r).read);
+  const changes = (r: SpecRole) => { const a = specAccessOf(e, r); return a.create || a.write; };
+  const limits = fieldLimitCount(spec, e, fields.map((f) => f.id));
+  const origin = (f: OdooField) => f.id === statusFieldId(e) ? "from the statuses" : e.fields.some((x) => x.id === f.id) ? "" : "added by the build";
+  return <>
+    <div className="sp-card">
+      <h4>Entity</h4>
+      <div className="sp-screens" role="tablist" aria-label="Entity whose fields to limit">{list.map((x) => {
+        const n = fieldLimitCount(spec, x, (built.get(x.id) ?? []).map((f) => f.id));
+        return <button key={x.id} role="tab" aria-selected={x.id === e.id} className={`sp-screen${x.id === e.id ? " on" : ""}`} onClick={() => setPicked(x.id)}>
+          {x.name || "(unnamed)"}{n > 0 && <span className="st-tag" title={`${n} field limit${n > 1 ? "s" : ""}`}>{n} limit{n > 1 ? "s" : ""}</span>}</button>;
+      })}</div>
+      <p className="hint">Every field starts ticked: a role that may read {e.name || "the entity"} sees all its fields, and one that may create or update it changes them all.
+        Untick <strong>See</strong> to hide a field from a role, or <strong>Change</strong> to make it read-only for that role. The module also refuses those
+        changes on the server, and a status button shows only to roles that may change the status. Settings administrators always may.
+        A user with several roles gets the most any of them allows.</p>
+    </div>
+    <div className="sp-card">
+      <header className="sp-entity-head"><h3>{e.name || "(unnamed)"}</h3><span className="st-tag">{kindLabel(e.kind)}</span>
+        <span className="spacer" />
+        {limits > 0 && <button className="link small" onClick={() => onSpec(updateEntity(spec, e.id, { fieldAccess: undefined }))}>Clear the {limits} limit{limits > 1 ? "s" : ""}</button>}</header>
+      {!readers.length ? <p className="hint">No role may read {e.name}: set its rights in step {stepNo("access")}.</p>
+        : <div className="sp-scroll"><table className="st-table st-access sp-field-access">
+          <thead>
+            <tr><th rowSpan={2}>Field</th>{readers.map((r) => <th key={r.id} colSpan={2} className="st-access-role">{r.name || "(unnamed)"}
+              {!changes(r) && <div><small className="hint">reads only</small></div>}</th>)}</tr>
+            <tr>{readers.map((r) => [<th key={r.id + "see"} className="st-access-perm first">See</th>, <th key={r.id + "change"} className="st-access-perm">Change</th>])}</tr>
+          </thead>
+          <tbody>{fields.map((f) => {
+            const fa = readers.map((r) => ({ r, ...specFieldAccessOf(e, f.id, r) }));
+            const seeing = fa.filter((x) => x.see).length, changing = fa.filter((x) => x.change).length;
+            const set = (r: SpecRole, patch: { see?: boolean; change?: boolean }) => onSpec(setSpecFieldAccess(spec, e.id, f.id, r.id, patch));
+            return <tr key={f.id}>
+              <td><strong>{f.string || f.name}</strong>{f.required && <span className="hint"> *</span>}
+                <div><small className="hint"><code>{f.name}</code>{origin(f) && ` · ${origin(f)}`}</small></div></td>
+              {fa.map(({ r, see, change }) => [
+                <td key={r.id + "see"} className="st-access-cell first">
+                  {/* The last role that sees (or changes) a field keeps it: nobody at all would be a lock-out. */}
+                  <input type="checkbox" aria-label={`${r.name} may see ${f.string || f.name}`} checked={see} disabled={see && seeing === 1}
+                    title={see && seeing === 1 ? "At least one role must see it" : undefined} onChange={(ev) => set(r, { see: ev.target.checked })} /></td>,
+                <td key={r.id + "change"} className="st-access-cell">
+                  {changes(r) ? <input type="checkbox" aria-label={`${r.name} may change ${f.string || f.name}`} checked={change} disabled={change && changing === 1}
+                    title={change && changing === 1 ? "At least one role must be able to change it" : undefined} onChange={(ev) => set(r, { change: ev.target.checked })} />
+                    : <span className="hint" title={`${r.name} may not create or update ${e.name}`}>—</span>}</td>]) }
+            </tr>;
+          })}</tbody>
+        </table></div>}
+      {others.length > 0 && <p className="hint">{others.map((r) => r.name).join(", ")} may not read {e.name} at all (step {stepNo("access")}).</p>}
+    </div>
+  </>;
+}
+
+// ── 11. Screens ───────────────────────────────────────────────────────────────────────────
 function ScreensStep({ spec, onSpec }: StepProps) {
   const fields = useMemo(() => buildFields(spec), [spec]);
   const list = spec.entities.filter((e) => !isNative(e));
@@ -599,7 +666,7 @@ function ScreensStep({ spec, onSpec }: StepProps) {
   })}</>;
 }
 
-// ── 11. Review and build ─────────────────────────────────────────────────────────────────
+// ── 12. Review and build ─────────────────────────────────────────────────────────────────
 function ReviewStep({ spec, onSpec, problems, onStep, onBuild, onSave }: StepProps & { problems: SpecProblem[]; onStep: (s: StepId) => void; onBuild: () => void; onSave: () => void }) {
   const app = useMemo(() => specToApp(spec), [spec]);
   const appProblems = useMemo(() => validateApp(app), [app]);
@@ -636,6 +703,11 @@ function ReviewStep({ spec, onSpec, problems, onStep, onBuild, onSave }: StepPro
         </table>
         <p className="hint">What each role may do with each entity is set in step {stepNo("access")}, <button className="link" onClick={() => onStep("access")}>Roles and access</button>;
           Studio's <strong>Roles & access</strong> shows the same after building.</p>
+        {(() => {
+          const limited = app.models.flatMap((m) => m.fields.filter((f) => f.visibleTo || f.editableBy).map((f) => `${m.description}: ${f.string || f.name}`));
+          return <p className="hint">{limited.length ? <>Fields with limits ({limited.length}): {limited.join("; ")}.</> : "No field limits: every role sees and changes every field of what it may read and update."}{" "}
+            Set them in step {stepNo("field-access")}, <button className="link" onClick={() => onStep("field-access")}>Field access</button>.</p>;
+        })()}
       </> : <p className="hint">No roles: every internal user may do everything. Add them in step {stepNo("users")}.</p>}
     </div>
     {problems.length > 0 ? <div className="sp-card sp-problems">

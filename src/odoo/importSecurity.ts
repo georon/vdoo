@@ -2,7 +2,7 @@
 // access rights (security/ir.model.access.csv), as the app's roles and each model's rights. The reverse of
 // roleXmlIds() and accessCsv() in generateAddon.ts: an addon vdoo exported imports back with the same roles.
 import { type ImportWarning } from "./importPython";
-import { type OdooAccess, type OdooApp, type OdooRole, ODOO_GROUPS, newId, titleCase } from "./studioModel";
+import { type OdooAccess, type OdooApp, type OdooRole, ODOO_GROUPS, newId, slug, titleCase } from "./studioModel";
 import { roleXmlIds, tableName } from "./generateAddon";
 
 interface GroupRecord { xmlId: string; name: string; implies: string[]; admin: boolean }
@@ -88,7 +88,11 @@ export function importSecurity(app: OdooApp, files: { path: string; text: string
   const roles: OdooRole[] = (app.roles ?? []).map((r) => ({ ...r }));
   const byGroup = new Map([...roleXmlIds(app)].map(([id, xml]) => [xml, roles.find((r) => r.id === id)!]));
   const role = (xml: string, make: () => OdooRole) => { let r = byGroup.get(xml); if (!r) { r = make(); roles.push(r); byGroup.set(xml, r); } return r; };
-  for (const g of groups) role(g.xmlId, () => ({ id: newId(), name: g.name || titleCase(g.xmlId.replace(/^group_/, "")), ref: "", implies: [], admin: g.admin }));
+  for (const g of groups) role(g.xmlId, () => {
+    const name = g.name || titleCase(g.xmlId.replace(/^group_/, ""));
+    // Keep the group's own XML id when vdoo wouldn't make the same one from the name, so the export updates that group.
+    return { id: newId(), name, ref: "", implies: [], admin: g.admin, ...(g.xmlId !== `group_${slug(name)}` ? { xmlId: g.xmlId } : {}) };
+  });
   for (const g of groups) {
     const r = byGroup.get(g.xmlId)!;
     r.implies = [...new Set([...r.implies, ...g.implies.map(local).flatMap((x) => (x !== g.xmlId && byGroup.has(x) && !byGroup.get(x)!.ref ? [byGroup.get(x)!.id] : []))])];
@@ -124,4 +128,33 @@ export function importSecurity(app: OdooApp, files: { path: string; text: string
     models = models.map((m) => (m.id !== model.id ? m : { ...m, access: (m.access ?? []).map((a) => (roleIds.includes(a.roleId) ? { ...a, own: true } : a)) }));
   }
   return { ...app, roles, models };
+}
+
+/**
+ * Turns the group XML ids importPython put on fields (`groups=` and vdoo's edit-groups attribute) into the app's roles.
+ * Settings administrators are left out, since vdoo always adds them; a group that is no role of the app is reported and
+ * left out, so the field is less limited than in the addon. Entries that are already role ids are kept.
+ */
+export function fieldAccessFromGroups(app: OdooApp, module: string, warnings: ImportWarning[]): OdooApp {
+  const local = (ref: string) => (module && ref.startsWith(`${module}.`) ? ref.slice(module.length + 1) : ref);
+  const byGroup = new Map([...roleXmlIds(app)].map(([id, xml]) => [xml, id]));
+  const roleIds = new Set((app.roles ?? []).map((r) => r.id));
+  let changed = false;
+  const models = app.models.map((m) => ({ ...m, fields: m.fields.map((f) => {
+    if (!f.visibleTo?.some((x) => !roleIds.has(x)) && !f.editableBy?.some((x) => !roleIds.has(x))) return f;
+    changed = true;
+    const resolve = (list: string[] | undefined, what: string) => {
+      const out: string[] = [];
+      for (const x of list ?? []) {
+        if (roleIds.has(x)) { out.push(x); continue; }
+        if (x === "base.group_system") continue;
+        const id = byGroup.get(local(x)) ?? byGroup.get(x);
+        if (id) out.push(id);
+        else warnings.push({ file: "models", message: `${m.name}.${f.name}: ${what} the group ${x}, which isn't a role of the module, so that limit was left out. Add the group as a role and set the field's access again.` });
+      }
+      return out.length ? [...new Set(out)] : undefined;
+    };
+    return { ...f, visibleTo: resolve(f.visibleTo, "only visible to"), editableBy: resolve(f.editableBy, "only editable by") };
+  }) }));
+  return changed ? { ...app, models } : app;
 }

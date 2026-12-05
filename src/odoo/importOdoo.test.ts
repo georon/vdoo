@@ -496,3 +496,102 @@ describe("own records only", () => {
     expect(scopes(back)).toEqual(scopes(app));
   });
 });
+
+describe("field access", () => {
+  /** The example app with a User and an Admin; only the Admin may change the amount, and only the Admin sees the notes. */
+  const gated = () => {
+    const user = addRole(exampleApp(), "User"), admin = addRole(user.app, "Admin");
+    let app = admin.app;
+    for (const m of app.models.filter((x) => !x.extend)) for (const p of PERMS) app = setAccess(app, m.id, user.role.id, p.perm, true);
+    const request = app.models[0];
+    app = { ...app, models: app.models.map((m) => (m.id !== request.id ? m : { ...m, fields: m.fields.map((f) =>
+      f.name === "amount" ? { ...f, editableBy: [admin.role.id] } : f.name === "notes" ? { ...f, visibleTo: [admin.role.id] } : f) })) };
+    return { app, user: user.role, admin: admin.role };
+  };
+  const file = (app: OdooApp, path: string) => generateAddon(app).find((f) => f.path === path)!.content;
+  const access = (app: OdooApp) => app.models.flatMap((m) => m.fields.filter((f) => f.visibleTo || f.editableBy).map((f) => ({ field: `${m.name}.${f.name}`,
+    visibleTo: f.visibleTo?.map((id) => app.roles!.find((r) => r.id === id)!.name), editableBy: f.editableBy?.map((id) => app.roles!.find((r) => r.id === id)!.name) })));
+
+  it("limits who sees a field with groups, Settings administrators included", () => {
+    const { app } = gated();
+    expect(validateApp(app)).toEqual([]);
+    expect(file(app, "models/x_purchase_request_request.py")).toContain(`groups="${app.technicalName}.group_admin,base.group_system")`);
+  });
+
+  it("checks changes on the server, and makes the field read-only for the other roles in the views", () => {
+    const { app } = gated();
+    const py = file(app, "models/x_purchase_request_request.py"), groups = `${app.technicalName}.group_admin,base.group_system`;
+    expect(py).toContain("from odoo import _, api, fields, models\nfrom odoo.exceptions import AccessError");
+    expect(py).toContain(`    _${app.technicalName}_edit_groups = {\n        "amount": "${groups}",\n    }`);
+    expect(py).toContain("    def write(self, vals):");
+    expect(py).toContain("    @api.model_create_multi\n    def create(self, vals_list):");
+    expect(py).toContain("if self.env.su:");
+    const xml = file(app, "views/x_purchase_request_request_views.xml");
+    expect(xml).toContain(`<field name="amount" readonly="state != 'draft'" groups="${groups}"/>`);
+    expect(xml).toContain(`<field name="amount" readonly="True" groups="!${app.technicalName}.group_admin,!base.group_system"/>`);
+    expect(xml).toContain(`<field name="amount" sum="Total" readonly="True" groups="!${app.technicalName}.group_admin,!base.group_system"/>`);
+    // The line model has no limited field, so it keeps the plain create and write.
+    expect(file(app, "models/x_purchase_request_line.py")).not.toContain("AccessError");
+  });
+
+  it("shows the buttons that set a limited field only to the roles that may change it", () => {
+    let { app, admin } = gated();
+    app = { ...app, models: app.models.map((m, i) => (i ? m : { ...m, fields: m.fields.map((f) => (f.name === "state" ? { ...f, editableBy: [admin.id] } : f)) })) };
+    const xml = file(app, "views/x_purchase_request_request_views.xml"), groups = `${app.technicalName}.group_admin,base.group_system`;
+    for (const method of ["action_submit", "action_approve", "action_reject", "action_draft"]) expect(xml).toMatch(new RegExp(`<button name="${method}"[^>]* groups="${groups}"`));
+    // The button methods import back as before; the groups follow from the field.
+    const { app: back, warnings } = importOdooFiles(generateAddon(app).map((f) => ({ path: f.path, text: f.content })), null, app.technicalName);
+    expect(warnings).toEqual([]);
+    expect(viewOf(back, modelByName(back, "x_purchase_request.request")!.id, "form")!.arch.buttons.map((b) => b.method)).toEqual(["action_submit", "action_approve", "action_reject", "action_draft"]);
+  });
+
+  it("imports back with the same field access and no doubled fields", () => {
+    const { app } = gated();
+    const files = generateAddon(app).map((f) => ({ path: f.path, text: f.content }));
+    const { app: back, warnings } = importOdooFiles(files, null, app.technicalName);
+    expect(warnings).toEqual([]);
+    expect(access(back)).toEqual(access(app));
+    // The read-only copies of the amount are left out: the form and the list show it once, as before.
+    const amounts = (a: OdooApp, type: "form" | "list") => {
+      const m = modelByName(a, "x_purchase_request.request")!;
+      return (JSON.stringify(viewOf(a, m.id, type)!.arch).match(new RegExp(`"fieldId":"${m.fields.find((f) => f.name === "amount")!.id}"`, "g")) ?? []).length;
+    };
+    for (const type of ["form", "list"] as const) expect(amounts(back, type)).toBe(1);
+  });
+
+  it("flags a hidden field a condition reads, and a required field others can't fill in", () => {
+    let { app, admin } = gated();
+    app = { ...app, models: app.models.map((m, i) => (i ? m : { ...m, fields: m.fields.map((f) =>
+      f.name === "state" ? { ...f, visibleTo: [admin.id] } : f.name === "partner_id" ? { ...f, required: true, editableBy: [admin.id] } : f) })) };
+    const problems = validateApp(app).map((p) => p.message);
+    expect(problems.some((m) => m.includes(".state is visible only to some roles"))).toBe(true);
+    expect(problems.some((m) => m.includes(".partner_id is required but only Admin may change it"))).toBe(true);
+  });
+
+  it("forgets a removed role on the fields", () => {
+    const { app, admin } = gated();
+    const next = removeRole(app, admin.id);
+    expect(next.models.flatMap((m) => m.fields).some((f) => f.visibleTo?.length || f.editableBy?.length)).toBe(false);
+  });
+
+  it("warns about field groups that aren't roles of the module", () => {
+    const py = `from odoo import fields, models\n\nclass T(models.Model):\n    _name = "x_t.t"\n    secret = fields.Char(groups="base.group_no_one")\n`;
+    const { app, warnings } = importOdooFiles([{ path: "models/t.py", text: py }], null, "x_t");
+    expect(app.models[0].fields.find((f) => f.name === "secret")!.visibleTo).toBeUndefined();
+    expect(warnings.map((w) => w.message).join("\n")).toMatch(/base\.group_no_one, which isn't a role/);
+  });
+});
+
+describe("groups with their own XML ids", () => {
+  it("keeps a group's XML id that vdoo wouldn't make from its name, so the export updates the same group", () => {
+    const app = exampleApp(), t = app.models[0].name.replace(/\./g, "_");
+    const files = [...generateAddon(app).filter((f) => !f.path.startsWith("security/")).map((f) => ({ path: f.path, text: f.content })),
+      { path: "security/security.xml", text: `<odoo><record id="group_x_admin" model="res.groups"><field name="name">Administrator</field></record></odoo>` },
+      { path: "security/ir.model.access.csv", text: `id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink\na,a,model_${t},group_x_admin,1,1,1,1\n` }];
+    const { app: back } = importOdooFiles(files, null, app.technicalName);
+    expect(back.roles!.map((r) => [r.name, r.xmlId])).toEqual([["Administrator", "group_x_admin"]]);
+    const out = generateAddon(normalizeApp(JSON.parse(JSON.stringify(back)))!);
+    expect(out.find((f) => f.path === "security/security.xml")!.content).toContain('<record id="group_x_admin" model="res.groups">');
+    expect(out.find((f) => f.path === "security/ir.model.access.csv")!.content).toContain(",group_x_admin,1,1,1,1");
+  });
+});

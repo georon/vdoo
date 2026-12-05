@@ -47,6 +47,16 @@ export interface OdooField {
   ondelete: OnDelete;
   /** For monetary: the many2one to res.currency. */
   currencyField: string;
+  /**
+   * Roles (ids) that may see the field at all: Odoo's `groups=` on the field. Empty or missing means everyone who may
+   * read the model. Settings administrators always may.
+   */
+  visibleTo?: string[];
+  /**
+   * Roles (ids) that may change the field; everyone else sees it read-only. Empty or missing means everyone who may
+   * update the model. Settings administrators always may. Enforced in the views and by a check in create/write.
+   */
+  editableBy?: string[];
 }
 
 export interface OdooModel {
@@ -78,6 +88,11 @@ export interface OdooRole {
   implies: string[];
   /** The administrator gets the role when the addon installs, so the app can be tried at once. New groups only. */
   admin: boolean;
+  /**
+   * The XML id of a group the addon defines, when it isn't group_<name>: kept from an imported addon so its groups (and
+   * the users in them) stay the same records. Empty or missing: group_<name>.
+   */
+  xmlId?: string;
 }
 
 /** One role's rights on a model's records: one line of ir.model.access.csv. */
@@ -389,11 +404,19 @@ export function addRole(app: OdooApp, name: string, ref = ""): { app: OdooApp; r
 export const updateRole = (app: OdooApp, id: string, patch: Partial<OdooRole>): OdooApp =>
   ({ ...app, roles: rolesOf(app).map((r) => (r.id === id ? { ...r, ...patch } : r)) });
 
-/** Removes a role, its rights on every model, and other roles' "also gets" of it. */
+/** Removes a role, its rights on every model, its field access, and other roles' "also gets" of it. */
 export function removeRole(app: OdooApp, id: string): OdooApp {
+  const drop = (ids: string[] | undefined) => ids?.filter((x) => x !== id);
   return { ...app, roles: rolesOf(app).filter((r) => r.id !== id).map((r) => ({ ...r, implies: r.implies.filter((x) => x !== id) })),
-    models: app.models.map((m) => (m.access ? { ...m, access: m.access.filter((a) => a.roleId !== id) } : m)) };
+    models: app.models.map((m) => ({ ...(m.access ? { ...m, access: m.access.filter((a) => a.roleId !== id) } : m),
+      fields: m.fields.map((f) => (f.visibleTo?.includes(id) || f.editableBy?.includes(id) ? { ...f, visibleTo: drop(f.visibleTo), editableBy: drop(f.editableBy) } : f)) })) };
 }
+
+/** The roles that may see a field, and those that may change it: none means no limit. Unknown role ids are left out. */
+export const fieldVisibleTo = (app: OdooApp, f: OdooField) => rolesOf(app).filter((r) => f.visibleTo?.includes(r.id));
+export const fieldEditableBy = (app: OdooApp, f: OdooField) => rolesOf(app).filter((r) => f.editableBy?.includes(r.id));
+/** The field is limited to some roles, to see or to change. */
+export const hasFieldAccess = (app: OdooApp, f: OdooField) => fieldVisibleTo(app, f).length > 0 || fieldEditableBy(app, f).length > 0;
 
 /** Sets one right of a role on a model. Reading comes with any other right, since Odoo can't update what it can't read. */
 export function setAccess(app: OdooApp, modelId: string, roleId: string, perm: Perm, on: boolean): OdooApp {

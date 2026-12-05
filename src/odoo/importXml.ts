@@ -20,6 +20,11 @@ const falsy = (v: string) => /^(0|false)$/i.test(v.trim());
 /** A modifier as Studio keeps it: "" for never, "True" for always, else the Odoo 17+ expression. */
 const modifier = (v: string) => (!v.trim() || falsy(v) ? "" : truthy(v) ? "True" : v.trim());
 const text = (el: Element | undefined) => el?.textContent?.trim() ?? "";
+/**
+ * The read-only copy of a field only some roles may change: groups="!a,!b" (generateAddon.ts gated). Its editable twin
+ * carries the field; the access itself is read from the Python.
+ */
+const readOnlyTwin = (el: Element) => { const g = attr(el, "groups").split(",").map((x) => x.trim()).filter(Boolean); return g.length > 0 && g.every((x) => x.startsWith("!")); };
 
 /** What one file adds, with XML ids kept so menus and actions in other files can find them. */
 interface FileResult { views: Raw[]; actions: { xmlId: string; action: Raw }[]; menus: { xmlId: string; parent: string; action: string; menu: Raw }[] }
@@ -60,7 +65,7 @@ class Reader {
       if (tag === "field") {
         const m = this.mods(el);
         // invisible="1" marks a helper field a condition reads (Studio adds those itself); invisible="True" is a placed field.
-        if (attr(el, "invisible").trim() === "1" || !attr(el, "name")) return [];
+        if (attr(el, "invisible").trim() === "1" || !attr(el, "name") || readOnlyTwin(el)) return [];
         return [{ id: newId(), kind: "field", fieldId: attr(el, "name"), string: attr(el, "string"), widget: attr(el, "widget"),
           placeholder: attr(el, "placeholder"), nolabel: truthy(attr(el, "nolabel")), ...m }];
       }
@@ -80,7 +85,7 @@ class Reader {
         return [];
       }
       if (tag === "div" && classes(el).includes("oe_title")) {
-        const fields = [...el.querySelectorAll("field")];
+        const fields = [...el.querySelectorAll("field")].filter((f) => !readOnlyTwin(f));
         const title = fields.find((f) => f.closest("h1, h2")) ?? fields[0];
         if (title && !arch.titleFieldId) arch.titleFieldId = attr(title, "name");
         return this.formNodes(fields.filter((f) => f !== title), arch, model);
@@ -98,7 +103,7 @@ class Reader {
     for (const a of [...root.attributes]) { const m = /^decoration-(\w+)$/.exec(a.name); if (m) decorations[m[1]] = a.value; }
     const editable = attr(root, "editable");
     const columns = kids(root).filter((e) => e.tagName === "field" && attr(e, "name")).flatMap((el): Raw[] => {
-      if (truthy(attr(el, "column_invisible"))) return [];
+      if (truthy(attr(el, "column_invisible")) || readOnlyTwin(el)) return [];
       const optional = attr(el, "optional");
       return [{ id: newId(), fieldId: attr(el, "name"), string: attr(el, "string"), widget: attr(el, "widget"),
         optional: optional === "show" || optional === "hide" ? optional : "", sum: !!attr(el, "sum"), ...this.mods(el) }];

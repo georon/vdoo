@@ -2,7 +2,7 @@
 // page shows them beside the answers, the AI asks them in "grill me" mode, and the grill-odoo-specs skill
 // (.claude/skills/grill-odoo-specs/SKILL.md) lists the same steps for chat agents. Keep the three in step.
 
-export type StepId = "app" | "users" | "native" | "entities" | "lookups" | "supporting" | "master-detail" | "workflow" | "access" | "screens" | "review";
+export type StepId = "app" | "users" | "native" | "entities" | "lookups" | "supporting" | "master-detail" | "workflow" | "access" | "field-access" | "screens" | "review";
 
 export interface Step {
   id: StepId;
@@ -136,6 +136,20 @@ export const STEPS: Step[] = [
       "Everyone may delete everything: ask who really deletes, and whether archiving is enough.",
       "A role that sees only its own records but must approve other people's: it needs to see them all.",
       "An entity no role may read: nobody can open it.",
+    ],
+  },
+  {
+    id: "field-access", title: "Field access", goal: "Fields some roles may not see, or may see but not change. Every other field follows the role's rights on its entity.",
+    questions: [
+      "Is there a field some role must not see at all (costs, salaries, internal notes)?",
+      "Is there a field a role may see but must not change (an approval, a status, a validated flag)? Who may change it?",
+      "Does a status move only when certain roles press the buttons? Limit the status field to them: the buttons then show only to them.",
+      "Does anyone who creates records have to fill in a field they may not change? Then it needs a default, or that role can't create.",
+    ],
+    challenge: [
+      "Hiding a field from a role that still needs it to do its job (an approver who can't see the amount).",
+      "A required field that the people who create the records may not fill in.",
+      "Limiting a field for a role every user has (Internal users): a user with several roles gets the most any of them allows.",
     ],
   },
   {
