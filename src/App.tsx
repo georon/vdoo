@@ -693,6 +693,7 @@ export function App() {
       { label: "Stop local Odoo", disabled: !desktop?.localOdoo, onSelect: () => setEditing({ kind: "local-odoo", action: "stop" }) },
       { label: "Install a module…", disabled: !desktop?.localOdoo, onSelect: () => setEditing({ kind: "local-odoo", action: "install" }) },
       { label: "Update a module…", disabled: !desktop?.localOdoo, onSelect: () => setEditing({ kind: "local-odoo", action: "update" }) },
+      { label: "Push a module to the remote server…", disabled: !desktop?.localOdoo, onSelect: () => setEditing({ kind: "local-odoo", action: "push" }) },
       "separator",
       { label: "Local Odoo commands…", onSelect: () => setEditing({ kind: "settings" }) },
     ] },

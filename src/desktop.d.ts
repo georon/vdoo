@@ -107,10 +107,13 @@ interface VdooOdoo {
   connect(password: string): Promise<{ ok: boolean; connection?: OdooConnection; error?: string }>;
 }
 
-type LocalOdooAction = "start" | "stop" | "install" | "update";
+type LocalOdooAction = "start" | "stop" | "install" | "update" | "push";
 
-/** The saved commands; `install` and `update` hold {module} (or $1) where the module name goes. An empty cwd means the home folder. */
-interface LocalOdooCommands { start: string; stop: string; install: string; update: string; cwd: string }
+/**
+ * The saved commands; `install`, `update` and `push` (send a module to a remote server) hold {module} (or $1) where the
+ * module name goes. An empty cwd means the home folder.
+ */
+interface LocalOdooCommands { start: string; stop: string; install: string; update: string; push: string; cwd: string }
 
 /** Which command is running, and the $N parameters each command asks for (e.g. ["$1", "$2"]). */
 interface LocalOdooStatus extends LocalOdooCommands { running: LocalOdooAction | null; params: Record<LocalOdooAction, string[]> }

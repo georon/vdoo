@@ -8,16 +8,23 @@ text, Markdown and HTML files that sit next to the model.
 ## Odoo app specs and modules
 
 - **Specs:** **Studio › New views, step by step** walks you through an app's specs in twelve steps of questions
-  (entities and fields, which are Odoo's own models, lookups, master-detail lines, statuses, screens), with an AI that
-  can grill you on them. Specs are saved as `.vdoospecs`. They can copy or link the models of existing `.vdoomodel` and
+  (entities and fields, which are Odoo's own models, lookups, master-detail lines, statuses, roles and access, field
+  access, screens), with an AI that can grill you on them. Specs are saved as `.vdoospecs`. They can copy or link the models of existing `.vdoomodel` and
   `.vdooview` files, and a build reads linked files again. The same interview is a Claude Code skill,
   [grill-odoo-specs](.claude/skills/grill-odoo-specs/SKILL.md), that writes the `.vdoospecs` file from a chat.
 - **From specs to diagram and module:** **Build the views in Studio** turns the specs into the app's models, shown as
   an ER diagram, and its views, actions and menus. Like an addon, they are kept as a `.vdoomodel` (the models, as in
   `models/*.py`) and a `.vdooview` (views, actions and menus, as in `views/*.xml`) that links to it.
-- **Studio:** designs the Odoo module (models, fields, views, menus) and exports it as an installable addon.
+- **Roles and access:** roles are Odoo user groups, the module's own or Odoo's. Each role gets create, read, update and
+  delete rights on every model, on all records or only the ones its users created. **Field access** limits single
+  fields: a role may be kept from seeing a field, or see it read-only. By default a role that may read or update a model
+  sees and changes all its fields; the specs step shows one entity at a time and stores only the limits. The module
+  hides such a field, shows it read-only, refuses the change on the server, and shows the status buttons only to the
+  roles that may change the status. Settings administrators always may.
+- **Studio:** designs the Odoo module (models, fields, views, menus, roles and access) and exports it as an installable addon.
   **File › Import an Odoo addon folder** (or single `.py` and `.xml` files) brings existing Odoo code into Studio, with
-  a report of anything it can't design.
+  a report of anything it can't design. Its groups, access rights, record rules and field `groups=` come in as roles and
+  access, and keep their XML ids.
 - **Odoo source from vdoo files:** the [vdoo-to-odoo](.claude/skills/vdoo-to-odoo/SKILL.md) skill creates or updates an
   addon's source from `.vdooview`, `.vdoomodel` and `.vdoospecs` files with vdoo's own generator, merging with code
   written by hand. **Settings › Ask AI › Skills folder** gives Ask AI the same skills as Claude Code, with every provider.
@@ -70,10 +77,19 @@ optional key (stored with the OS credential store) and a model.
 password is never saved: vdoo asks for it each time it connects and uses it for that sign-in only. Addresses must use
 https, except on this computer or your local network, where vdoo asks before the first connection.
 
+## Odoo menu: local server and pushing to a remote one
+
+The **Odoo** menu runs your own shell commands, set in **Settings › Local Odoo commands**: **Start local Odoo**,
+**Stop local Odoo**, **Install a module…**, **Update a module…** and **Push a module to the remote server…**. The
+install, update and push commands take the module name as `{module}` or `$1`, for example
+`bash installModule.sh $1` or `bash pushToServer.sh $1`; other `$1`, `$2` … values are asked for each time. vdoo asks
+you to approve new commands before saving them, passes values as arguments rather than as shell text, and shows each
+command's output. This needs the desktop app.
+
 ## Tests
 
 ```
-npm test            # model, Mermaid, SQL, text-editing and PDF tests, the Odoo diagrams; Claude Code lookup, file access and Odoo connection tests
+npm test            # model, Mermaid, SQL, text-editing and PDF tests, Studio, specs and the Odoo diagrams; Claude Code lookup, file access, Odoo connection and local Odoo command tests
 npm run build && npm run smoke              # drives the built app in a hidden window
 VDOO_SMOKE_AI=1 npm run smoke               # also asks your AI provider to change the model
 ```

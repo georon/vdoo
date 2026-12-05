@@ -589,7 +589,7 @@ is left out. When you import only XML, the models it names are added with placeh
 #### Running Odoo on this computer
 
 The **Odoo** menu runs your own shell commands for a local Odoo server: **Start local Odoo**, **Stop local Odoo**,
-**Install a module…** and **Update a module…**. Set the commands first in **Settings › Local Odoo commands** (also **Odoo › Local Odoo
+**Install a module…**, **Update a module…** and **Push a module to the remote server…**. Set the commands first in **Settings › Local Odoo commands** (also **Odoo › Local Odoo
 commands…**). Each one opens a window that shows the command's output and whether it worked.
 
 - **Install a module…** asks for the module name, filled in with the open module's technical name. It replaces `{module}`
@@ -599,6 +599,9 @@ commands…**). Each one opens a window that shows the command's output and whet
 - **Update a module…** works the same way with the update command, which upgrades a module that is already installed,
   for example `python3 odoo-bin -c odoo.conf -d odoo -u {module} --stop-after-init --no-http` or
   `bash updateOdooModule.sh $1`.
+- **Push a module to the remote server…** runs your push script the same way, with the module name as `$1`, for
+  example `bash ~/projects/odoo_custom_arch/pushToServer.sh $1`. What it does (copy the addon, upgrade it on the server)
+  is up to the script; vdoo shows its output and waits up to 15 minutes.
 - **Parameters:** a command that uses `$1`, `$2` … (or `${1}`) asks for those values each time you run it, starting
   from the values you gave last time. A command with no parameters runs straight away. The values reach the shell
   as arguments, not as part of the command, so spaces or symbols in them are passed through as they are; quote them
@@ -698,7 +701,7 @@ Open **File › Settings…** or the **Settings** toolbar button.
 | **Files** | The **Default directory** where the Open and Save dialogs start. **Choose…** sets it and **Clear** removes it. |
 | **Ask AI** | The AI provider. **Claude** uses your Claude subscription through Claude Code, and **Check again** re-detects it. **ChatGPT** uses "Sign in with ChatGPT", with **Sign out**. A **custom endpoint** takes a base URL, an optional key (kept in the OS credential store) and a model. **Skills folder** is the folder of skills Ask AI follows, with a tick box per skill (see [Skills](#skills)). |
 | **Odoo** | The Odoo **URL** (for example `http://localhost:8069`), the **admin user** and, optionally, the **database**. **Save** stores them, and **Test connection** asks for the password and signs in. The password is never saved. Addresses must use https, except on this computer or your local network, where vdoo asks before connecting the first time. |
-| **Local Odoo commands** | The shell commands the **Odoo** menu runs: a **working folder** (empty for your home folder) and the **start**, **stop**, **install** and **update** commands. The install and update commands must contain `{module}` or `$1`. Use `$1`, `$2` … for values vdoo asks for each time. **Save commands** shows them in a confirmation window first, because vdoo runs them as you, in a login shell (`bash -lc`, `cmd` on Windows). |
+| **Local Odoo commands** | The shell commands the **Odoo** menu runs: a **working folder** (empty for your home folder) and the **start**, **stop**, **install**, **update** and **push to server** commands. The install, update and push commands must contain `{module}` or `$1`. Use `$1`, `$2` … for values vdoo asks for each time. **Save commands** shows them in a confirmation window first, because vdoo runs them as you, in a login shell (`bash -lc`, `cmd` on Windows). |
 
 ---
 

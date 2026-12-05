@@ -20,7 +20,7 @@ function setup({ approve = true } = {}) {
 
 test("starts with no commands and asks to set them up", async () => {
   const { local } = setup();
-  assert.deepEqual(local.status(), { start: "", stop: "", install: "", update: "", cwd: "", running: null, params: { start: [], stop: [], install: [], update: [] } });
+  assert.deepEqual(local.status(), { start: "", stop: "", install: "", update: "", push: "", cwd: "", running: null, params: { start: [], stop: [], install: [], update: [], push: [] } });
   const result = await local.run("start");
   assert.equal(result.ok, false);
   assert.equal(result.needsSetup, true);
@@ -96,7 +96,7 @@ test("finds the $N parameters a command asks for", () => {
 test("passes parameters as arguments, never as shell code", { skip: process.platform === "win32" }, async () => {
   const { local } = setup();
   assert.equal((await local.save({ start: 'printf "[%s]" "$1" "$2"', stop: "", install: "bash -c 'echo mod=$0 db=$1' \"$1\" \"$2\"", cwd: "" })).ok, true);
-  assert.deepEqual(local.status().params, { start: ["$1", "$2"], stop: [], install: ["$2"], update: [] });
+  assert.deepEqual(local.status().params, { start: ["$1", "$2"], stop: [], install: ["$2"], update: [], push: [] });
   const start = await local.run("start", undefined, ["a b", "$(echo pwned); `id`"]);
   assert.equal(start.ok, true);
   assert.match(start.output, /\[a b\]\[\$\(echo pwned\); `id`\]/);
@@ -122,4 +122,20 @@ test("updates a module with the module name as {module} or $1", { skip: process.
   assert.equal(update.ok, true);
   assert.match(update.output, /updating x_equipment x_equipment extra/);
   assert.equal((await local.run("update", "x; id", ["extra"])).ok, false);
+});
+
+test("pushes a module with a script that takes the module name as $1", { skip: process.platform === "win32" }, async () => {
+  const { dir, local, asked } = setup();
+  const script = path.join(dir, "pushToServer.sh");
+  fs.writeFileSync(script, 'echo "pushing $1 ($#)"\n');
+  assert.match((await local.save({ start: "", stop: "", install: "", update: "", push: `bash ${script}`, cwd: "" })).error, /\$1/);
+  assert.equal((await local.save({ start: "", stop: "", install: "", update: "", push: `bash ${script} "$1"`, cwd: "" })).ok, true);
+  assert.deepEqual(asked.at(-1), ["push"]);
+  // The module name is $1, so the dialog asks for nothing else.
+  assert.deepEqual(local.status().params.push, []);
+  const push = await local.run("push", "x_equipment", []);
+  assert.equal(push.ok, true);
+  assert.match(push.output, /pushing x_equipment \(1\)/);
+  // A module name can't carry shell syntax.
+  assert.equal((await local.run("push", "x; rm -rf ~", [])).ok, false);
 });

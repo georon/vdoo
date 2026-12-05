@@ -3,10 +3,11 @@ import { Modal } from "./Modal";
 import { readSetting, writeSetting } from "./preferences";
 
 const MODULE_NAME = /^[A-Za-z][A-Za-z0-9_]{0,127}$/;
-const LABELS: Record<LocalOdooAction, string> = { start: "Start local Odoo", stop: "Stop local Odoo", install: "Install a module on local Odoo", update: "Update a module on local Odoo" };
-const commandsOf = ({ start, stop, install, update, cwd }: LocalOdooCommands): LocalOdooCommands => ({ start, stop, install, update, cwd });
+const LABELS: Record<LocalOdooAction, string> = { start: "Start local Odoo", stop: "Stop local Odoo", install: "Install a module on local Odoo",
+  update: "Update a module on local Odoo", push: "Push a module to the remote server" };
+const commandsOf = ({ start, stop, install, update, push, cwd }: LocalOdooCommands): LocalOdooCommands => ({ start, stop, install, update, push: push ?? "", cwd });
 /** The actions that take a module name. */
-const takesModule = (action: LocalOdooAction) => action === "install" || action === "update";
+const takesModule = (action: LocalOdooAction) => action === "install" || action === "update" || action === "push";
 /** The values last given for a command's $N parameters, so the next run starts from them. */
 const lastArgs = (action: LocalOdooAction): string[] => {
   try { const v = JSON.parse(readSetting(`vdoo:local-odoo-args:${action}`) ?? "[]"); return Array.isArray(v) ? v.map(String) : []; } catch { return []; }
@@ -33,7 +34,7 @@ export function LocalOdooSettings({ local }: { local: VdooLocalOdoo }) {
     } catch (e) { setError(`Couldn't save the commands: ${cleanError(e)}`); }
     finally { setBusy(false); }
   }}>
-    <p className="settings-hint">Shell commands for an Odoo server on this computer, run from the Odoo menu. They run as you in a login shell
+    <p className="settings-hint">Shell commands for an Odoo server on this computer, and for pushing a module to your remote server, run from the Odoo menu. They run as you in a login shell
       (bash; cmd on Windows), so ~ and your PATH work. vdoo shows new commands and asks before saving them.</p>
     <div className="local-odoo-fields">
       {field("cwd", "Working folder (optional)", "~/odoo  (empty: your home folder)")}
@@ -41,6 +42,7 @@ export function LocalOdooSettings({ local }: { local: VdooLocalOdoo }) {
       {field("stop", "Stop command", "bash stopOdoo.sh   or   kill $(cat odoo.pid)")}
       {field("install", "Install command ({module}, or $1, is the module name)", "python3 odoo-bin -c odoo.conf -d odoo -i {module} --stop-after-init --no-http")}
       {field("update", "Update command ({module}, or $1, is the module name)", "python3 odoo-bin -c odoo.conf -d odoo -u {module} --stop-after-init --no-http")}
+      {field("push", "Push to server command ($1, or {module}, is the module name)", "bash ~/pushToServer.sh $1")}
     </div>
     <p className="settings-hint">A start command should put Odoo in the background (end it with &amp;); vdoo waits 30 seconds at most.
       Use $1, $2 … (bash only) for values vdoo asks for each time you run the command; they reach the shell as arguments, so
@@ -83,10 +85,10 @@ export function LocalOdooDialog({ local, action, defaultModule, onSettings, onCl
   const validModule = !needsModule || MODULE_NAME.test(moduleName.trim());
   const validArgs = args.every((a) => !/[\r\n]/.test(a) && a.length <= 1000);
   const ready = !!params && validModule && validArgs && !running;
-  const verb = action === "install" ? "Install" : action === "update" ? "Update" : "Run";
+  const verb = action === "install" ? "Install" : action === "update" ? "Update" : action === "push" ? "Push" : "Run";
   const summary = !result ? null
     : result.error ? result.error
-    : result.stillRunning ? "The command is still running, so vdoo stopped waiting. Odoo may still be starting, installing or updating; check its log."
+    : result.stillRunning ? `The command is still running, so vdoo stopped waiting. ${action === "push" ? "The push may still be going on" : "Odoo may still be starting, installing or updating"}; check its log.`
     : result.ok ? "Done." : `The command failed (exit code ${result.code ?? "unknown"}).`;
   return <Modal title={LABELS[action]} wide onClose={onClose} footer={<>
     <button className="btn ghost" onClick={() => { onClose(); onSettings(); }}>Edit commands…</button>
@@ -103,7 +105,7 @@ export function LocalOdooDialog({ local, action, defaultModule, onSettings, onCl
       <button type="submit" hidden />
     </form>}
     {needsModule && moduleName.trim() && !validModule && <p className="form-error">A module name has letters, digits and underscores, and starts with a letter.</p>}
-    {running && <p role="status" className="hint">Running{needsModule ? ` the ${action} of ${moduleName.trim()}` : ""}…</p>}
+    {running && <p role="status" className="hint">{action === "push" ? `Pushing ${moduleName.trim()} to the server` : `Running${needsModule ? ` the ${action} of ${moduleName.trim()}` : ""}`}…</p>}
     {summary && <p role={result?.ok ? "status" : "alert"} className={result?.ok ? "settings-hint" : "form-error"}>{summary}
       {result?.needsSetup && <> <button className="link" onClick={() => { onClose(); onSettings(); }}>Open Settings</button></>}</p>}
     {result?.output && <div className="code-block"><pre>{result.output}</pre></div>}
