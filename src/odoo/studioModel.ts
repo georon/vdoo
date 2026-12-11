@@ -57,6 +57,11 @@ export interface OdooField {
    * update the model. Settings administrators always may. Enforced in the views and by a check in create/write.
    */
   editableBy?: string[];
+  /**
+   * A note for developers: why the field exists, rules it must follow. Kept in the model file and written as a comment
+   * above the field in the Python code; users never see it (the help tooltip is for them).
+   */
+  note?: string;
 }
 
 export interface OdooModel {
@@ -240,6 +245,16 @@ export const MAGIC_FIELDS = ["id", "create_uid", "create_date", "write_uid", "wr
 export const slug = (text: string) => text.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
   .replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "") || "x";
 export const titleCase = (name: string) => name.replace(/_ids?$/, "").split(/[_.]/).filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(" ");
+/**
+ * A label people read, from a name that was typed like an identifier: "EB_SERVICES" → "Eb Services", "name" → "Name",
+ * "PHONE" → "Phone". Names already written for people ("Service provider", "VAT", "SKU") are kept as they are.
+ */
+export function humanize(name: string): string {
+  const t = name.trim();
+  if (!/^[A-Za-z][A-Za-z0-9_]*$/.test(t)) return t;
+  const identifier = t.includes("_") || t === t.toLowerCase() || (t === t.toUpperCase() && /[A-Z]{5}/.test(t));
+  return identifier ? t.toLowerCase().split("_").filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(" ") : t;
+}
 
 export function newField(partial: Partial<OdooField> = {}): OdooField {
   const ttype = partial.ttype ?? "char";
@@ -479,7 +494,14 @@ export function replaceField(app: OdooApp, modelId: string, field: OdooField): O
   if (!model) return app;
   const old = fieldById(model, field.id);
   let next = replaceModel(app, { ...model, fields: model.fields.map((f) => (f.id === field.id ? field : f)) });
-  if (old && old.name !== field.name) next = mapExpressions(next, modelId, (e) => renameInExpression(e, old.name, field.name));
+  if (old && old.name !== field.name) {
+    next = mapExpressions(next, modelId, (e) => renameInExpression(e, old.name, field.name));
+    // The model's sort order, and the domains and contexts of the actions that open it.
+    const renamed = modelById(next, modelId)!;
+    if (renamed.order) next = replaceModel(next, { ...renamed, order: renameInOrder(renamed.order, old.name, field.name) });
+    next = { ...next, actions: next.actions.map((a) => (a.modelId !== modelId ? a
+      : { ...a, domain: renameInDomain(a.domain, old.name, field.name), context: renameInContext(a.context, old.name, field.name) })) };
+  }
   if (old && old.name !== field.name) // one2many fields elsewhere that use it as their inverse
     next = { ...next, models: next.models.map((m) => ({ ...m, fields: m.fields.map((f) =>
       f.ttype === "one2many" && f.comodel === model.name && f.inverseName === old.name ? { ...f, inverseName: field.name } : f) })) };
@@ -640,6 +662,24 @@ export function renameInExpression(expr: string, from: string, to: string): stri
   return expr.split(/('(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*")/).map((part, i) =>
     i % 2 ? part : part.replace(new RegExp(`(?<![.\\w])${from.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?!\\w)`, "g"), to)).join("");
 }
+
+const escapeRe = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** The field names an `_order` lists: "date desc, name" → ["date", "name"]. */
+export const orderFields = (order: string) => order.split(",").map((part) => part.trim().split(/\s+/)[0]).filter(Boolean);
+
+/** Renames a field in an `_order` such as "date desc, name asc". */
+export const renameInOrder = (order: string, from: string, to: string) =>
+  order.split(",").map((part) => part.replace(new RegExp(`^(\\s*)${escapeRe(from)}(?=\\s|$)`), `$1${to}`)).join(",");
+
+/** Renames a field in a domain: the field path that starts a condition, `[('state', '=', 'done')]` or `('partner_id.name', ...)`. */
+export const renameInDomain = (domain: string, from: string, to: string) =>
+  domain.replace(new RegExp(`(\\(\\s*)(['"])${escapeRe(from)}(?=[.'"])`, "g"), `$1$2${to}`);
+
+/** Renames a field in an action's context: `default_<field>` and `search_default_<field>` keys, and `group_by` values. */
+export const renameInContext = (context: string, from: string, to: string) =>
+  context.replace(new RegExp(`(['"](?:search_)?default_)${escapeRe(from)}(?=['"])`, "g"), `$1${to}`)
+    .replace(new RegExp(`(['"]group_by['"]\\s*:\\s*['"])${escapeRe(from)}(?=['"])`, "g"), `$1${to}`);
 
 /** Applies `fn` to every modifier and decoration in the views of one model. */
 export function mapExpressions(app: OdooApp, modelId: string, fn: (expr: string) => string): OdooApp {

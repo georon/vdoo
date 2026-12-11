@@ -118,7 +118,13 @@ interface LocalOdooCommands { start: string; stop: string; install: string; upda
 /** Which command is running, and the $N parameters each command asks for (e.g. ["$1", "$2"]). */
 interface LocalOdooStatus extends LocalOdooCommands { running: LocalOdooAction | null; params: Record<LocalOdooAction, string[]> }
 
-interface LocalOdooRun { ok: boolean; error?: string; needsSetup?: boolean; code?: number | null; stillRunning?: boolean; output?: string; command?: string }
+interface LocalOdooRun {
+  ok: boolean; error?: string; needsSetup?: boolean; code?: number | null; stillRunning?: boolean; output?: string; command?: string;
+  /** Install or update: the ERROR and CRITICAL lines, and exceptions, in Odoo's output. */
+  errors?: string[];
+  /** Install or update ended at once with no output: the command most likely runs Odoo in the background, so the result is unknown. */
+  unseen?: boolean;
+}
 
 interface VdooLocalOdoo {
   status(): Promise<LocalOdooStatus>;

@@ -43,6 +43,24 @@ function paramsOf(action, command) {
   return Array.from({ length: Math.max(0, count - first + 1) }, (_, i) => `$${first + i}`);
 }
 
+/**
+ * The lines of an Odoo log that say an install or update went wrong: ERROR and CRITICAL log lines, and the last line of
+ * each traceback (the exception). Odoo can exit with 0 after a module failed to load, so the exit code alone isn't enough.
+ */
+function odooErrors(output) {
+  const lines = String(output || "").split(/\r?\n/), out = [];
+  for (let i = 0; i < lines.length; i++) {
+    if (/^\S+ \S+ \d+ (ERROR|CRITICAL) /.test(lines[i])) out.push(lines[i].trim());
+    else if (/^Traceback \(most recent call last\)/.test(lines[i])) {
+      let j = i + 1;
+      while (j < lines.length && (/^\s/.test(lines[j]) || !lines[j].trim())) j++;
+      if (j < lines.length) out.push(lines[j].trim());
+      i = j;
+    }
+  }
+  return [...new Set(out)].slice(0, 12);
+}
+
 const validCommand = (text) => typeof text === "string" && text.length <= MAX_COMMAND && !text.includes("\0");
 const expandHome = (dir) => (dir === "~" ? os.homedir() : dir.startsWith("~/") ? path.join(os.homedir(), dir.slice(2)) : dir);
 
@@ -131,6 +149,7 @@ function createLocalOdoo({ file, writeAtomic, confirm, logPath, platform = proce
         { cwd, env, detached: !windows, windowsHide: true, windowsVerbatimArguments: windows, stdio: ["ignore", log, log] });
     } catch (e) { fs.closeSync(log); return { ok: false, error: `Couldn't run the command: ${e.message}` }; }
     running = action;
+    const started = Date.now();
     const result = await new Promise((resolve) => {
       const timer = setTimeout(() => resolve({ stillRunning: true }), TIMEOUT[action]);
       child.once("error", (e) => { clearTimeout(timer); resolve({ error: e.message }); });
@@ -142,8 +161,14 @@ function createLocalOdoo({ file, writeAtomic, confirm, logPath, platform = proce
     if (!result.stillRunning) running = null;
     else child.once("exit", () => { running = null; });
     if (result.error) return { ok: false, error: `Couldn't run the command: ${result.error}`, output: tail(), command };
-    const ok = !!result.stillRunning || result.code === 0;
-    return { ok, code: result.code ?? null, stillRunning: !!result.stillRunning, output: tail(), command };
+    const output = tail();
+    const errors = action === "install" || action === "update" ? odooErrors(output) : [];
+    // An install or update that ends at once with no output most likely started Odoo in the background (a trailing &)
+    // or wrote its log elsewhere, so vdoo can't tell whether it worked.
+    const unseen = (action === "install" || action === "update") && !result.stillRunning && result.code === 0
+      && Date.now() - started < 3000 && output.split("\n").filter((l) => l.trim()).length <= 1;
+    const ok = (!!result.stillRunning || result.code === 0) && !errors.length;
+    return { ok, code: result.code ?? null, stillRunning: !!result.stillRunning, output, command, ...(errors.length ? { errors } : {}), ...(unseen ? { unseen: true } : {}) };
   }
 
   return { status, save, run };
@@ -168,4 +193,4 @@ function register(handle, { file, writeAtomic, dialog, getWindow, logPath }) {
   return local;
 }
 
-module.exports = { createLocalOdoo, register, paramCount, paramsOf, MODULE_NAME };
+module.exports = { createLocalOdoo, register, paramCount, paramsOf, odooErrors, MODULE_NAME };

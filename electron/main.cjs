@@ -11,6 +11,7 @@ const addon = require("./addon.cjs");
 const localOdoo = require("./local-odoo.cjs");
 const importOdoo = require("./import-odoo.cjs");
 const { csp } = require("./csp.cjs");
+const { erasedModels } = require("./save-guard.cjs");
 
 const DIST = path.join(__dirname, "..", "dist");
 // Development only (e.g. VDOO_DEV_URL=http://localhost:5173); ignored by installed builds.
@@ -183,6 +184,19 @@ else {
         if (response === 1) target = null;
       }
       if (!target) {
+        target = await askPath(kind, suggestedName);
+        if (!target) return null;
+      }
+      // A plain diagram must not replace a model file that holds Odoo models.
+      while (kind === "vdoomodel" && fs.existsSync(target)) {
+        const erased = erasedModels(fs.readFileSync(target, "utf8"), text);
+        if (!erased) break;
+        const { response } = await dialog.showMessageBox(win, { type: "warning", title: "Keep the Odoo models?",
+          message: `${path.basename(target)} holds ${erased} Odoo model${erased === 1 ? "" : "s"} that this diagram doesn't have.`,
+          detail: "Saving the diagram here would erase them, and the views that link to this file would lose their models. Save the diagram under another name instead.",
+          buttons: ["Save elsewhere…", "Replace anyway", "Cancel"], defaultId: 0, cancelId: 2 });
+        if (response === 2) return null;
+        if (response === 1) break;
         target = await askPath(kind, suggestedName);
         if (!target) return null;
       }

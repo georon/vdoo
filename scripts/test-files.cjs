@@ -89,3 +89,15 @@ test("listDir and readText", async () => {
     assert.ok((await readText(path.join(dir, "missing.txt"))).error);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
+
+const { erasedModels } = require("../electron/save-guard.cjs");
+
+test("a plain diagram can't silently replace a model file that holds Odoo models", () => {
+  const studio = JSON.stringify({ format: "vdoomodel", version: 1, name: "Providers", tables: [], relations: [], odoo: { models: [{}, {}] } });
+  const diagram = JSON.stringify({ format: "vdoomodel", version: 1, name: "Untitled", tables: [], relations: [] });
+  assert.equal(erasedModels(studio, diagram), 2);
+  assert.equal(erasedModels(studio, studio), 0, "saving the models again loses nothing");
+  assert.equal(erasedModels(diagram, diagram), 0, "a diagram over a diagram is fine");
+  assert.equal(erasedModels("not json", diagram), 0);
+  assert.equal(erasedModels(studio, "not json"), 2);
+});

@@ -139,3 +139,35 @@ test("pushes a module with a script that takes the module name as $1", { skip: p
   // A module name can't carry shell syntax.
   assert.equal((await local.run("push", "x; rm -rf ~", [])).ok, false);
 });
+
+const { odooErrors } = require("../electron/local-odoo.cjs");
+
+test("odooErrors finds Odoo's ERROR and CRITICAL lines and the exception of a traceback", () => {
+  const log = [
+    "2026-12-10 10:00:00,000 123 INFO odoo odoo.modules.loading: loading 1 modules...",
+    "2026-12-10 10:00:01,000 123 ERROR odoo odoo.modules.registry: Failed to load registry",
+    "Traceback (most recent call last):",
+    '  File "odoo/models.py", line 1, in _check_order',
+    "    raise ValueError(...)",
+    "ValueError: Invalid field 'eb_services' on model 'eb_serv_providers.eb_service_providers'",
+    "2026-12-10 10:00:02,000 123 CRITICAL odoo odoo.service.server: Failed to initialize database `odoo`.",
+  ].join("\n");
+  assert.deepEqual(odooErrors(log), [
+    "2026-12-10 10:00:01,000 123 ERROR odoo odoo.modules.registry: Failed to load registry",
+    "ValueError: Invalid field 'eb_services' on model 'eb_serv_providers.eb_service_providers'",
+    "2026-12-10 10:00:02,000 123 CRITICAL odoo odoo.service.server: Failed to initialize database `odoo`.",
+  ]);
+  assert.deepEqual(odooErrors("2026-12-10 10:00:00,000 1 INFO odoo x: Modules loaded.\n2026-12-10 10:00:00,000 1 WARNING odoo x: deprecated"), []);
+});
+
+test("an install that exits 0 after Odoo logged an error, or that hid its output, isn't reported as done", { skip: process.platform === "win32" }, async () => {
+  const { dir, local } = setup();
+  await local.save({ start: "", stop: "", install: "echo '2026-12-10 10:00:01,000 1 ERROR odoo x: Failed to load {module}'",
+    update: "sleep 0.1 {module} > /dev/null 2>&1 &", cwd: dir });
+  const install = await local.run("install", "x_equipment");
+  assert.equal(install.ok, false);
+  assert.deepEqual(install.errors, ["2026-12-10 10:00:01,000 1 ERROR odoo x: Failed to load x_equipment"]);
+  const update = await local.run("update", "x_equipment");
+  assert.equal(update.ok, true);
+  assert.equal(update.unseen, true);
+});

@@ -14,7 +14,7 @@ import { conditionToDomain, formatCondition, parseCondition } from "./conditions
 import { appToSchema, schemaToApp } from "./convert";
 import { joinViews, parseViews, serializeViews } from "./viewFile";
 import {
-  type FormNode, addModel, addView, removeView, expressionNames, fieldNode, groupNode, insertNode, modelByName, moveNode, newApp, newField, removeField, renameInExpression, replaceField, viewOf, BODY,
+  type FormNode, addModel, addView, removeView, expressionNames, fieldNode, groupNode, insertNode, modelByName, moveNode, newApp, newField, removeField, renameInContext, renameInDomain, renameInExpression, renameInOrder, replaceField, humanize, viewOf, BODY,
 } from "./studioModel";
 
 const file = (app: ReturnType<typeof exampleApp>, path: string) => generateAddon(app).find((f) => f.path === path)?.content ?? "";
@@ -258,6 +258,42 @@ describe("editing", () => {
     const back = line.fields.find((f) => f.name === "request_id")!;
     app = replaceField(app, line.id, { ...back, name: "parent_id" });
     expect(modelByName(app, req.name)!.fields.find((f) => f.name === "line_ids")!.inverseName).toBe("parent_id");
+  });
+
+  it("carries a field rename into the default order and the actions' domain and context", () => {
+    let app = exampleApp();
+    const req = modelByName(app, "x_purchase_request.request")!;
+    const state = req.fields.find((f) => f.name === "state")!;
+    app = { ...app, models: app.models.map((m) => (m.id === req.id ? { ...m, order: "state desc, id" } : m)),
+      actions: app.actions.map((a) => (a.modelId === req.id ? { ...a, domain: "[('state', '!=', 'state')]", context: "{'default_state': 'draft', 'group_by': 'state'}" } : a)) };
+    app = replaceField(app, req.id, { ...state, name: "stage" });
+    expect(modelByName(app, req.name)!.order).toBe("stage desc, id");
+    const action = app.actions.find((a) => a.modelId === req.id)!;
+    expect([action.domain, action.context]).toEqual(["[('stage', '!=', 'state')]", "{'default_stage': 'draft', 'group_by': 'stage'}"]);
+    expect(renameInOrder("name, date_from asc", "date", "day")).toBe("name, date_from asc");
+    expect(renameInDomain("[('partner_id.name', 'ilike', 'x'), ('partner_ids', '=', 1)]", "partner_id", "customer_id")).toBe("[('customer_id.name', 'ilike', 'x'), ('partner_ids', '=', 1)]");
+    expect(renameInContext("{'search_default_state': 1}", "state", "stage")).toBe("{'search_default_stage': 1}");
+  });
+
+  it("checks the default order, links to unknown models, and second copies of a field", () => {
+    let app = newApp("Shop");
+    const m = app.models[0];
+    app = { ...app, models: [{ ...m, order: "eb_services, name desc, sequence upward", fields: [...m.fields,
+      newField({ name: "partner_id", ttype: "many2one", comodel: "res.partner" }), newField({ name: "partner_id_2", ttype: "many2one", comodel: "res.partner" }),
+      newField({ name: "booking_id", ttype: "many2one", comodel: "eb_bookings.booking" }), newField({ name: "order_id", ttype: "many2one", comodel: "sale.order" })] }] };
+    const messages = validateApp(app).map((p) => p.message);
+    expect(messages).toContain('The default order of x_shop.shop uses "eb_services", which is not a field of the model.');
+    expect(messages.some((x) => x.includes('has "sequence upward"'))).toBe(true);
+    expect(messages.some((x) => x.includes("partner_id_2") && x.includes("second copy"))).toBe(true);
+    expect(messages.some((x) => x.includes("links to eb_bookings.booking"))).toBe(true);
+    expect(messages.some((x) => x.includes("sale.order"))).toBe(false);
+    // Once the app depends on the module, its models are known.
+    expect(validateApp({ ...app, depends: ["eb_bookings"] }).some((p) => p.message.includes("eb_bookings.booking"))).toBe(false);
+  });
+
+  it("turns identifier-like names into labels", () => {
+    expect(["EB_SERVICES", "name", "PHONE", "VAT", "Service provider", "serv_category_name"].map(humanize))
+      .toEqual(["Eb Services", "Name", "Phone", "VAT", "Service provider", "Serv Category Name"]);
   });
 
   it("removes a field from every view", () => {

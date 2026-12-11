@@ -1,8 +1,8 @@
 // Problems that would stop the generated addon from installing, or make a view misbehave. Shown in Studio and on export.
 import {
-  type FormNode, type OdooApp, type OdooField, type OdooModel, type OdooView, NEEDS_VIEW, isDate, isGroupable, isNumeric, viewLabel, viewOf, FIELD_NAME, MAGIC_FIELDS, MODEL_NAME, MODULE_NAME, expressionNames, fieldById, formFieldNodes, modelById, modelByName, accessOf, rolesOf, fieldEditableBy, fieldVisibleTo, mapExpressions,
+  type FormNode, type OdooApp, type OdooField, type OdooModel, type OdooView, NEEDS_VIEW, isDate, isGroupable, isNumeric, viewLabel, viewOf, FIELD_NAME, MAGIC_FIELDS, MODEL_NAME, MODULE_NAME, expressionNames, orderFields, fieldById, formFieldNodes, modelById, modelByName, accessOf, rolesOf, fieldEditableBy, fieldVisibleTo, mapExpressions,
 } from "./studioModel";
-import { roleXmlIds, smartCountField, smartMethod } from "./generateAddon";
+import { moduleOfModel, roleXmlIds, smartCountField, smartMethod } from "./generateAddon";
 import { conditionToDomain } from "./conditions";
 
 export interface Problem { message: string; modelId?: string; fieldId?: string }
@@ -22,6 +22,14 @@ export function validateApp(app: OdooApp): Problem[] {
     names.add(m.name);
     if (!m.extend && !m.description.trim()) add(`Model "${m.name}" needs a description.`, m.id);
     validateFields(app, m, add);
+    // Odoo refuses to load a model whose _order names a field it doesn't have. (An extended model's fields are mostly Odoo's.)
+    if (!m.extend && m.order.trim()) {
+      const known = new Set([...m.fields.map((f) => f.name), ...MAGIC_FIELDS, "name"]);
+      for (const part of m.order.split(",").map((p) => p.trim()).filter(Boolean))
+        if (!/^[a-z_][a-z0-9_]*(\s+(asc|desc))?(\s+nulls\s+(first|last))?$/i.test(part)) add(`The default order of ${m.name} has "${part}": write field names, each optionally followed by asc or desc, separated by commas.`, m.id);
+      for (const name of orderFields(m.order)) if (/^[a-z_][a-z0-9_]*$/.test(name) && !known.has(name))
+        add(`The default order of ${m.name} uses "${name}", which is not a field of the model.`, m.id);
+    }
   }
 
   for (const v of app.views) {
@@ -111,6 +119,12 @@ function validateFields(app: OdooApp, m: OdooModel, add: (message: string, model
     }
     if ((f.ttype === "many2one" || f.ttype === "one2many" || f.ttype === "many2many") && !MODEL_NAME.test(f.comodel))
       add(`Field "${where}" needs the related model, such as res.partner.`, m.id, f.id);
+    else if (f.comodel && !modelByName(app, f.comodel) && !moduleOfModel(app, f.comodel))
+      add(`Field "${where}" links to ${f.comodel}, which isn't a model of this app and no module it depends on is known to have it. Check the name, and add its module under Module settings › Other modules it needs.`, m.id, f.id);
+    // name_2 next to name: a second field where one was meant (a lookup or link added again).
+    const numbered = /^(.*)_(\d+)$/.exec(f.name);
+    if (numbered && m.fields.some((x) => x.name === numbered[1]))
+      add(`Field "${where}" looks like a second copy of ${m.name}.${numbered[1]}. Keep one of them, or give it a name that says how it differs.`, m.id, f.id);
     if (f.ttype === "one2many") {
       if (!f.inverseName) add(`One2many field "${where}" needs the many2one field on ${f.comodel || "the related model"} that points back.`, m.id, f.id);
       const target = modelByName(app, f.comodel);

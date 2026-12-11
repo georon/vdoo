@@ -89,6 +89,8 @@ export function LocalOdooDialog({ local, action, defaultModule, onSettings, onCl
   const summary = !result ? null
     : result.error ? result.error
     : result.stillRunning ? `The command is still running, so vdoo stopped waiting. ${action === "push" ? "The push may still be going on" : "Odoo may still be starting, installing or updating"}; check its log.`
+    : result.errors?.length ? `Odoo reported ${result.errors.length === 1 ? "an error" : `${result.errors.length} errors`}${result.code === 0 ? " (though the command ended normally)" : ""}:`
+    : result.unseen ? "The command ended at once without any output, so vdoo can't tell whether it worked. If it runs Odoo in the background (a trailing &) or writes the log to a file, run Odoo in the foreground and let it print, e.g. … --stop-after-init 2>&1 | tee odoo.out.log."
     : result.ok ? "Done." : `The command failed (exit code ${result.code ?? "unknown"}).`;
   return <Modal title={LABELS[action]} wide onClose={onClose} footer={<>
     <button className="btn ghost" onClick={() => { onClose(); onSettings(); }}>Edit commands…</button>
@@ -106,8 +108,10 @@ export function LocalOdooDialog({ local, action, defaultModule, onSettings, onCl
     </form>}
     {needsModule && moduleName.trim() && !validModule && <p className="form-error">A module name has letters, digits and underscores, and starts with a letter.</p>}
     {running && <p role="status" className="hint">{action === "push" ? `Pushing ${moduleName.trim()} to the server` : `Running${needsModule ? ` the ${action} of ${moduleName.trim()}` : ""}`}…</p>}
-    {summary && <p role={result?.ok ? "status" : "alert"} className={result?.ok ? "settings-hint" : "form-error"}>{summary}
+    {summary && <p role={result?.ok && !result.unseen ? "status" : "alert"} className={result?.ok && !result.unseen ? "settings-hint" : "form-error"}>{summary}
       {result?.needsSetup && <> <button className="link" onClick={() => { onClose(); onSettings(); }}>Open Settings</button></>}</p>}
-    {result?.output && <div className="code-block"><pre>{result.output}</pre></div>}
+    {!!result?.errors?.length && <div className="code-block"><pre>{result.errors.join("\n")}</pre></div>}
+    {result?.output && (result.errors?.length ? <details><summary>Full output</summary><div className="code-block"><pre>{result.output}</pre></div></details>
+      : <div className="code-block"><pre>{result.output}</pre></div>)}
   </Modal>;
 }

@@ -26,6 +26,7 @@ function field(v: unknown): OdooField {
     ondelete: r.ondelete === "restrict" || r.ondelete === "cascade" ? r.ondelete : "set null", currencyField: str(r.currencyField),
     ...(roleIds(r.visibleTo).length ? { visibleTo: roleIds(r.visibleTo) } : {}),
     ...(roleIds(r.editableBy).length ? { editableBy: roleIds(r.editableBy) } : {}),
+    ...(str(r.note).trim() ? { note: str(r.note) } : {}),
   };
 }
 

@@ -7,7 +7,7 @@ import { modelByName, viewOf } from "../odoo/studioModel";
 import { exampleSpecs } from "./exampleSpecs";
 import { exampleApp } from "../odoo/exampleApp";
 import { applyLinkedViews, copyIntoSpec, refreshLinked } from "./fromModels";
-import { specProblems, specToApp, statusFieldId } from "./buildApp";
+import { plural, specProblems, specToApp, statusFieldId } from "./buildApp";
 import { normalizeSpec, parseSpec } from "./normalizeSpec";
 import { STEPS, stepIndex } from "./questions";
 import {
@@ -115,6 +115,51 @@ describe("building from specs", () => {
     const loan = model(spec, "x_library.loan");
     // Loan has no text field, so a name is added first.
     expect(loan.fields.map((f) => [f.name, f.comodel, f.ondelete])).toEqual([["name", "", "set null"], ["book_id", "x_library.book", "set null"], ["member_id", "res.partner", "restrict"]]);
+  });
+});
+
+describe("names and links the build makes", () => {
+  it("uses a field the user already typed as a lookup's link instead of adding <name>_2", () => {
+    let spec = addEntity(newSpec("Providers"), newEntity("main", "Provider", { fields: [newSpecField({ label: "Name", name: "name" }),
+      newSpecField({ label: "Service", name: "service_id", type: "many2one", target: "" })] }));
+    const provider = spec.entities[0];
+    spec = addEntity(spec, newEntity("lookup", "Service", { usedBy: [provider.id] }));
+    const m = model(spec, "x_providers.provider");
+    expect(m.fields.filter((f) => f.name.startsWith("service_id")).map((f) => [f.name, f.ttype, f.comodel])).toEqual([["service_id", "many2one", "x_providers.service"]]);
+    expect(specProblems(spec).map((p) => p.message).join("\n")).not.toContain("would be called");
+  });
+
+  it("says when a lookup's link clashes with a field of another kind", () => {
+    let spec = addEntity(newSpec("Providers"), newEntity("main", "Provider", { fields: [newSpecField({ label: "Name", name: "name" }),
+      newSpecField({ label: "Service", name: "service_id" })] }));
+    spec = addEntity(spec, newEntity("lookup", "Service", { usedBy: [spec.entities[0].id] }));
+    expect(model(spec, "x_providers.provider").fields.map((f) => f.name)).toContain("service_id_2");
+    expect(specProblems(spec).find((p) => p.message.includes('would be called "service_id_2"'))?.step).toBe("lookups");
+    expect(validateApp(specToApp(spec)).map((p) => p.message).join("\n")).toContain("looks like a second copy");
+  });
+
+  it("writes labels for people and plurals in the name's own case", () => {
+    expect(plural("Category")).toBe("Categories");
+    expect(plural("EB_SERVICE_CATEGORY")).toBe("EB_SERVICE_CATEGORIES");
+    expect(plural("Box")).toBe("Boxes");
+    const spec = addEntity(newSpec("Providers"), newEntity("main", "EB_SERVICE_CATEGORY", { fields: [newSpecField({ label: "name", name: "name" }),
+      newSpecField({ label: "PHONE", name: "phone", notes: "Checked by a hand-written constraint" })] }));
+    const app = specToApp(spec), m = app.models[0];
+    expect(m.description).toBe("Eb Service Category");
+    expect(app.actions[0].name).toBe("Eb Service Categories");
+    expect(m.fields.map((f) => f.string)).toEqual(["Name", "Phone"]);
+    // Notes are for developers: a comment in the code, not a tooltip.
+    const phone = m.fields.find((f) => f.name === "phone")!;
+    expect([phone.help, phone.note]).toEqual(["", "Checked by a hand-written constraint"]);
+    expect(generateAddon(app).find((f) => f.path.startsWith("models/x_providers"))!.content)
+      .toContain("    # Checked by a hand-written constraint\n    phone = fields.Char(");
+  });
+
+  it("takes the keys of a choice field from key=Label", () => {
+    const spec = addEntity(newSpec("Slots"), newEntity("main", "Slot", { fields: [newSpecField({ label: "Name", name: "name" }),
+      newSpecField({ label: "Day", name: "dayofweek", type: "selection", options: "0=Monday, 1: Tuesday, Wednesday" })] }));
+    expect(model(spec, "x_slots.slot").fields.find((f) => f.name === "dayofweek")!.selection)
+      .toEqual([["0", "Monday"], ["1", "Tuesday"], ["wednesday", "Wednesday"]]);
   });
 });
 

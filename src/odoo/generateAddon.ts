@@ -63,6 +63,18 @@ const COMODEL_MODULES: [RegExp, string][] = [
   [/^account\./, "account"], [/^stock\./, "stock"], [/^hr\./, "hr"], [/^project\./, "project"], [/^crm\./, "crm"], [/^calendar\./, "calendar"],
 ];
 
+/**
+ * The module a model outside the app comes from, when vdoo can tell: Odoo's apps by their model prefix (sale.order →
+ * sale), or a module the app already depends on whose name starts the model (eb_serv_providers.provider). Undefined when
+ * nothing says which module defines it, so the addon may not install.
+ */
+export function moduleOfModel(app: OdooApp, model: string): string | undefined {
+  const found = COMODEL_MODULES.find(([re]) => re.test(model));
+  if (found) return found[1];
+  const head = model.split(".")[0];
+  return [...app.depends, "base", "mail"].map((d) => d.trim()).find((d) => d && (head === d || model.startsWith(`${d}.`)));
+}
+
 export function dependencies(app: OdooApp): string[] {
   const deps = new Set(["base"]);
   if (app.models.some((m) => m.chatter || m.fields.some((f) => f.tracking))) deps.add("mail");
@@ -212,7 +224,9 @@ function modelPy(app: OdooApp, model: OdooModel): string {
     if (rec && rec.name !== "name") head.push(`    _rec_name = ${py(rec.name)}`);
   }
   const expanded = new Set(app.views.flatMap((v) => (v.modelId === model.id && v.type === "kanban" && v.arch.expandGroups ? [v.arch.groupByFieldId] : [])));
-  const body = [...model.fields.map((f) => fieldLine(f, expanded.has(f.id), model.name, model.fields, fieldGroups(app, f).visible)), ...extra.fields].map((l) => `    ${l}`);
+  // A developer's note goes above its field as a comment.
+  const noteLines = (f: OdooField) => (f.note?.trim() ? f.note.trim().split(/\r?\n/).map((l) => `# ${l}`.trimEnd()) : []);
+  const body = [...model.fields.flatMap((f) => [...noteLines(f), fieldLine(f, expanded.has(f.id), model.name, model.fields, fieldGroups(app, f).visible)]), ...extra.fields].map((l) => `    ${l}`);
   const guard = editGuard(app, model);
   if (guard) body.push("", ...guard.attr.map((l) => `    ${l}`));
   const methods = [...extra.methods, ...(guard?.methods ?? [])].map((m) => m.map((l) => `    ${l}`).join("\n"));

@@ -314,7 +314,7 @@ function FieldGrid({ spec, entity: e, onSpec }: StepProps & { entity: SpecEntity
         <td><select aria-label="Field type" value={f.type} onChange={(ev) => set(f, { type: ev.target.value as TType })}>
           {SPEC_TYPES.map((t) => <option key={t} value={t}>{TYPE_LABELS[t]}</option>)}</select></td>
         <td>{f.type === "many2one" || f.type === "many2many" ? <TargetSelect spec={spec} value={f.target} self={e.id} onChange={(target, next) => onSpec(updateField(next ?? spec, e.id, f.id, { target }))} />
-          : f.type === "selection" ? <CommitInput aria-label="Choices" value={f.options} placeholder="Low, Normal, High" onCommit={(options) => set(f, { options })} />
+          : f.type === "selection" ? <CommitInput aria-label="Choices" value={f.options} placeholder="Low, Normal, High (or 0=Monday, 1=Tuesday)" title="Separate the choices with commas. To choose what Odoo stores, write key=Label." onCommit={(options) => set(f, { options })} />
           : null}</td>
         <td className="sp-center"><input type="checkbox" aria-label="Required" checked={f.required} onChange={(ev) => set(f, { required: ev.target.checked })} /></td>
         <td><CommitInput aria-label="Technical name" className="st-code" value={f.name} placeholder={fieldName({ ...f, name: "" })} onCommit={(name) => set(f, { name: name.trim() })} /></td>

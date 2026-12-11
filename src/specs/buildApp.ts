@@ -3,7 +3,7 @@
 // Pure: the same specs give the same app (ids come from the specs), so building twice gives the same addon.
 import {
   type OdooApp, type OdooField, type OdooMenu, type OdooModel, type OdooRole, type OdooView, type ViewMode, type WindowAction,
-  FIELD_NAME, MAGIC_FIELDS, MODEL_NAME, VIEW_MODES, VIEW_TYPES, buttonNode, defaultView, isDate, isGroupable, isNumeric, isRelational, isViewMode, newField, slug, titleCase,
+  FIELD_NAME, MAGIC_FIELDS, MODEL_NAME, VIEW_MODES, VIEW_TYPES, buttonNode, defaultView, humanize, isDate, isGroupable, isNumeric, isRelational, isViewMode, newField, slug, titleCase,
 } from "../odoo/studioModel";
 import {
   type AppSpec, type SpecEntity, type SpecField, entityById, fieldName, isNative, specAccessOf, specFieldAccessOf, accessEntities, nativeModel, selectionOf, specTechnicalName, statusKeys,
@@ -16,7 +16,15 @@ const derivedId = (prefix: string, ...ids: string[]) => (prefix + ids.map((id) =
 export const statusFieldId = (e: SpecEntity) => derivedId("st", e.id);
 export const lookupFieldId = (lookup: SpecEntity, user: SpecEntity) => derivedId("lk", lookup.id, user.id);
 const UNCOUNTABLE = /(equipment|staff|software|hardware|information|inventory|data|feedback|furniture|stock|personnel|maintenance)$/i;
-const plural = (name: string) => (/s$/i.test(name) || UNCOUNTABLE.test(name) ? name : /[^aeiou]y$/i.test(name) ? `${name.slice(0, -1)}ies` : `${name}s`);
+/** The plural of a name, in the name's own case: "Category" → "Categories", "CATEGORY" → "CATEGORIES". */
+export const plural = (name: string) => {
+  if (/s$/i.test(name) || UNCOUNTABLE.test(name)) return name;
+  const upper = /[A-Z]$/.test(name) && name === name.toUpperCase();
+  const end = /[^aeiou]y$/i.test(name) ? { cut: 1, add: "ies" } : /(x|z|ch|sh)$/i.test(name) ? { cut: 0, add: "es" } : { cut: 0, add: "s" };
+  return name.slice(0, name.length - end.cut) + (upper ? end.add.toUpperCase() : end.add);
+};
+/** An entity's name as people read it in labels, menus and actions. */
+const label = (name: string, fallback: string) => humanize(name) || fallback;
 
 /** The entity lives in an Odoo model the specs name properly. */
 const inOdoo = (e: SpecEntity) => isNative(e) && MODEL_NAME.test(e.nativeModel.trim());
@@ -40,6 +48,12 @@ export function modelNames(spec: AppSpec): Map<string, string> {
 }
 
 const uniqueName = (fields: OdooField[], base: string) => { let name = base, n = 1; while (fields.some((f) => f.name === name)) name = `${base}_${++n}`; return name; };
+/**
+ * A field the user already typed that a lookup or master-detail link can be: the same name, and a link to the same model
+ * or to none yet. The build fills in its target instead of adding a second field called <name>_2.
+ */
+const adoptable = (fields: OdooField[], name: string, ttypes: OdooField["ttype"][], comodel: string) =>
+  fields.find((f) => f.name === name && ttypes.includes(f.ttype) && (!f.comodel.trim() || f.comodel === comodel));
 
 /** Every model's fields as the app will have them: the entity's own, plus those that statuses, lookups and master-detail pairs add. */
 export function buildFields(spec: AppSpec): Map<string, OdooField[]> {
@@ -48,7 +62,7 @@ export function buildFields(spec: AppSpec): Map<string, OdooField[]> {
   const out = new Map<string, OdooField[]>();
   const toField = (f: SpecField, taken: OdooField[]): OdooField => {
     const ttype = f.type, name = uniqueName(taken, fieldName(f));
-    return newField({ id: f.id, name, string: f.label.trim() || titleCase(name), ttype, required: f.required, help: f.notes.trim(),
+    return newField({ id: f.id, name, string: humanize(f.label) || titleCase(name), ttype, required: f.required, ...(f.notes.trim() ? { note: f.notes.trim() } : {}),
       selection: ttype === "selection" ? selectionOf(f) : [], comodel: isRelational(ttype) ? resolve(f.target) : "",
       ondelete: ttype === "many2one" && f.required ? "restrict" : "set null", currencyField: ttype === "monetary" ? "currency_id" : "" });
   };
@@ -74,9 +88,11 @@ export function buildFields(spec: AppSpec): Map<string, OdooField[]> {
     for (const userId of l.usedBy) {
       const fields = out.get(userId), user = entityById(spec, userId);
       if (!fields || !user || fields.some((f) => (f.ttype === "many2one" || f.ttype === "many2many") && f.comodel === names.get(l.id))) continue;
-      const ttype = l.multiple ? "many2many" : "many2one";
-      fields.push(newField({ id: lookupFieldId(l, user), name: uniqueName(fields, `${slug(l.name || "lookup")}_${l.multiple ? "ids" : "id"}`),
-        string: l.multiple ? plural(l.name) : l.name, ttype, comodel: names.get(l.id)! }));
+      const ttype = l.multiple ? "many2many" : "many2one", base = `${slug(l.name || "lookup")}_${l.multiple ? "ids" : "id"}`;
+      const own = adoptable(fields, base, [ttype], names.get(l.id)!);
+      if (own) { Object.assign(fields[fields.indexOf(own)], { ttype, comodel: names.get(l.id)!, selection: [] }); continue; }
+      fields.push(newField({ id: lookupFieldId(l, user), name: uniqueName(fields, base),
+        string: label(l.multiple ? plural(l.name) : l.name, "Lookup"), ttype, comodel: names.get(l.id)! }));
     }
   }
   // Master-detail: the detail points at its master (required), and the master lists its details.
@@ -85,18 +101,19 @@ export function buildFields(spec: AppSpec): Map<string, OdooField[]> {
     const detailFields = out.get(r.detailId);
     if (!master || !detail || !detailFields || master.id === detail.id) continue;
     const masterModel = names.get(master.id)!;
-    let link = detailFields.find((f) => f.ttype === "many2one" && f.comodel === masterModel);
+    const linkName = `${slug(master.name || "master")}_id`;
+    let link = detailFields.find((f) => f.ttype === "many2one" && f.comodel === masterModel) ?? adoptable(detailFields, linkName, ["many2one"], masterModel);
     const ondelete = r.cascade ? "cascade" : "restrict";
-    if (link) Object.assign(detailFields[detailFields.indexOf(link)], { required: true, ondelete });
+    if (link) Object.assign(detailFields[detailFields.indexOf(link)], { ttype: "many2one", comodel: masterModel, selection: [], required: true, ondelete });
     else {
-      link = newField({ id: derivedId("md", r.id), name: uniqueName(detailFields, `${slug(master.name || "master")}_id`), string: master.name || "Master",
+      link = newField({ id: derivedId("md", r.id), name: uniqueName(detailFields, linkName), string: label(master.name, "Master"),
         ttype: "many2one", comodel: masterModel, required: true, ondelete });
       detailFields.unshift(link);
     }
     const masterFields = out.get(master.id);
     if (masterFields && !masterFields.some((f) => f.ttype === "one2many" && f.comodel === names.get(detail.id) && f.inverseName === link!.name))
       masterFields.push(newField({ id: derivedId("ml", r.id), name: uniqueName(masterFields, r.name && FIELD_NAME.test(r.name) ? r.name : `${slug(detail.name || "line")}_ids`),
-        string: r.label.trim() || plural(detail.name || "Lines"), ttype: "one2many", comodel: names.get(detail.id)!, inverseName: link.name }));
+        string: r.label.trim() || label(plural(detail.name || "Lines"), "Lines"), ttype: "one2many", comodel: names.get(detail.id)!, inverseName: link.name }));
   }
   return out;
 }
@@ -136,7 +153,7 @@ export function specToApp(spec: AppSpec): OdooApp {
     const fields = allFields.get(e.id) ?? [];
     const own = !inOdoo(e);
     const rec = own && !fields.some((f) => f.name === "name") ? fields.find((f) => f.ttype === "char") : undefined;
-    return { id: e.id, name: names.get(e.id)!, description: e.name.trim() || titleCase(names.get(e.id)!), extend: !own,
+    return { id: e.id, name: names.get(e.id)!, description: label(e.name, titleCase(names.get(e.id)!)), extend: !own,
       chatter: own && (e.chatter || fields.some((f) => f.tracking)), order: "", recName: rec?.id ?? "", fields };
   });
   let app: OdooApp = {
@@ -177,7 +194,7 @@ export function specToApp(spec: AppSpec): OdooApp {
   let config: OdooMenu | null = null;
   for (const e of spec.entities.filter(hasViews)) {
     if (e.menu === "none") continue;
-    const action: WindowAction = { id: derivedId("ac", e.id), name: plural(e.name.trim() || "Records"), modelId: e.id, viewModes: actionModes(e), domain: "", context: "" };
+    const action: WindowAction = { id: derivedId("ac", e.id), name: label(plural(e.name.trim() || "Records"), "Records"), modelId: e.id, viewModes: actionModes(e), domain: "", context: "" };
     actions.push(action);
     if (e.menu === "configuration" && !config) { config = { id: derivedId("mc", root.id), name: "Configuration", parentId: root.id, actionId: null, sequence: 100 }; menus.push(config); }
     const parent = e.menu === "configuration" ? config! : root;
@@ -274,6 +291,13 @@ export function specProblems(spec: AppSpec): SpecProblem[] {
   if (spec.technicalName && !/^[a-z][a-z0-9_]*$/.test(spec.technicalName)) add("app", "The technical name may contain only lowercase letters, digits and underscores.");
   // Odoo's models picked for the app are main entities too; the app still needs one of its own, unless it only adds fields to Odoo's.
   if (!spec.entities.some((e) => e.kind === "main" && (!isNative(e) || e.match === "extend"))) add("entities", "Add at least one main entity: the thing the app is about.");
+  // A lookup or master-detail link whose name a field of the user's already takes gets a _2 name: say so, as Odoo would
+  // then have two fields where one was meant (and renaming later needs a data migration).
+  for (const e of spec.entities) for (const f of built.get(e.id) ?? []) {
+    const m = /^(.*)_(\d+)$/.exec(f.name), own = m && (built.get(e.id) ?? []).find((x) => x.name === m[1]);
+    if (!m || !own || e.fields.some((x) => x.id === f.id)) continue;
+    add(f.id.startsWith("lk") ? "lookups" : "master-detail", `${e.name.trim() || "An entity"} already has a field called "${own.name}" (${own.ttype}${own.comodel ? ` to ${own.comodel}` : ""}), so the link to ${f.comodel} would be called "${f.name}". Rename your field, or make it a ${f.ttype} to ${f.comodel} so the link uses it.`, e.id);
+  }
   const seen = new Set<string>();
   for (const e of spec.entities) {
     // Odoo's models picked for the app (and their extra fields) are answered on the built-in models step.

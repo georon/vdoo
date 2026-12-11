@@ -309,9 +309,16 @@ export function fieldName(f: SpecField): string {
 }
 
 /** The selection's choices as [key, label]. */
+/**
+ * A choice field's values from its options: "Monday, Tuesday" gives keys monday and tuesday; "0=Monday, 1=Tuesday" (or
+ * "0: Monday") sets the keys Odoo stores.
+ */
 export const selectionOf = (f: SpecField): [string, string][] => {
   const seen = new Set<string>();
-  return f.options.split(",").map((o) => o.trim()).filter(Boolean).map((label): [string, string] => [slug(label), label])
+  return f.options.split(",").map((o) => o.trim()).filter(Boolean).map((option): [string, string] => {
+    const m = /^([A-Za-z0-9_]+)\s*[=:]\s*(.+)$/.exec(option);
+    return m ? [m[1].trim(), m[2].trim()] : [slug(option), option];
+  })
     .filter(([key]) => (seen.has(key) ? false : (seen.add(key), true)));
 };
 /** The statuses as selection keys and labels. */

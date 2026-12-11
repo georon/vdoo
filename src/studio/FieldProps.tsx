@@ -71,6 +71,9 @@ export function FieldProps({ app, model, field, onChange }: Props) {
       <CommitInput value={field.default} onCommit={(d) => set({ default: d })} />
     </Prop>}
     <Prop label="Help tooltip"><CommitInput multiline value={field.help} onCommit={(help) => set({ help })} /></Prop>
+    <Prop label="Developer note" hint="For developers only: written as a comment above the field in the Python code. Users never see it.">
+      <CommitInput multiline value={field.note ?? ""} onCommit={(note) => set({ note: note.trim() ? note : undefined })} />
+    </Prop>
     {rolesOf(app).length > 0 && <FieldAccess app={app} field={field} onChange={set} />}
   </div>;
 }
