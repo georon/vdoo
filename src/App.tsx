@@ -89,6 +89,8 @@ export function App() {
   const [editing, setEditing] = useState<Editing>(null);
   const [docs, setDocs] = useState<Doc[]>([]);
   const [active, setActive] = useState(SCHEMA_TAB);
+  /** The Model tab was asked for (New model, an example) though it has no tables or file yet. */
+  const [modelOpen, setModelOpen] = useState(false);
   const [folder, setFolder] = useState<string | null>(null);
   const [treeVersion, setTreeVersion] = useState(0);
   const [tab, setTab] = useState<"files" | "tables" | "source">("tables");
@@ -129,6 +131,9 @@ export function App() {
   const tabSlot: Slot | null = active === SCHEMA_TAB ? "schema" : onStudio || onAppDiagram ? "app" : null;
   const slot: Slot = tabSlot ?? (lastSlot === "app" && app ? "app" : "schema");
   const schemaDirty = schema !== schemaSaved;
+  /** The Model tab shows only once there is a diagram to show; with nothing open, its place is the start page. */
+  const showModelTab = modelOpen || !!schemaFile || schema.tables.length > 0 || schemaDirty;
+  const onStart = active === SCHEMA_TAB && !showModelTab;
   const appDirty = !!app && appSchema !== appSaved;
   const schemaName = schemaFile?.name ?? "Unsaved model";
   const appName = appFile?.name ?? modelFile?.name ?? `${app?.name ?? "module"}.vdooview`;
@@ -417,7 +422,13 @@ export function App() {
   };
   const newSchema = () => {
     if (!confirmDiscardSchema()) return;
-    const s = emptySchema(); sh.reset(s); setSchemaSaved(s); setSchemaFile(null); setEditing(null); setActive(SCHEMA_TAB); setSchemaFit((k) => k + 1);
+    const s = emptySchema(); sh.reset(s); setSchemaSaved(s); setSchemaFile(null); setEditing(null); setModelOpen(true); setActive(SCHEMA_TAB); setSchemaFit((k) => k + 1);
+  };
+  /** Closes the Model tab: its diagram is cleared, and another open tab (or the start page) takes its place. */
+  const closeModel = () => {
+    if (!confirmDiscardSchema()) return;
+    const s = emptySchema(); sh.reset(s); setSchemaSaved(s); setSchemaFile(null); setEditing(null); setModelOpen(false);
+    if (active === SCHEMA_TAB) setActive(spec ? SPECS_TAB : app ? STUDIO_TAB : docs[0]?.id ?? SCHEMA_TAB);
   };
   const addTable = () => {
     if (slot === "app" && app) { const { app: next, model } = addModel(app, "New model"); commitApp(next); openStudio({ kind: "model", modelId: model.id, tab: "fields" }); return; }
@@ -600,7 +611,7 @@ export function App() {
   const editCommand = (command: EditCommand) => void (desktop ? desktop.edit(command) : document.execCommand(command));
   const undoActive = () => (onModel ? hist.undo() : editCommand("undo"));
   const redoActive = () => (onModel ? hist.redo() : editCommand("redo"));
-  const closeActive = () => { if (doc) closeDoc(doc.id); else if (onSpecs) closeSpecs(); else if (tabSlot === "app") closeApp(); };
+  const closeActive = () => { if (doc) closeDoc(doc.id); else if (onSpecs) closeSpecs(); else if (tabSlot === "app") closeApp(); else if (!onStart) closeModel(); };
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -647,7 +658,7 @@ export function App() {
       { label: `Export ${onAppSlot ? "model diagram" : "model"} as image (SVG)…`, onSelect: () => void exportAs("svg") },
       { label: "Export Odoo addon…", disabled: !app, onSelect: () => void exportAddon() },
       "separator",
-      { label: "Close tab", shortcut: "Ctrl+W", disabled: active === SCHEMA_TAB, onSelect: closeActive },
+      { label: "Close tab", shortcut: "Ctrl+W", disabled: onStart, onSelect: closeActive },
       { label: "Settings…", onSelect: () => setEditing({ kind: "settings" }) },
       ...(desktop ? ["separator" as const, { label: "Exit", onSelect: () => window.close() }] : []),
     ] },
@@ -769,13 +780,12 @@ export function App() {
 
       <main className="main">
         <div className="doc-tabs" role="tablist" aria-label="Open files">
-          <div className={`doc-tab${active === SCHEMA_TAB ? " active" : ""}`}>
+          {showModelTab && <div className={`doc-tab${active === SCHEMA_TAB ? " active" : ""}`} onAuxClick={(event) => { if (event.button === 1) closeModel(); }}>
             <button role="tab" aria-selected={active === SCHEMA_TAB} className="doc-tab-name" title={schemaFile?.path ?? "The model and its diagram"} onClick={() => setActive(SCHEMA_TAB)}>
               <span className="doc-tab-kind" aria-hidden="true">◈</span>{schemaName}{schemaDirty && dot}
             </button>
-            {/* Closing the model leaves an empty one: the first tab is always the Model tab. */}
-            {(schemaFile || schema.tables.length > 0) && <button className="doc-tab-close" title="Close model" aria-label={`Close ${schemaName}`} onClick={newSchema}>×</button>}
-          </div>
+            <button className="doc-tab-close" title="Close model (Ctrl+W)" aria-label={`Close ${schemaName}`} onClick={closeModel}>×</button>
+          </div>}
           {spec && <div className={`doc-tab${onSpecs ? " active" : ""}`} onAuxClick={(event) => { if (event.button === 1) closeSpecs(); }}>
             <button role="tab" aria-selected={onSpecs} className="doc-tab-name" title={specFile?.path ?? "The app's specs, answered step by step (not saved yet)"} onClick={() => setActive(SPECS_TAB)}>
               <span className="doc-tab-kind" aria-hidden="true">✎</span>Specs: {spec.name.trim() || "New app"}{specDirty && dot}</button>
@@ -800,7 +810,17 @@ export function App() {
             <button className="doc-tab-close" title="Close tab (Ctrl+W)" aria-label={`Close ${d.name}`} onClick={() => closeDoc(d.id)}>×</button>
           </div>)}
         </div>
-        <div className="canvas" hidden={active !== SCHEMA_TAB}>
+        {onStart && <div className="canvas start-page">
+          <h2>vdoo</h2>
+          <p>Nothing is open.</p>
+          <div className="start-actions">
+            <button className="btn primary" onClick={newSpecs}>New Odoo views, step by step…</button>
+            <button className="btn ghost" onClick={newSchema}>New model</button>
+            <button className="btn ghost" onClick={() => void openFiles()}>Open file…</button>
+            {desktop && <button className="btn ghost" onClick={() => void openFolder()}>Open folder…</button>}
+          </div>
+        </div>}
+        <div className="canvas" hidden={active !== SCHEMA_TAB || onStart}>
           <Diagram schema={schema} selected={selected} comments={diagramComments} fitKey={schemaFit} onSvg={(s) => { schemaSvg.current = s; }}
             onTable={(id) => openTable(id, "schema")} onRelation={(id) => openRelation(id, "schema")} />
         </div>

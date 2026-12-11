@@ -162,6 +162,10 @@ input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent);
 .diagram svg { display: block; max-width: none !important; }
 .diagram-empty { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; color: var(--text-2); }
 .diagram-empty p { margin: 4px; }
+.start-page { display: grid; place-content: center; justify-items: center; gap: 8px; color: var(--text-2); }
+.start-page h2 { margin: 0; color: var(--text); }
+.start-page p { margin: 0 0 8px; }
+.start-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 .zoom { position: absolute; right: 14px; bottom: 14px; display: flex; gap: 2px; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 3px; }
 .zoom-level { width: auto; padding: 0 8px; font-size: 12px; }
 .diagram-error { position: absolute; left: 14px; right: 14px; top: 14px; padding: 10px 12px; border-radius: 8px; background: var(--panel); border: 1px solid var(--danger); color: var(--danger); }

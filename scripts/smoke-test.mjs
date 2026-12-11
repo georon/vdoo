@@ -32,7 +32,8 @@ try {
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
-  page.on("dialog", (d) => void d.accept());
+  // A dialog another handler already answered is gone by the time this one runs; that isn't a failure.
+  page.on("dialog", (d) => void d.accept().catch(() => {}));
   await page.setViewportSize?.({ width: 1500, height: 900 });
   await page.getByRole("button", { name: "Open an example" }).click();
   await page.waitForSelector(".diagram svg [data-vdoo-table]");
@@ -430,11 +431,10 @@ try {
     await shot(page, "7-ai-applied");
   }
 
-  // The schema tab's close icon asks (the test accepts) and leaves an empty schema; then there is nothing to close.
+  // The model tab's close icon asks (the test accepts) and takes the tab away until there is a model again.
   await tabs.getByRole("button", { name: /^Close (Unsaved model|.*\.vdoomodel)$/ }).click();
-  await page.locator(".diagram-empty").waitFor();
-  assert.equal(await tabs.locator(".doc-tab").first().locator(".doc-tab-close").count(), 0);
-  console.log("ok  the schema tab's close icon closes the schema");
+  await page.waitForFunction(() => ![...document.querySelectorAll(".doc-tab-name")].some((t) => /Unsaved model|\.vdoomodel/.test(t.textContent)));
+  console.log("ok  the model tab's close icon closes the model");
 
   // Chromium reports page.html's onclick as blocked by the CSP while the sanitizer parses it; that is the CSP working.
   assert.deepEqual(errors.filter((e) => !/Autofill|DevTools|Executing inline event handler violates/.test(e)), []);
