@@ -83,17 +83,53 @@ export function entitiesFromApp(app: OdooApp, link = ""): { entities: SpecEntity
   return { entities, relations };
 }
 
+/** An entity renamed as it was brought in, because its name or model was taken: [old name, new name]. */
+export type Renamed = [from: string, to: string];
+
+/** The model name an entity had in the file it was brought in from. */
+const sourceKey = (e: SpecEntity) => e.source || modelKey(e);
+
 /**
- * Puts entities into the specs. An entity for a model the specs already have (by technical name) is updated in place;
- * it keeps its id, kind, name, description and menu, and its fields keep their ids when the name matches. With "copy" new
- * models are added as entities; with "refresh" only the entities linked to `linkId` change. Returns the specs unchanged
+ * Names for the incoming entities of a copy. An entity whose name (in any case) or model is in the specs already is
+ * added again as `Name1` / `x_model1` (then 2, 3…), never merged; the file's model name is kept as `source`. Odoo's own
+ * models (extended or used) aren't renamed: they can't be there twice, so they are merged instead (see mergeEntities).
+ */
+function renamesFor(spec: AppSpec, incoming: SpecEntity[]) {
+  const names = new Set(spec.entities.map((e) => e.name.trim().toLowerCase()));
+  const models = new Set(modelNames(spec).values());
+  const renames = new Map<string, Pick<SpecEntity, "name" | "technicalName" | "source">>();
+  for (const f of incoming) {
+    if (isNative(f)) continue;
+    const name = f.name.trim(), model = f.technicalName.trim();
+    let n = 0;
+    const suffix = () => (n ? String(n) : "");
+    while (names.has(`${name}${suffix()}`.toLowerCase()) || (model && models.has(`${model}${suffix()}`))) n++;
+    names.add(`${name}${suffix()}`.toLowerCase());
+    if (model) models.add(`${model}${suffix()}`);
+    if (n) renames.set(f.id, { name: `${name}${n}`, technicalName: model ? `${model}${n}` : "", source: model });
+  }
+  return renames;
+}
+
+/**
+ * Puts entities into the specs. With "copy" every model is added as a new entity, renamed when its name or model is
+ * taken (see renamesFor); only Odoo's own models merge into the entity already there. With "refresh" the entities
+ * linked to `linkId` are updated in place from their file (matched by the model name they had there): each keeps its id,
+ * kind, names, description and menu, and its fields keep their ids when the name matches. Returns the specs unchanged
  * when nothing differs.
  */
 export function mergeEntities(spec: AppSpec, fresh: { entities: SpecEntity[]; relations: SpecRelation[] }, mode: "copy" | "refresh", linkId = ""): AppSpec {
+  return merge(spec, fresh, mode, linkId).spec;
+}
+
+function merge(spec: AppSpec, fresh: { entities: SpecEntity[]; relations: SpecRelation[] }, mode: "copy" | "refresh", linkId: string): { spec: AppSpec; renamed: Renamed[] } {
   const idOf = new Map<string, string>();
   const freshKey = new Map(fresh.entities.map((e) => [e.id, modelKey(e)]));
+  const renames = mode === "copy" ? renamesFor(spec, fresh.entities) : new Map();
   for (const f of fresh.entities) {
-    const existing = spec.entities.find((e) => modelKey(e) === modelKey(f) && (mode === "copy" || e.link === linkId));
+    const existing = mode === "copy"
+      ? isNative(f) ? spec.entities.find((e) => isNative(e) && modelKey(e) === modelKey(f)) : undefined
+      : spec.entities.find((e) => e.link === linkId && sourceKey(e) === modelKey(f));
     if (existing) idOf.set(f.id, existing.id);
     else if (mode === "copy") idOf.set(f.id, f.id);
   }
@@ -108,9 +144,11 @@ export function mergeEntities(spec: AppSpec, fresh: { entities: SpecEntity[]; re
     const fieldIds = new Map<string, string>();
     const fields = f.fields.map((x) => { const keep = oldIds.get(fieldName(x)) ?? x.id; fieldIds.set(x.id, keep); return { ...x, id: keep, target: x.target ? target(x.target) : "" }; });
     const hints = Object.fromEntries(Object.entries(f.hints).map(([k, v]) => [k, v ? fieldIds.get(v) ?? "" : ""])) as unknown as SpecEntity["hints"];
-    const updated: SpecEntity = { ...f, id, fields, hints, usedBy: [...new Set([...(existing?.usedBy ?? []), ...f.usedBy.map(target)])].filter((u) => u !== id),
+    const updated: SpecEntity = { ...f, ...renames.get(f.id), id, fields, hints, usedBy: [...new Set([...(existing?.usedBy ?? []), ...f.usedBy.map(target)])].filter((u) => u !== id),
       link: linkId || existing?.link || "",
-      ...(existing ? { kind: existing.kind, name: existing.name, description: existing.description || f.description, menu: existing.menu, multiple: existing.multiple || f.multiple } : {}) };
+      ...(existing ? { kind: existing.kind, name: existing.name, description: existing.description || f.description, menu: existing.menu, multiple: existing.multiple || f.multiple } : {}),
+      // A renamed linked entity keeps its own model name; the file's is its source.
+      ...(existing?.source ? { technicalName: existing.technicalName, source: existing.source } : {}) };
     entities = existing ? entities.map((e) => (e.id === id ? updated : e)) : [...entities, updated];
   }
   const known = new Set(entities.map((e) => e.id));
@@ -121,14 +159,29 @@ export function mergeEntities(spec: AppSpec, fresh: { entities: SpecEntity[]; re
     if (masterId && detailId && !relations.some((x) => x.masterId === masterId && x.detailId === detailId)) relations.push({ ...r, masterId, detailId });
   }
   const next = { ...spec, entities, relations };
-  return JSON.stringify(next) === JSON.stringify(spec) ? spec : next;
+  const renamed = [...renames.entries()].map(([id, r]): Renamed => [fresh.entities.find((e) => e.id === id)!.name, r.name]);
+  return { spec: JSON.stringify(next) === JSON.stringify(spec) ? spec : next, renamed };
 }
 
 /** Copies (or, with `link`, links) the models of an app into the specs. */
 export function copyIntoSpec(spec: AppSpec, app: OdooApp, link?: SpecLink): AppSpec {
-  const withLink = link ? { ...spec, links: [...spec.links.filter((l) => l.id !== link.id), link] } : spec;
-  return mergeEntities(withLink, entitiesFromApp(app, link?.id ?? ""), "copy", link?.id ?? "");
+  return bringIntoSpec(spec, app, link).spec;
 }
+
+/** As copyIntoSpec, and the entities that were renamed because their names were taken, to tell the person. */
+export function bringIntoSpec(spec: AppSpec, app: OdooApp, link?: SpecLink): { spec: AppSpec; renamed: Renamed[] } {
+  const withLink = link ? { ...spec, links: [...spec.links.filter((l) => l.id !== link.id), link] } : spec;
+  return merge(withLink, entitiesFromApp(app, link?.id ?? ""), "copy", link?.id ?? "");
+}
+
+/** "renamed Equipment → Equipment1, Part → Part1", or "" when nothing was. */
+export const renamedText = (renamed: Renamed[]) => (renamed.length ? `renamed ${renamed.map(([a, b]) => `${a} → ${b}`).join(", ")}` : "");
+
+/** What to tell the person after bringing in a file's models. */
+export const bringInMessage = (link: boolean, count: number, fileName: string, renamed: Renamed[]) =>
+  `${link ? "Linked" : "Copied"} ${count} model${count === 1 ? "" : "s"} from ${fileName}`
+  + (renamed.length ? `; ${renamedText(renamed)}, because the names were taken` : "")
+  + (link ? ". Each build reads the file again." : ".");
 
 /** Updates the entities linked to each file from the file's latest models. `linked` maps link ids to what the file holds. */
 export function refreshLinked(spec: AppSpec, linked: Map<string, OdooApp>): AppSpec {
@@ -151,10 +204,12 @@ export function applyLinkedViews(built: OdooApp, spec: AppSpec, linked: Map<stri
   for (const l of spec.links) {
     const source = linked.get(l.id);
     if (!source?.views.length) continue;
-    const models = new Set(spec.entities.filter((e) => e.link === l.id).map((e) => names.get(e.id)));
-    const views = source.views.filter((v) => models.has(modelById(source, v.modelId)?.name));
+    // The file's model name → the built one (they differ for an entity renamed when it was brought in).
+    const builtName = new Map(spec.entities.filter((e) => e.link === l.id).map((e) => [sourceKey(e), names.get(e.id)!]));
+    const views = source.views.filter((v) => builtName.has(modelById(source, v.modelId)?.name ?? ""));
     if (!views.length) continue;
-    const part = viewsByName({ ...source, views });
+    const models = source.models.map((m) => ({ ...m, name: builtName.get(m.name) ?? m.name }));
+    const part = viewsByName({ ...source, models, views });
     const joined = joinViews(app, { views: part.views, actions: [], menus: [] }, { missingModels: "skip" });
     app = joined.app;
     warnings.push(...joined.warnings);

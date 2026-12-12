@@ -76,6 +76,8 @@ export interface SpecEntity {
   menu: MenuPlace;
   /** The id of the SpecLink this entity comes from, or "": a linked entity is read again from its file at every build. */
   link: string;
+  /** The model's name in the file it was brought in from, when it was renamed then because its name was taken. */
+  source?: string;
   /** What each role may do with its records. A role not listed has the default rights (see specAccessOf). */
   access?: SpecAccess[];
   /** Fields some roles may not see or not change. Only limits are kept: anything else follows the role's rights on the entity. */

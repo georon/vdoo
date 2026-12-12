@@ -1,0 +1,6 @@
+from . import x_equipment_maintenance_equipment
+from . import x_equipment_maintenance_equipment_category
+from . import x_equipment_maintenance_equipment_service
+from . import x_equipment_maintenance_maintenance_request
+from . import x_equipment_maintenance_spare_part
+from . import x_equipment_maintenance_tag

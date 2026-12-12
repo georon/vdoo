@@ -1,0 +1,2 @@
+/* In the desktop app the specs page fills a flex column; here it fills the webview. */
+#root { display: flex; }

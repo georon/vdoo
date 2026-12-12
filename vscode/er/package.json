@@ -9,9 +9,9 @@
   "repository": {
     "type": "git",
     "url": "https://github.com/georon/vdoo.git",
-    "directory": "vscode"
+    "directory": "vscode/er"
   },
-  "homepage": "https://github.com/georon/vdoo/tree/main/vscode#readme",
+  "homepage": "https://github.com/georon/vdoo/tree/main/vscode/er#readme",
   "bugs": {
     "url": "https://github.com/georon/vdoo/issues"
   },

@@ -21,8 +21,12 @@
     "dist:linux": "npm run build && electron-builder --linux --publish never",
     "test": "vitest run && node --test scripts/test-claude-path.cjs scripts/test-files.cjs scripts/test-pdf.cjs scripts/test-odoo.cjs scripts/test-addon.cjs scripts/test-local-odoo.cjs scripts/test-import-odoo.cjs scripts/test-ai-skills.cjs",
     "smoke": "node scripts/smoke-test.mjs",
-    "vscode:build": "tsc --noEmit -p vscode && vite build --config vscode/vite.webview.config.mts && vite build --config vscode/vite.host.config.mts",
-    "vscode:package": "npm run vscode:build && cd vscode && vsce package --no-dependencies --out vdoo-er.vsix"
+    "vscode:build": "npm run vscode:er:build && npm run vscode:specs:build",
+    "vscode:er:build": "tsc --noEmit -p vscode/er && vite build --config vscode/er/vite.webview.config.mts && vite build --config vscode/er/vite.host.config.mts",
+    "vscode:specs:build": "tsc --noEmit -p vscode/specs && vite build --config vscode/specs/vite.webview.config.mts && vite build --config vscode/specs/vite.host.config.mts",
+    "vscode:package": "npm run vscode:er:package && npm run vscode:specs:package",
+    "vscode:er:package": "npm run vscode:er:build && cd vscode/er && vsce package --no-dependencies --out vdoo-er.vsix",
+    "vscode:specs:package": "npm run vscode:specs:build && cd vscode/specs && vsce package --no-dependencies --out vdoo-specs.vsix"
   },
   "devDependencies": {
     "@types/react": "19.3.0",

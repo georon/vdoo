@@ -2,7 +2,7 @@
 // files, in the same order, so exports diff cleanly in git.
 import {
   type ButtonNode, type CalendarArch, type FormArch, type FormNode, type GraphArch, type KanbanArch, type ListArch, type OdooApp, type OdooField,
-  type OdooModel, type OdooView, type PivotArch, type SearchArch, DECORATIONS, VIEW_TYPES, accessOf, defaultSearch, fieldEditableBy, fieldVisibleTo, hasOwnRules, expressionNames, fieldById, formFieldNodes, modelById, modelByName, rolesOf, slug, titleCase,
+  type OdooModel, type OdooView, type PivotArch, type SearchArch, DECORATIONS, VIEW_TYPES, accessOf, adminsOnly, defaultSearch, fieldEditableBy, fieldVisibleTo, hasOwnRules, expressionNames, fieldById, formFieldNodes, modelById, modelByName, rolesOf, slug, titleCase,
 } from "./studioModel";
 import { conditionToDomain } from "./conditions";
 
@@ -241,12 +241,14 @@ const SETTINGS_ADMIN = "base.group_system";
 
 /**
  * The groups that may see a field and those that may change it, as comma-separated qualified XML ids with Settings
- * administrators added; "" when the field isn't limited. The import reads these back (importOdoo.ts).
+ * administrators added (only them, for a limit with no role); "" when the field isn't limited. The import reads these
+ * back (importOdoo.ts).
  */
 export function fieldGroups(app: OdooApp, f: OdooField): { visible: string; editable: string } {
   const ids = roleXmlIds(app);
-  const spec = (roles: { id: string }[]) => (roles.length ? [...new Set([...roles.map((r) => qualifiedGroup(app, ids.get(r.id)!)), SETTINGS_ADMIN])].join(",") : "");
-  return { visible: spec(fieldVisibleTo(app, f)), editable: spec(fieldEditableBy(app, f)) };
+  const spec = (roles: { id: string }[], list: string[] | undefined) => (roles.length || adminsOnly(list)
+    ? [...new Set([...roles.map((r) => qualifiedGroup(app, ids.get(r.id)!)), SETTINGS_ADMIN])].join(",") : "");
+  return { visible: spec(fieldVisibleTo(app, f), f.visibleTo), editable: spec(fieldEditableBy(app, f), f.editableBy) };
 }
 
 /** The model's class attribute naming the fields only some roles may change. Named after the module, so two addons extending one model don't clash; the import looks for it. */

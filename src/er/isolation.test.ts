@@ -1,32 +1,12 @@
 // The VS Code extension's ER editor must work without Odoo, Electron or AI: walk every module its webview loads at run
 // time (type-only imports aside) and check that none comes from those parts of vdoo.
-import { readFileSync, existsSync } from "node:fs";
-import { dirname, resolve, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 import { deserializeDiagram, emptySchema, newTable, serializeDiagram } from "../model";
-
-const ROOT = process.cwd(); // vitest runs from the project folder
-const IMPORT = /^\s*(?:import|export)\s+(?!type\b)(?:[^"';]*?\s+from\s+)?["']([^"']+)["']/gm;
-
-function runtimeModules(entry: string) {
-  const seen = new Set<string>(), queue = [entry];
-  while (queue.length) {
-    const file = queue.pop()!;
-    if (seen.has(file)) continue;
-    seen.add(file);
-    for (const [, spec] of readFileSync(file, "utf8").matchAll(IMPORT)) {
-      if (!spec.startsWith(".")) continue;
-      const base = resolve(dirname(file), spec);
-      const found = [base, `${base}.ts`, `${base}.tsx`, `${base}/index.ts`].find((p) => existsSync(p) && !p.endsWith("/") && /\.(tsx?|css)$/.test(p));
-      if (found && !found.endsWith(".css")) queue.push(found);
-    }
-  }
-  return [...seen].map((f) => relative(ROOT, f));
-}
+import { runtimeModules } from "../runtimeModules";
 
 describe("the VS Code ER editor", () => {
   it("loads no Odoo, Electron or AI code", () => {
-    const modules = runtimeModules(resolve(ROOT, "vscode/webview/main.tsx"));
+    const modules = runtimeModules("vscode/er/webview/main.tsx");
     expect(modules).toContain("src/er/ErEditor.tsx");
     expect(modules).toContain("src/Diagram.tsx");
     expect(modules.filter((m) => /^(src\/odoo\/|src\/specs\/|src\/studio\/|electron\/|src\/ai|src\/AiPanel)/.test(m))).toEqual([]);

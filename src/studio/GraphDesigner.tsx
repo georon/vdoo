@@ -1,4 +1,5 @@
 // The graph designer: bar, line or pie, the fields it groups by and the measure it plots.
+import { ask } from "../confirm";
 import { type GraphArch, type GraphChart, type OdooView, GRAPH_CHARTS, defaultGraph, fieldById, isGroupable, isNumeric, replaceView } from "../odoo/studioModel";
 import { Check } from "./controls";
 import { FieldList, FieldSelect, type ModelProps, ViewHead, labelOf, sampleGroups } from "./viewKit";
@@ -38,7 +39,7 @@ export function GraphDesigner({ app, model, view, onApp }: ModelProps<GraphView>
           onChange={(groupFieldIds) => setArch({ ...arch, groupFieldIds })} />
         <FieldSelect label="Measure" value={arch.measureFieldId} fields={model.fields} none="Count of records" filter={(f) => isNumeric(f.ttype)}
           onChange={(measureFieldId) => setArch({ ...arch, measureFieldId })} />
-        <button className="btn ghost small" onClick={() => { if (window.confirm("Replace this graph with the default settings?")) setArch(defaultGraph(model)); }}>Reset to the defaults</button>
+        <button className="btn ghost small" onClick={async () => { if (await ask("Replace this graph with the default settings?")) setArch(defaultGraph(model)); }}>Reset to the defaults</button>
       </ViewHead>
     </aside>
   </div>;

@@ -5,9 +5,17 @@
       "name": "Run the ER diagram extension",
       "type": "extensionHost",
       "request": "launch",
-      "args": ["--extensionDevelopmentPath=${workspaceFolder}/vscode", "${workspaceFolder}/odoo_native_tables"],
-      "outFiles": ["${workspaceFolder}/vscode/dist/**/*.cjs"],
-      "preLaunchTask": "npm: vscode:build"
+      "args": ["--extensionDevelopmentPath=${workspaceFolder}/vscode/er", "${workspaceFolder}/odoo_native_tables"],
+      "outFiles": ["${workspaceFolder}/vscode/er/dist/**/*.cjs"],
+      "preLaunchTask": "npm: vscode:er:build"
+    },
+    {
+      "name": "Run the specs extension",
+      "type": "extensionHost",
+      "request": "launch",
+      "args": ["--extensionDevelopmentPath=${workspaceFolder}/vscode/specs", "${workspaceFolder}/template_specs"],
+      "outFiles": ["${workspaceFolder}/vscode/specs/dist/**/*.cjs"],
+      "preLaunchTask": "npm: vscode:specs:build"
     }
   ]
 }

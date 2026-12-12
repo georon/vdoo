@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="rule_x_equipment_maintenance_maintenance_request_user_own" model="ir.rule">
+        <field name="name">Maintenance request: own records (user)</field>
+        <field name="model_id" ref="model_x_equipment_maintenance_maintenance_request"/>
+        <field name="domain_force">[('create_uid', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('base.group_user'))]"/>
+    </record>
+    <record id="rule_x_equipment_maintenance_maintenance_request_technician_all" model="ir.rule">
+        <field name="name">Maintenance request: all records (technician)</field>
+        <field name="model_id" ref="model_x_equipment_maintenance_maintenance_request"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_technician'))]"/>
+    </record>
+    <record id="rule_x_equipment_maintenance_maintenance_request_manager_all" model="ir.rule">
+        <field name="name">Maintenance request: all records (manager)</field>
+        <field name="model_id" ref="model_x_equipment_maintenance_maintenance_request"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_manager'))]"/>
+    </record>
+    <record id="rule_x_equipment_maintenance_maintenance_request_system_all" model="ir.rule">
+        <field name="name">Maintenance request: all records (system)</field>
+        <field name="model_id" ref="model_x_equipment_maintenance_maintenance_request"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('base.group_system'))]"/>
+    </record>
+</odoo>

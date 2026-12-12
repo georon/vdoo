@@ -1,5 +1,6 @@
 // Small pieces shared by the kanban, calendar, pivot, graph and search designers: choosing one field, an ordered list of
 // fields, and the properties panel's heading with "Remove this view".
+import { ask } from "../confirm";
 import type { ReactNode } from "react";
 import { type OdooApp, type OdooField, type OdooModel, type OdooView, removeView, titleCase, viewLabel } from "../odoo/studioModel";
 import { Prop } from "./controls";
@@ -48,8 +49,8 @@ export function ViewHead({ app, view, onApp, children }: { app: OdooApp; view: O
   const name = viewLabel(view.type);
   return <>
     <div className="st-props-head"><h3>{name} view</h3>
-      <button className="btn ghost small danger-text" onClick={() => {
-        if (window.confirm(`Remove the ${name.toLowerCase()} view? Its menus stop offering it. (Undo brings it back.)`)) onApp(removeView(app, view.id));
+      <button className="btn ghost small danger-text" onClick={async () => {
+        if (await ask(`Remove the ${name.toLowerCase()} view? Its menus stop offering it. (Undo brings it back.)`)) onApp(removeView(app, view.id));
       }}>Remove this view</button></div>
     {children}
   </>;

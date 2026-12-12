@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="x_equipment_maintenance_equipment_service_view_list" model="ir.ui.view">
+        <field name="name">x_equipment_maintenance.equipment_service.list</field>
+        <field name="model">x_equipment_maintenance.equipment_service</field>
+        <field name="arch" type="xml">
+            <list string="Equipment Service">
+                <field name="name"/>
+                <field name="target_date"/>
+            </list>
+        </field>
+    </record>
+    <record id="x_equipment_maintenance_equipment_service_view_form" model="ir.ui.view">
+        <field name="name">x_equipment_maintenance.equipment_service.form</field>
+        <field name="model">x_equipment_maintenance.equipment_service</field>
+        <field name="arch" type="xml">
+            <form string="Equipment Service">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="name"/>
+                        </group>
+                        <group>
+                            <field name="target_date"/>
+                        </group>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="x_equipment_maintenance_equipment_service_view_search" model="ir.ui.view">
+        <field name="name">x_equipment_maintenance.equipment_service.search</field>
+        <field name="model">x_equipment_maintenance.equipment_service</field>
+        <field name="arch" type="xml">
+            <search string="Equipment Service">
+                <field name="name"/>
+                <filter name="groupby_name" string="Equipment" context="{'group_by': 'name'}"/>
+            </search>
+        </field>
+    </record>
+</odoo>

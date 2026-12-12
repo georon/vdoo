@@ -1,3 +1,4 @@
+import { ask } from "../confirm";
 import { useRef, useState } from "react";
 import {
   type Decoration, type ListArch, type ListColumn, type OdooApp, type OdooModel, type OdooView, type TType,
@@ -106,7 +107,7 @@ export function ListDesigner({ app, model, view, onApp }: { app: OdooApp; model:
         <p className="hint">Colour a row when its record matches a condition.</p>
         {DECORATIONS.map((d) => <ModifierEditor key={d} label={DECORATION_LABEL[d]} allowAlways={false} value={arch.decorations[d] ?? ""} fields={model.fields}
           onChange={(expr) => setArch({ ...arch, decorations: { ...arch.decorations, [d]: expr } })} />)}
-        <button className="btn ghost small" onClick={() => { if (window.confirm("Replace this list with the default columns?")) setArch({ ...defaultList(model), editable: arch.editable }); }}>Reset to the default columns</button>
+        <button className="btn ghost small" onClick={async () => { if (await ask("Replace this list with the default columns?")) setArch({ ...defaultList(model), editable: arch.editable }); }}>Reset to the default columns</button>
       </>}
     </aside>
   </div>;
@@ -137,7 +138,7 @@ export function ListDesigner({ app, model, view, onApp }: { app: OdooApp; model:
       </div>
       {f && <><h4>Field (everywhere)</h4>
         <FieldProps app={app} model={model} field={f} onChange={(field) => onApp(replaceField(app, model.id, field))} />
-        <button className="btn ghost small danger-text" onClick={() => { if (window.confirm(`Delete the field ${f.name} from the model and every view?`)) { onApp(removeField(app, model.id, f.id)); setSel(null); } }}>Delete the field</button></>}
+        <button className="btn ghost small danger-text" onClick={async () => { if (await ask(`Delete the field ${f.name} from the model and every view?`)) { onApp(removeField(app, model.id, f.id)); setSel(null); } }}>Delete the field</button></>}
     </>;
   }
 }

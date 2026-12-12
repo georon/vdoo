@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="x_equipment_maintenance_equipment_view_list" model="ir.ui.view">
+        <field name="name">x_equipment_maintenance.equipment.list</field>
+        <field name="model">x_equipment_maintenance.equipment</field>
+        <field name="arch" type="xml">
+            <list string="Equipment">
+                <field name="name"/>
+                <field name="serial_number"/>
+                <field name="location"/>
+                <field name="purchase_date"/>
+                <field name="cost"/>
+                <field name="vendor_id"/>
+                <field name="currency_id"/>
+                <field name="equipment_category_id"/>
+            </list>
+        </field>
+    </record>
+    <record id="x_equipment_maintenance_equipment_view_form" model="ir.ui.view">
+        <field name="name">x_equipment_maintenance.equipment.form</field>
+        <field name="model">x_equipment_maintenance.equipment</field>
+        <field name="arch" type="xml">
+            <form string="Equipment">
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name" placeholder="Name"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="serial_number"/>
+                            <field name="location"/>
+                            <field name="purchase_date"/>
+                            <field name="cost"/>
+                        </group>
+                        <group>
+                            <field name="vendor_id"/>
+                            <field name="currency_id"/>
+                            <field name="equipment_category_id"/>
+                        </group>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="x_equipment_maintenance_equipment_view_kanban" model="ir.ui.view">
+        <field name="name">x_equipment_maintenance.equipment.kanban</field>
+        <field name="model">x_equipment_maintenance.equipment</field>
+        <field name="arch" type="xml">
+            <kanban string="Equipment" default_group_by="equipment_category_id" sample="1">
+                <templates>
+                    <t t-name="card">
+                        <field name="name" class="fw-bold fs-5"/>
+                        <field name="serial_number"/>
+                        <field name="location"/>
+                        <field name="purchase_date"/>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+    <record id="x_equipment_maintenance_equipment_view_search" model="ir.ui.view">
+        <field name="name">x_equipment_maintenance.equipment.search</field>
+        <field name="model">x_equipment_maintenance.equipment</field>
+        <field name="arch" type="xml">
+            <search string="Equipment">
+                <field name="name"/>
+                <field name="serial_number"/>
+                <field name="location"/>
+                <field name="vendor_id"/>
+                <field name="currency_id"/>
+                <field name="equipment_category_id"/>
+                <filter name="groupby_vendor_id" string="Vendor" context="{'group_by': 'vendor_id'}"/>
+                <filter name="groupby_currency_id" string="Currency" context="{'group_by': 'currency_id'}"/>
+                <filter name="groupby_equipment_category_id" string="Equipment category" context="{'group_by': 'equipment_category_id'}"/>
+            </search>
+        </field>
+    </record>
+</odoo>

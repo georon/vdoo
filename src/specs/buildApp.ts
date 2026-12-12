@@ -126,15 +126,15 @@ export const appRoles = (spec: AppSpec): OdooRole[] => spec.roles.map((r) => ({
 /**
  * Who may see and who may change a field, from the specs' field limits: the roles that may read the entity and see the
  * field (Studio's Visible to), and those that may create or update it and change the field (Editable by). A field
- * nobody is limited on, or that every role is limited on (a problem, see fieldAccessProblems), gets no limit.
+ * nobody is limited on gets no limit; one every role is limited on is left to Settings administrators (an empty list).
  */
 function fieldAccess(spec: AppSpec, e: SpecEntity, f: OdooField): OdooField {
   if (!e.fieldAccess?.length) return f;
   const rs = spec.roles.map((r) => ({ id: r.id, a: specAccessOf(e, r), fa: specFieldAccessOf(e, f.id, r) }));
   const readers = rs.filter((x) => x.a.read), seers = readers.filter((x) => x.fa.see);
   const writers = readers.filter((x) => x.a.create || x.a.write), changers = writers.filter((x) => x.fa.change);
-  return { ...f, ...(seers.length && seers.length < readers.length ? { visibleTo: seers.map((x) => x.id) } : {}),
-    ...(changers.length && changers.length < writers.length ? { editableBy: changers.map((x) => x.id) } : {}) };
+  return { ...f, ...(seers.length < readers.length ? { visibleTo: seers.map((x) => x.id) } : {}),
+    ...(changers.length < writers.length ? { editableBy: changers.map((x) => x.id) } : {}) };
 }
 
 /** The fields an entity's field limits can apply to: those the build makes for it, in their order. */
@@ -248,16 +248,13 @@ function fieldAccessProblems(spec: AppSpec, built: Map<string, OdooField[]>, add
     if (!e.fieldAccess?.length) continue;
     const who = e.name.trim() || "An entity", fields = built.get(e.id) ?? [];
     const readers = spec.roles.filter((r) => specAccessOf(e, r).read);
-    const creators = readers.filter((r) => specAccessOf(e, r).create), writers = readers.filter((r) => { const a = specAccessOf(e, r); return a.create || a.write; });
+    const creators = readers.filter((r) => specAccessOf(e, r).create);
     // Fields every reader must see: the record's name, the status the buttons read, and what the screens are built around.
     const recName = fields.find((f) => f.name === "name") ?? fields.find((f) => f.ttype === "char");
     const needed = new Set([recName?.id, statusFieldId(e), e.hints.groupBy, e.hints.dateStart, e.hints.dateStop, e.hints.measure].filter(Boolean));
     for (const f of fields) {
       const label = f.string || f.name, see = readers.filter((r) => specFieldAccessOf(e, f.id, r).see);
       if (!e.fieldAccess.some((x) => x.fieldId === f.id)) continue;
-      if (readers.length && !see.length) { add("field-access", `Nobody may see ${who}'s ${label}: keep See ticked for at least one role.`, e.id); continue; }
-      if (writers.length && !writers.some((r) => specFieldAccessOf(e, f.id, r).change))
-        add("field-access", `Nobody may change ${who}'s ${label}: keep Change ticked for at least one role.`, e.id);
       if (needed.has(f.id) && see.length < readers.length)
         add("field-access", `${who}'s ${label} must be seen by every role that may read ${who} (${f.id === statusFieldId(e) ? "the status bar and buttons use it" : f.id === recName?.id ? "it names the record" : "a screen is built around it"}).`, e.id);
       const stuck = creators.filter((r) => !specFieldAccessOf(e, f.id, r).change);

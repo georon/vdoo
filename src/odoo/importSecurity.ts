@@ -145,14 +145,16 @@ export function fieldAccessFromGroups(app: OdooApp, module: string, warnings: Im
     changed = true;
     const resolve = (list: string[] | undefined, what: string) => {
       const out: string[] = [];
+      let admins = false;
       for (const x of list ?? []) {
         if (roleIds.has(x)) { out.push(x); continue; }
-        if (x === "base.group_system") continue;
+        if (x === "base.group_system") { admins = true; continue; }
         const id = byGroup.get(local(x)) ?? byGroup.get(x);
         if (id) out.push(id);
         else warnings.push({ file: "models", message: `${m.name}.${f.name}: ${what} the group ${x}, which isn't a role of the module, so that limit was left out. Add the group as a role and set the field's access again.` });
       }
-      return out.length ? [...new Set(out)] : undefined;
+      // Settings administrators alone: the field is theirs only.
+      return out.length ? [...new Set(out)] : admins && list!.every((x) => x === "base.group_system") ? [] : undefined;
     };
     return { ...f, visibleTo: resolve(f.visibleTo, "only visible to"), editableBy: resolve(f.editableBy, "only editable by") };
   }) }));

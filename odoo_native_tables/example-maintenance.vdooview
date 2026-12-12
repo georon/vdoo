@@ -1,0 +1,1147 @@
+{
+  "format": "vdooview",
+  "version": 1,
+  "name": "Equipment Maintenance",
+  "model": "example-maintenance.vdoomodel",
+  "views": [
+    {
+      "id": "b90e77d2",
+      "model": "x_equipment_maintenance.equipment",
+      "type": "form",
+      "arch": {
+        "statusbarFieldId": "",
+        "titleFieldId": "name",
+        "body": [
+          {
+            "id": "a9200824",
+            "kind": "group",
+            "string": "",
+            "invisible": "",
+            "children": [
+              {
+                "id": "cab3eb87",
+                "kind": "group",
+                "string": "",
+                "invisible": "",
+                "children": [
+                  {
+                    "id": "9051b175",
+                    "kind": "field",
+                    "fieldId": "serial_number",
+                    "string": "",
+                    "widget": "",
+                    "placeholder": "",
+                    "nolabel": false,
+                    "invisible": "",
+                    "readonly": "",
+                    "required": ""
+                  },
+                  {
+                    "id": "c0018ee6",
+                    "kind": "field",
+                    "fieldId": "location",
+                    "string": "",
+                    "widget": "",
+                    "placeholder": "",
+                    "nolabel": false,
+                    "invisible": "",
+                    "readonly": "",
+                    "required": ""
+                  },
+                  {
+                    "id": "90b777ed",
+                    "kind": "field",
+                    "fieldId": "purchase_date",
+                    "string": "",
+                    "widget": "",
+                    "placeholder": "",
+                    "nolabel": false,
+                    "invisible": "",
+                    "readonly": "",
+                    "required": ""
+                  },
+                  {
+                    "id": "f46ca915",
+                    "kind": "field",
+                    "fieldId": "cost",
+                    "string": "",
+                    "widget": "",
+                    "placeholder": "",
+                    "nolabel": false,
+                    "invisible": "",
+                    "readonly": "",
+                    "required": ""
+                  }
+                ]
+              },
+              {
+                "id": "c0562dc6",
+                "kind": "group",
+                "string": "",
+                "invisible": "",
+                "children": [
+                  {
+                    "id": "4f1d3b6d",
+                    "kind": "field",
+                    "fieldId": "vendor_id",
+                    "string": "",
+                    "widget": "",
+                    "placeholder": "",
+                    "nolabel": false,
+                    "invisible": "",
+                    "readonly": "",
+                    "required": ""
+                  },
+                  {
+                    "id": "c03f30f3",
+                    "kind": "field",
+                    "fieldId": "currency_id",
+                    "string": "",
+                    "widget": "",
+                    "placeholder": "",
+                    "nolabel": false,
+                    "invisible": "",
+                    "readonly": "",
+                    "required": ""
+                  },
+                  {
+                    "id": "9fe5f367",
+                    "kind": "field",
+                    "fieldId": "equipment_category_id",
+                    "string": "",
+                    "widget": "",
+                    "placeholder": "",
+                    "nolabel": false,
+                    "invisible": "",
+                    "readonly": "",
+                    "required": ""
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "buttons": [],
+        "smartButtons": []
+      }
+    },
+    {
+      "id": "46a87384",
+      "model": "x_equipment_maintenance.equipment",
+      "type": "list",
+      "arch": {
+        "editable": "",
+        "columns": [
+          {
+            "id": "3b6f78e3",
+            "fieldId": "name",
+            "string": "",
+            "widget": "",
+            "optional": "",
+            "sum": false,
+            "invisible": "",
+            "readonly": "",
+            "required": ""
+          },
+          {
+            "id": "1dd66861",
+            "fieldId": "serial_number",
+            "string": "",
+            "widget": "",
+            "optional": "",
+            "sum": false,
+            "invisible": "",
+            "readonly": "",
+            "required": ""
+          },
+          {
+            "id": "a0da3593",
+            "fieldId": "location",
+            "string": "",
+            "widget": "",
+            "optional": "",
+            "sum": false,
+            "invisible": "",
+            "readonly": "",
+            "required": ""
+          },
+          {
+            "id": "ae2a0e3c",
+            "fieldId": "purchase_date",
+            "string": "",
+            "widget": "",
+            "optional": "",
+            "sum": false,
+            "invisible": "",
+            "readonly": "",
+            "required": ""
+          },
+          {
+            "id": "1ea41e01",
+            "fieldId": "cost",
+            "string": "",
+            "widget": "",
+            "optional": "",
+            "sum": false,
+            "invisible": "",
+            "readonly": "",
+            "required": ""
+          },
+          {
+            "id": "581ed8f0",
+            "fieldId": "vendor_id",
+            "string": "",
+            "widget": "",
+            "optional": "",
+            "sum": false,
+            "invisible": "",
+            "readonly": "",
+            "required": ""
+          },
+          {
+            "id": "f0f358d8",
+            "fieldId": "currency_id",
+            "string": "",
+            "widget": "",
+            "optional": "",
+            "sum": false,
+            "invisible": "",
+            "readonly": "",
+            "required": ""
+          },
+          {
+            "id": "1f008f6f",
+            "fieldId": "equipment_category_id",
+            "string": "",
+            "widget": "",
+            "optional": "",
+            "sum": false,
+            "invisible": "",
+            "readonly": "",
+            "required": ""
+          }
+        ],
+        "decorations": {}
+      }
+    },
+    {
+      "id": "ec04180f",
+      "model": "x_equipment_maintenance.equipment",
+      "type": "kanban",
+      "arch": {
+        "groupByFieldId": "equipment_category_id",
+        "expandGroups": true,
+        "titleFieldId": "name",
+        "cardFields": [
+          {
+            "id": "386856b7",
+            "fieldId": "serial_number",
+            "widget": ""
+          },
+          {
+            "id": "64dec43b",
+            "fieldId": "location",
+            "widget": ""
+          },
+          {
+            "id": "ceeb4a66",
+            "fieldId": "purchase_date",
+            "widget": ""
+          }
+        ],
+        "tagsFieldId": "",
+        "avatarFieldId": "",
+        "priorityFieldId": "",
+        "quickCreate": true
+      }
+    },
+    {
+      "id": "b3f11d29",
+      "model": "x_equipment_maintenance.equipment",
+      "type": "search",
+      "arch": {
+        "fieldIds": [
+          "name",
+          "serial_number",
+          "location",
+          "vendor_id",
+          "currency_id",
+          "equipment_category_id"
+        ],
+        "groupByFieldIds": [
+          "vendor_id",
+          "currency_id",
+          "equipment_category_id"
+        ],
+        "filters": []
+      }
+    },
+    {
+      "id": "885b6bd6",
+      "model": "x_equipment_maintenance.maintenance_request",
+      "type": "form",
+      "arch": {
+        "statusbarFieldId": "state",
+        "titleFieldId": "name",
+        "body": [
+          {
+            "id": "c3b15f53",
+            "kind": "group",
+            "string": "",
+            "invisible": "",
+            "children": [
+              {
+                "id": "0ed6150a",
+                "kind": "group",
+                "string": "",
+                "invisible": "",
+                "children": [
+                  {
+                    "id": "f3ba8aef",
+                    "kind": "field",
+                    "fieldId": "equipment_id",
+                    "string": "",
+                    "widget": "",
+                    "placeholder": "",
+                    "nolabel": false,
+                    "invisible": "",
+                    "readonly": "",
+                    "required": ""
+                  },
+                  {
+                    "id": "5de78933",
+                    "kind": "field",
+                    "fieldId": "requested_by_id",
+                    "string": "",
+                    "widget": "",
+                    "placeholder": "",
+                    "nolabel": false,
+                    "invisible": "",
+                    "readonly": "",
+                    "required": ""
+                  },
+                  {
+                    "id": "06369fa1",
+                    "kind": "field",
+                    "fieldId": "request_date",
+                    "string": "",
+                    "widget": "",
+                    "placeholder": "",
+                    "nolabel": false,
+                    "invisible": "",
+                    "readonly": "",
+                    "required": ""
+                  },
+                  {
+                    "id": "843e6ee0",
+                    "kind": "field",
+                    "fieldId": "scheduled_date",
+                    "string": "",
+                    "widget": "",
+                    "placeholder": "",
+                    "nolabel": false,
+                    "invisible": "",
+                    "readonly": "",
+                    "required": ""
+                  },
+                  {
+                    "id": "d7f98a35",
+                    "kind": "field",
+                    "fieldId": "priority",
+                    "string": "",
+                    "widget": "",
+                    "placeholder": "",
+                    "nolabel": false,
+                    "invisible": "",
+                    "readonly": "",
+                    "required": ""
+                  }
+                ]
+              },
+              {
+                "id": "7ef251da",
+                "kind": "group",
+                "string": "",
+                "invisible": "",
+                "children": [
+                  {
+                    "id": "7aee6327",
+                    "kind": "field",
+                    "fieldId": "repair_cost",
+                    "string": "",
+                    "widget": "",
+                    "placeholder": "",
+                    "nolabel": false,
+                    "invisible": "",
+                    "readonly": "",
+                    "required": ""
+                  },
+                  {
+                    "id": "f5ea6384",
+                    "kind": "field",
+                    "fieldId": "description",
+                    "string": "",
+                    "widget": "",
+                    "placeholder": "",
+                    "nolabel": false,
+                    "invisible": "",
+                    "readonly": "",
+                    "required": ""
+                  },
+                  {
+                    "id": "bda7fa2a",
+                    "kind": "field",
+                    "fieldId": "currency_id",
+                    "string": "",
+                    "widget": "",
+                    "placeholder": "",
+                    "nolabel": false,
+                    "invisible": "",
+                    "readonly": "",
+                    "required": ""
+                  },
+                  {
+                    "id": "2e4c74b9",
+                    "kind": "field",
+                    "fieldId": "technician_id",
+                    "string": "",
+                    "widget": "",
+                    "placeholder": "",
+                    "nolabel": false,
+                    "invisible": "",
+                    "readonly": "",
+                    "required": ""
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "ceeee521",
+            "kind": "notebook",
+            "pages": [
+              {
+                "id": "2c855a50",
+                "kind": "page",
+                "string": "Tags",
+                "invisible": "",
+                "children": [
+                  {
+                    "id": "2bd96d04",
+                    "kind": "field",
+                    "fieldId": "tag_ids",
+                    "string": "",
+                    "widget": "",
+                    "placeholder": "",
+                    "nolabel": true,
+                    "invisible": "",
+                    "readonly": "",
+                    "required": ""
+                  }
+                ]
+              },
+              {
+                "id": "9534918d",
+                "kind": "page",
+                "string": "Spare parts",
+                "invisible": "",
+                "children": [
+                  {
+                    "id": "154717c7",
+                    "kind": "field",
+                    "fieldId": "spare_part_ids",
+                    "string": "",
+                    "widget": "",
+                    "placeholder": "",
+                    "nolabel": true,
+                    "invisible": "",
+                    "readonly": "",
+                    "required": ""
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "buttons": [
+          {
+            "id": "ba56785f",
+            "string": "In progress",
+            "method": "action_in_progress",
+            "primary": true,
+            "invisible": "state != 'new'",
+            "confirm": "",
+            "setField": {
+              "fieldId": "state",
+              "value": "in_progress"
+            }
+          },
+          {
+            "id": "3002310b",
+            "string": "Repaired",
+            "method": "action_repaired",
+            "primary": true,
+            "invisible": "state != 'in_progress'",
+            "confirm": "",
+            "setField": {
+              "fieldId": "state",
+              "value": "repaired"
+            }
+          },
+          {
+            "id": "efe2733f",
+            "string": "Scrapped",
+            "method": "action_scrapped",
+            "primary": true,
+            "invisible": "state != 'repaired'",
+            "confirm": "",
+            "setField": {
+              "fieldId": "state",
+              "value": "scrapped"
+            }
+          },
+          {
+            "id": "56b416a4",
+            "string": "Back to New",
+            "method": "action_new",
+            "primary": false,
+            "invisible": "state == 'new'",
+            "confirm": "",
+            "setField": {
+              "fieldId": "state",
+              "value": "new"
+            }
+          }
+        ],
+        "smartButtons": []
+      }
+    },
+    {
+      "id": "61dc80ac",
+      "model": "x_equipment_maintenance.maintenance_request",
+      "type": "list",
+      "arch": {
+        "editable": "",
+        "columns": [
+          {
+            "id": "c4ea9a09",
+            "fieldId": "name",
+            "string": "",
+            "widget": "",
+            "optional": "",
+            "sum": false,
+            "invisible": "",
+            "readonly": "",
+            "required": ""
+          },
+          {
+            "id": "bb1ef3d1",
+            "fieldId": "equipment_id",
+            "string": "",
+            "widget": "",
+            "optional": "",
+            "sum": false,
+            "invisible": "",
+            "readonly": "",
+            "required": ""
+          },
+          {
+            "id": "7ce54c63",
+            "fieldId": "requested_by_id",
+            "string": "",
+            "widget": "",
+            "optional": "",
+            "sum": false,
+            "invisible": "",
+            "readonly": "",
+            "required": ""
+          },
+          {
+            "id": "68996715",
+            "fieldId": "request_date",
+            "string": "",
+            "widget": "",
+            "optional": "",
+            "sum": false,
+            "invisible": "",
+            "readonly": "",
+            "required": ""
+          },
+          {
+            "id": "65db1934",
+            "fieldId": "scheduled_date",
+            "string": "",
+            "widget": "",
+            "optional": "",
+            "sum": false,
+            "invisible": "",
+            "readonly": "",
+            "required": ""
+          },
+          {
+            "id": "845ab576",
+            "fieldId": "priority",
+            "string": "",
+            "widget": "",
+            "optional": "",
+            "sum": false,
+            "invisible": "",
+            "readonly": "",
+            "required": ""
+          },
+          {
+            "id": "50802548",
+            "fieldId": "repair_cost",
+            "string": "",
+            "widget": "",
+            "optional": "",
+            "sum": false,
+            "invisible": "",
+            "readonly": "",
+            "required": ""
+          },
+          {
+            "id": "153ebedd",
+            "fieldId": "state",
+            "string": "",
+            "widget": "badge",
+            "optional": "",
+            "sum": false,
+            "invisible": "",
+            "readonly": "",
+            "required": ""
+          }
+        ],
+        "decorations": {}
+      }
+    },
+    {
+      "id": "19857766",
+      "model": "x_equipment_maintenance.maintenance_request",
+      "type": "kanban",
+      "arch": {
+        "groupByFieldId": "state",
+        "expandGroups": true,
+        "titleFieldId": "name",
+        "cardFields": [
+          {
+            "id": "bb29e7ba",
+            "fieldId": "equipment_id",
+            "widget": ""
+          },
+          {
+            "id": "1ba3eb1e",
+            "fieldId": "request_date",
+            "widget": ""
+          },
+          {
+            "id": "37b30112",
+            "fieldId": "scheduled_date",
+            "widget": ""
+          }
+        ],
+        "tagsFieldId": "tag_ids",
+        "avatarFieldId": "requested_by_id",
+        "priorityFieldId": "priority",
+        "quickCreate": true
+      }
+    },
+    {
+      "id": "6c68eea4",
+      "model": "x_equipment_maintenance.maintenance_request",
+      "type": "calendar",
+      "arch": {
+        "dateStartFieldId": "scheduled_date",
+        "dateStopFieldId": "",
+        "allDayFieldId": "",
+        "colorFieldId": "requested_by_id",
+        "mode": "month",
+        "quickCreate": false,
+        "popoverFieldIds": [
+          "name",
+          "equipment_id",
+          "requested_by_id"
+        ]
+      }
+    },
+    {
+      "id": "e667764d",
+      "model": "x_equipment_maintenance.maintenance_request",
+      "type": "pivot",
+      "arch": {
+        "rowFieldIds": [
+          "state"
+        ],
+        "colFieldIds": [
+          "request_date"
+        ],
+        "measureFieldIds": [
+          "repair_cost"
+        ]
+      }
+    },
+    {
+      "id": "6b411690",
+      "model": "x_equipment_maintenance.maintenance_request",
+      "type": "graph",
+      "arch": {
+        "chart": "bar",
+        "stacked": false,
+        "groupFieldIds": [
+          "state"
+        ],
+        "measureFieldId": "repair_cost"
+      }
+    },
+    {
+      "id": "0276ca7b",
+      "model": "x_equipment_maintenance.maintenance_request",
+      "type": "search",
+      "arch": {
+        "fieldIds": [
+          "name",
+          "equipment_id",
+          "requested_by_id",
+          "priority",
+          "state"
+        ],
+        "groupByFieldIds": [
+          "equipment_id",
+          "requested_by_id",
+          "priority",
+          "state"
+        ],
+        "filters": []
+      }
+    },
+    {
+      "id": "e6526f1b",
+      "model": "x_equipment_maintenance.equipment_category",
+      "type": "form",
+      "arch": {
+        "statusbarFieldId": "",
+        "titleFieldId": "name",
+        "body": [],
+        "buttons": [],
+        "smartButtons": []
+      }
+    },
+    {
+      "id": "25059c47",
+      "model": "x_equipment_maintenance.equipment_category",
+      "type": "list",
+      "arch": {
+        "editable": "",
+        "columns": [
+          {
+            "id": "61b060f0",
+            "fieldId": "name",
+            "string": "",
+            "widget": "",
+            "optional": "",
+            "sum": false,
+            "invisible": "",
+            "readonly": "",
+            "required": ""
+          }
+        ],
+        "decorations": {}
+      }
+    },
+    {
+      "id": "76cf00a1",
+      "model": "x_equipment_maintenance.tag",
+      "type": "form",
+      "arch": {
+        "statusbarFieldId": "",
+        "titleFieldId": "name",
+        "body": [],
+        "buttons": [],
+        "smartButtons": []
+      }
+    },
+    {
+      "id": "01802bea",
+      "model": "x_equipment_maintenance.tag",
+      "type": "list",
+      "arch": {
+        "editable": "",
+        "columns": [
+          {
+            "id": "d40be805",
+            "fieldId": "name",
+            "string": "",
+            "widget": "",
+            "optional": "",
+            "sum": false,
+            "invisible": "",
+            "readonly": "",
+            "required": ""
+          }
+        ],
+        "decorations": {}
+      }
+    },
+    {
+      "id": "8b795cf3",
+      "model": "x_equipment_maintenance.spare_part",
+      "type": "form",
+      "arch": {
+        "statusbarFieldId": "",
+        "titleFieldId": "notes",
+        "body": [
+          {
+            "id": "f28931f3",
+            "kind": "group",
+            "string": "",
+            "invisible": "",
+            "children": [
+              {
+                "id": "1091e712",
+                "kind": "group",
+                "string": "",
+                "invisible": "",
+                "children": [
+                  {
+                    "id": "42965029",
+                    "kind": "field",
+                    "fieldId": "maintenance_request_id",
+                    "string": "",
+                    "widget": "",
+                    "placeholder": "",
+                    "nolabel": false,
+                    "invisible": "",
+                    "readonly": "",
+                    "required": ""
+                  },
+                  {
+                    "id": "9d26e25c",
+                    "kind": "field",
+                    "fieldId": "product_id",
+                    "string": "",
+                    "widget": "",
+                    "placeholder": "",
+                    "nolabel": false,
+                    "invisible": "",
+                    "readonly": "",
+                    "required": ""
+                  }
+                ]
+              },
+              {
+                "id": "9e7f0244",
+                "kind": "group",
+                "string": "",
+                "invisible": "",
+                "children": [
+                  {
+                    "id": "8490b84e",
+                    "kind": "field",
+                    "fieldId": "quantity",
+                    "string": "",
+                    "widget": "",
+                    "placeholder": "",
+                    "nolabel": false,
+                    "invisible": "",
+                    "readonly": "",
+                    "required": ""
+                  },
+                  {
+                    "id": "8abc57a9",
+                    "kind": "field",
+                    "fieldId": "notes",
+                    "string": "",
+                    "widget": "",
+                    "placeholder": "",
+                    "nolabel": false,
+                    "invisible": "",
+                    "readonly": "",
+                    "required": ""
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "buttons": [],
+        "smartButtons": []
+      }
+    },
+    {
+      "id": "3e8c8b7f",
+      "model": "x_equipment_maintenance.spare_part",
+      "type": "list",
+      "arch": {
+        "editable": "",
+        "columns": [
+          {
+            "id": "be21d54f",
+            "fieldId": "maintenance_request_id",
+            "string": "",
+            "widget": "",
+            "optional": "",
+            "sum": false,
+            "invisible": "",
+            "readonly": "",
+            "required": ""
+          },
+          {
+            "id": "6f2f7147",
+            "fieldId": "product_id",
+            "string": "",
+            "widget": "",
+            "optional": "",
+            "sum": false,
+            "invisible": "",
+            "readonly": "",
+            "required": ""
+          },
+          {
+            "id": "1c1248c6",
+            "fieldId": "quantity",
+            "string": "",
+            "widget": "",
+            "optional": "",
+            "sum": false,
+            "invisible": "",
+            "readonly": "",
+            "required": ""
+          },
+          {
+            "id": "7ebc14c3",
+            "fieldId": "notes",
+            "string": "",
+            "widget": "",
+            "optional": "",
+            "sum": false,
+            "invisible": "",
+            "readonly": "",
+            "required": ""
+          }
+        ],
+        "decorations": {}
+      }
+    },
+    {
+      "id": "7322e3f5",
+      "model": "x_equipment_maintenance.equipment_service",
+      "type": "form",
+      "arch": {
+        "statusbarFieldId": "",
+        "titleFieldId": "",
+        "body": [
+          {
+            "id": "e2ee4d84",
+            "kind": "group",
+            "string": "",
+            "invisible": "",
+            "children": [
+              {
+                "id": "68907e4a",
+                "kind": "group",
+                "string": "",
+                "invisible": "",
+                "children": [
+                  {
+                    "id": "18d1e32e",
+                    "kind": "field",
+                    "fieldId": "name",
+                    "string": "",
+                    "widget": "",
+                    "placeholder": "",
+                    "nolabel": false,
+                    "invisible": "",
+                    "readonly": "",
+                    "required": ""
+                  }
+                ]
+              },
+              {
+                "id": "d4eeee08",
+                "kind": "group",
+                "string": "",
+                "invisible": "",
+                "children": [
+                  {
+                    "id": "afd149cd",
+                    "kind": "field",
+                    "fieldId": "target_date",
+                    "string": "",
+                    "widget": "",
+                    "placeholder": "",
+                    "nolabel": false,
+                    "invisible": "",
+                    "readonly": "",
+                    "required": ""
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "buttons": [],
+        "smartButtons": []
+      }
+    },
+    {
+      "id": "151f0d8c",
+      "model": "x_equipment_maintenance.equipment_service",
+      "type": "list",
+      "arch": {
+        "editable": "",
+        "columns": [
+          {
+            "id": "311e5c5f",
+            "fieldId": "name",
+            "string": "",
+            "widget": "",
+            "optional": "",
+            "sum": false,
+            "invisible": "",
+            "readonly": "",
+            "required": ""
+          },
+          {
+            "id": "60844cc5",
+            "fieldId": "target_date",
+            "string": "",
+            "widget": "",
+            "optional": "",
+            "sum": false,
+            "invisible": "",
+            "readonly": "",
+            "required": ""
+          }
+        ],
+        "decorations": {}
+      }
+    },
+    {
+      "id": "34a712ab",
+      "model": "x_equipment_maintenance.equipment_service",
+      "type": "search",
+      "arch": {
+        "fieldIds": [
+          "name"
+        ],
+        "groupByFieldIds": [
+          "name"
+        ],
+        "filters": []
+      }
+    }
+  ],
+  "actions": [
+    {
+      "id": "ace58239",
+      "name": "Equipment",
+      "viewModes": [
+        "kanban",
+        "form",
+        "list"
+      ],
+      "domain": "",
+      "context": "",
+      "model": "x_equipment_maintenance.equipment"
+    },
+    {
+      "id": "ac0e188e",
+      "name": "Maintenance requests",
+      "viewModes": [
+        "kanban",
+        "form",
+        "list",
+        "calendar",
+        "pivot",
+        "graph"
+      ],
+      "domain": "",
+      "context": "",
+      "model": "x_equipment_maintenance.maintenance_request"
+    },
+    {
+      "id": "ac7c3186",
+      "name": "Equipment categories",
+      "viewModes": [
+        "list",
+        "form"
+      ],
+      "domain": "",
+      "context": "",
+      "model": "x_equipment_maintenance.equipment_category"
+    },
+    {
+      "id": "ac2fb815",
+      "name": "Tags",
+      "viewModes": [
+        "list",
+        "form"
+      ],
+      "domain": "",
+      "context": "",
+      "model": "x_equipment_maintenance.tag"
+    },
+    {
+      "id": "ac4f3e5f",
+      "name": "Equipment Services",
+      "viewModes": [
+        "list",
+        "form"
+      ],
+      "domain": "",
+      "context": "",
+      "model": "x_equipment_maintenance.equipment_service"
+    }
+  ],
+  "menus": [
+    {
+      "id": "mre58239",
+      "name": "Equipment Maintenance",
+      "parentId": null,
+      "actionId": "ace58239",
+      "sequence": 10
+    },
+    {
+      "id": "mne58239",
+      "name": "Equipment",
+      "parentId": "mre58239",
+      "actionId": "ace58239",
+      "sequence": 10
+    },
+    {
+      "id": "mn0e188e",
+      "name": "Maintenance requests",
+      "parentId": "mre58239",
+      "actionId": "ac0e188e",
+      "sequence": 20
+    },
+    {
+      "id": "mcmre582",
+      "name": "Configuration",
+      "parentId": "mre58239",
+      "actionId": null,
+      "sequence": 100
+    },
+    {
+      "id": "mn7c3186",
+      "name": "Equipment categories",
+      "parentId": "mcmre582",
+      "actionId": "ac7c3186",
+      "sequence": 10
+    },
+    {
+      "id": "mn2fb815",
+      "name": "Tags",
+      "parentId": "mcmre582",
+      "actionId": "ac2fb815",
+      "sequence": 20
+    },
+    {
+      "id": "mn4f3e5f",
+      "name": "Equipment Services",
+      "parentId": "mre58239",
+      "actionId": "ac4f3e5f",
+      "sequence": 40
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 // Problems that would stop the generated addon from installing, or make a view misbehave. Shown in Studio and on export.
 import {
-  type FormNode, type OdooApp, type OdooField, type OdooModel, type OdooView, NEEDS_VIEW, isDate, isGroupable, isNumeric, viewLabel, viewOf, FIELD_NAME, MAGIC_FIELDS, MODEL_NAME, MODULE_NAME, expressionNames, orderFields, fieldById, formFieldNodes, modelById, modelByName, accessOf, rolesOf, fieldEditableBy, fieldVisibleTo, mapExpressions,
+  type FormNode, type OdooApp, type OdooField, type OdooModel, type OdooView, NEEDS_VIEW, isDate, isGroupable, isNumeric, viewLabel, viewOf, FIELD_NAME, MAGIC_FIELDS, MODEL_NAME, MODULE_NAME, expressionNames, orderFields, fieldById, formFieldNodes, modelById, modelByName, accessOf, rolesOf, fieldEditableBy, fieldVisibleTo, mapExpressions, adminsOnly,
 } from "./studioModel";
 import { moduleOfModel, roleXmlIds, smartCountField, smartMethod } from "./generateAddon";
 import { conditionToDomain } from "./conditions";
@@ -238,18 +238,18 @@ function rolesProblems(app: OdooApp, add: (message: string, modelId?: string) =>
  */
 function fieldAccessProblems(app: OdooApp, add: (message: string, modelId?: string, fieldId?: string) => void) {
   for (const m of app.models) {
-    const hidden = m.fields.filter((f) => fieldVisibleTo(app, f).length);
+    const hidden = m.fields.filter((f) => fieldVisibleTo(app, f).length || adminsOnly(f.visibleTo));
     if (hidden.length) {
       const read = new Set<string>();
       mapExpressions(app, m.id, (e) => { expressionNames(e).forEach((n) => read.add(n)); return e; });
       for (const f of hidden) if (read.has(f.name))
-        add(`${m.name}.${f.name} is visible only to some roles, but a condition, row colour or filter reads it. Odoo refuses that view: remove the limit or the condition.`, m.id, f.id);
+        add(`${m.name}.${f.name} is visible only to ${adminsOnly(f.visibleTo) ? "Settings administrators" : "some roles"}, but a condition, row colour or filter reads it. Odoo refuses that view: remove the limit or the condition.`, m.id, f.id);
     }
     for (const f of m.fields) {
       const editors = fieldEditableBy(app, f);
-      if (!editors.length) continue;
+      if (!editors.length && !adminsOnly(f.editableBy)) continue;
       if (f.required && !f.default.trim() && !f.readonly)
-        add(`${m.name}.${f.name} is required but only ${editors.map((r) => r.name).join(", ")} may change it, so other roles can't create a record. Give it a default value or untick Required.`, m.id, f.id);
+        add(`${m.name}.${f.name} is required but only ${editors.length ? editors.map((r) => r.name).join(", ") : "Settings administrators"} may change it, so other roles can't create a record. Give it a default value or untick Required.`, m.id, f.id);
       const viewers = fieldVisibleTo(app, f);
       if (viewers.length && editors.some((r) => !viewers.includes(r)))
         add(`${m.name}.${f.name}: ${editors.filter((r) => !viewers.includes(r)).map((r) => r.name).join(", ")} may change it but not see it. Add them to Visible to.`, m.id, f.id);

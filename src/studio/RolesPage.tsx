@@ -1,10 +1,11 @@
 // Roles & access: the kinds of users of the module (Odoo user groups) and what each may do with every model's records:
 // create, read, update and delete. They are saved in the .vdoomodel and exported as security/security.xml (the groups)
 // and security/ir.model.access.csv (the rights).
+import { ask } from "../confirm";
 import { useState } from "react";
 import {
   type OdooApp, type OdooRole, type Perm, ODOO_GROUPS, PERMS, accessOf, addRole, removeRole, rolesOf,
-  fieldEditableBy, fieldVisibleTo, hasFieldAccess, setAccess, setOwn, updateRole,
+  adminsOnly, fieldEditableBy, fieldVisibleTo, hasFieldAccess, setAccess, setOwn, updateRole,
 } from "../odoo/studioModel";
 import { roleXmlIds } from "../odoo/generateAddon";
 import { CommitInput } from "./controls";
@@ -62,8 +63,8 @@ export function RolesPage({ app, onApp, onOpen, onOpenField }: { app: OdooApp; o
               : <span className="hint">—</span>}</td>
           <td className="sp-center">{r.ref ? <span className="hint">—</span>
             : <input type="checkbox" aria-label={`The administrator gets ${r.name}`} checked={r.admin} onChange={(e) => onApp(updateRole(app, r.id, { admin: e.target.checked }))} />}</td>
-          <td className="row-actions"><button className="pill-btn remove" aria-label={`Remove ${r.name}`} onClick={() => {
-            if (window.confirm(`Remove the role ${r.name} and its rights on every model?`)) onApp(removeRole(app, r.id));
+          <td className="row-actions"><button className="pill-btn remove" aria-label={`Remove ${r.name}`} onClick={async () => {
+            if (await ask(`Remove the role ${r.name} and its rights on every model?`)) onApp(removeRole(app, r.id));
           }}>× Remove</button></td>
         </tr>;
       })}</tbody>
@@ -132,7 +133,8 @@ export function RolesPage({ app, onApp, onOpen, onOpenField }: { app: OdooApp; o
             <td>{m.description || m.name}</td>
             <td>{onOpenField ? <button className="link" onClick={() => onOpenField(m.id, f.id)}>{f.string || f.name}</button> : f.string || f.name}
               <div><small className="hint"><code>{f.name}</code></small></div></td>
-            <td>{names(fieldVisibleTo(app, f))}</td><td>{names(fieldEditableBy(app, f))}</td>
+            <td>{adminsOnly(f.visibleTo) ? "Settings administrators only" : names(fieldVisibleTo(app, f))}</td>
+            <td>{adminsOnly(f.editableBy) ? "Settings administrators only" : names(fieldEditableBy(app, f))}</td>
           </tr>)}</tbody>
         </table> : <p className="hint">No field is limited yet.</p>;
       })()}

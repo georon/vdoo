@@ -24,8 +24,9 @@ function field(v: unknown): OdooField {
     selection: arr(r.selection).filter((p): p is [string, string] => Array.isArray(p) && typeof p[0] === "string" && typeof p[1] === "string").map(([k, l]) => [k, l]),
     comodel: str(r.comodel), inverseName: str(r.inverseName),
     ondelete: r.ondelete === "restrict" || r.ondelete === "cascade" ? r.ondelete : "set null", currencyField: str(r.currencyField),
-    ...(roleIds(r.visibleTo).length ? { visibleTo: roleIds(r.visibleTo) } : {}),
-    ...(roleIds(r.editableBy).length ? { editableBy: roleIds(r.editableBy) } : {}),
+    // An empty list is kept: only Settings administrators.
+    ...(Array.isArray(r.visibleTo) && (!r.visibleTo.length || roleIds(r.visibleTo).length) ? { visibleTo: roleIds(r.visibleTo) } : {}),
+    ...(Array.isArray(r.editableBy) && (!r.editableBy.length || roleIds(r.editableBy).length) ? { editableBy: roleIds(r.editableBy) } : {}),
     ...(str(r.note).trim() ? { note: str(r.note) } : {}),
   };
 }

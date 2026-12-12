@@ -1,4 +1,5 @@
 // The pivot designer: row and column groupings and the measures summed in each cell.
+import { ask } from "../confirm";
 import { type OdooView, type PivotArch, defaultPivot, fieldById, isGroupable, isNumeric, replaceView } from "../odoo/studioModel";
 import { FieldList, type ModelProps, ViewHead, labelOf, sampleGroups } from "./viewKit";
 
@@ -54,7 +55,7 @@ export function PivotDesigner({ app, model, view, onApp }: ModelProps<PivotView>
           empty="No column groups." hint="A date groups by month." onChange={(colFieldIds) => setArch({ ...arch, colFieldIds })} />
         <FieldList label="Measures" ids={arch.measureFieldIds} fields={model.fields} filter={(f) => isNumeric(f.ttype)}
           empty="None: the cells count records." hint="Number fields, summed in each cell." onChange={(measureFieldIds) => setArch({ ...arch, measureFieldIds })} />
-        <button className="btn ghost small" onClick={() => { if (window.confirm("Replace this pivot with the default settings?")) setArch(defaultPivot(model)); }}>Reset to the defaults</button>
+        <button className="btn ghost small" onClick={async () => { if (await ask("Replace this pivot with the default settings?")) setArch(defaultPivot(model)); }}>Reset to the defaults</button>
       </ViewHead>
     </aside>
   </div>;

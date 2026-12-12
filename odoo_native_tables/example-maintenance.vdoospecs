@@ -1,0 +1,535 @@
+{
+  "format": "vdoospecs",
+  "version": 1,
+  "name": "Equipment Maintenance",
+  "technicalName": "x_equipment_maintenance",
+  "summary": "Track equipment and the requests to repair it",
+  "description": "Employees report broken equipment. A technician schedules the repair, records the parts used and its cost, and marks it repaired or scrapped. Managers see costs by equipment and category.",
+  "category": "Services",
+  "odooVersion": "19.0",
+  "author": "vdoo",
+  "audience": "Every employee can report a problem. Technicians plan and do the repairs. The maintenance manager watches costs.",
+  "roles": [
+    {
+      "id": "r1a2b3c4",
+      "name": "Employee",
+      "description": "Reports problems and follows their requests",
+      "builtin": true,
+      "ref": "base.group_user"
+    },
+    {
+      "id": "r2a2b3c4",
+      "name": "Technician",
+      "description": "Schedules and records repairs",
+      "builtin": false,
+      "ref": ""
+    },
+    {
+      "id": "r3a2b3c4",
+      "name": "Manager",
+      "description": "Sees every request and the cost reports",
+      "builtin": false,
+      "ref": ""
+    }
+  ],
+  "goals": "No broken equipment forgotten; know what each machine costs to keep running.",
+  "depends": [
+    "hr",
+    "product"
+  ],
+  "entities": [
+    {
+      "id": "e58239c8",
+      "kind": "main",
+      "name": "Equipment",
+      "technicalName": "",
+      "description": "A machine or device the company owns and maintains.",
+      "match": "similar",
+      "nativeModel": "maintenance.equipment",
+      "fields": [
+        {
+          "id": "9014aaa3",
+          "label": "Name",
+          "name": "name",
+          "type": "char",
+          "required": true,
+          "target": "",
+          "options": "",
+          "notes": ""
+        },
+        {
+          "id": "79980aef",
+          "label": "Serial number",
+          "name": "",
+          "type": "char",
+          "required": false,
+          "target": "",
+          "options": "",
+          "notes": ""
+        },
+        {
+          "id": "d7d681d6",
+          "label": "Location",
+          "name": "",
+          "type": "char",
+          "required": false,
+          "target": "",
+          "options": "",
+          "notes": ""
+        },
+        {
+          "id": "04468369",
+          "label": "Purchase date",
+          "name": "",
+          "type": "date",
+          "required": false,
+          "target": "",
+          "options": "",
+          "notes": ""
+        },
+        {
+          "id": "05b03148",
+          "label": "Cost",
+          "name": "",
+          "type": "monetary",
+          "required": false,
+          "target": "",
+          "options": "",
+          "notes": ""
+        },
+        {
+          "id": "abff7d59",
+          "label": "Vendor",
+          "name": "",
+          "type": "many2one",
+          "required": false,
+          "target": "res.partner",
+          "options": "",
+          "notes": ""
+        }
+      ],
+      "usedBy": [],
+      "multiple": false,
+      "statuses": [],
+      "chatter": true,
+      "screens": [
+        "kanban",
+        "list",
+        "form",
+        "search"
+      ],
+      "defaultScreen": "kanban",
+      "hints": {
+        "groupBy": "lk7c3e58",
+        "dateStart": "",
+        "dateStop": "",
+        "measure": ""
+      },
+      "menu": "main",
+      "link": "",
+      "access": [
+        {
+          "roleId": "r1a2b3c4",
+          "create": false,
+          "read": true,
+          "write": false,
+          "unlink": false,
+          "own": false
+        },
+        {
+          "roleId": "r2a2b3c4",
+          "create": true,
+          "read": true,
+          "write": true,
+          "unlink": false,
+          "own": false
+        }
+      ]
+    },
+    {
+      "id": "0e188e29",
+      "kind": "main",
+      "name": "Maintenance request",
+      "technicalName": "",
+      "description": "A request to repair or service a piece of equipment.",
+      "match": "new",
+      "nativeModel": "",
+      "fields": [
+        {
+          "id": "c7a4d726",
+          "label": "Subject",
+          "name": "name",
+          "type": "char",
+          "required": true,
+          "target": "",
+          "options": "",
+          "notes": ""
+        },
+        {
+          "id": "b530355a",
+          "label": "Equipment",
+          "name": "",
+          "type": "many2one",
+          "required": true,
+          "target": "e58239c8",
+          "options": "",
+          "notes": ""
+        },
+        {
+          "id": "560a2e3a",
+          "label": "Requested by",
+          "name": "",
+          "type": "many2one",
+          "required": false,
+          "target": "res.users",
+          "options": "",
+          "notes": ""
+        },
+        {
+          "id": "2f12b528",
+          "label": "Request date",
+          "name": "",
+          "type": "date",
+          "required": false,
+          "target": "",
+          "options": "",
+          "notes": ""
+        },
+        {
+          "id": "174be483",
+          "label": "Scheduled date",
+          "name": "",
+          "type": "datetime",
+          "required": false,
+          "target": "",
+          "options": "",
+          "notes": ""
+        },
+        {
+          "id": "ee711c42",
+          "label": "Priority",
+          "name": "",
+          "type": "selection",
+          "required": false,
+          "target": "",
+          "options": "Low, Normal, High",
+          "notes": ""
+        },
+        {
+          "id": "7a0e6958",
+          "label": "Repair cost",
+          "name": "",
+          "type": "monetary",
+          "required": false,
+          "target": "",
+          "options": "",
+          "notes": ""
+        },
+        {
+          "id": "bac636a2",
+          "label": "Description",
+          "name": "",
+          "type": "text",
+          "required": false,
+          "target": "",
+          "options": "",
+          "notes": ""
+        }
+      ],
+      "usedBy": [],
+      "multiple": false,
+      "statuses": [
+        "New",
+        "In progress",
+        "Repaired",
+        "Scrapped"
+      ],
+      "chatter": true,
+      "screens": [
+        "kanban",
+        "list",
+        "form",
+        "calendar",
+        "pivot",
+        "graph",
+        "search"
+      ],
+      "defaultScreen": "kanban",
+      "hints": {
+        "groupBy": "st0e188e",
+        "dateStart": "174be483",
+        "dateStop": "",
+        "measure": "7a0e6958"
+      },
+      "menu": "main",
+      "link": "",
+      "access": [
+        {
+          "roleId": "r1a2b3c4",
+          "create": true,
+          "read": true,
+          "write": true,
+          "unlink": true,
+          "own": true
+        }
+      ]
+    },
+    {
+      "id": "7c318633",
+      "kind": "lookup",
+      "name": "Equipment category",
+      "technicalName": "",
+      "description": "Kinds of equipment, such as laptops, printers and vehicles.",
+      "match": "new",
+      "nativeModel": "",
+      "fields": [
+        {
+          "id": "5578071c",
+          "label": "Name",
+          "name": "name",
+          "type": "char",
+          "required": true,
+          "target": "",
+          "options": "",
+          "notes": ""
+        }
+      ],
+      "usedBy": [
+        "e58239c8"
+      ],
+      "multiple": false,
+      "statuses": [],
+      "chatter": false,
+      "screens": [
+        "list",
+        "form"
+      ],
+      "defaultScreen": "list",
+      "hints": {
+        "groupBy": "",
+        "dateStart": "",
+        "dateStop": "",
+        "measure": ""
+      },
+      "menu": "configuration",
+      "link": "",
+      "access": [
+        {
+          "roleId": "r1a2b3c4",
+          "create": false,
+          "read": true,
+          "write": false,
+          "unlink": false,
+          "own": false
+        }
+      ]
+    },
+    {
+      "id": "2fb8158a",
+      "kind": "lookup",
+      "name": "Tag",
+      "technicalName": "",
+      "description": "Free labels on requests.",
+      "match": "new",
+      "nativeModel": "",
+      "fields": [
+        {
+          "id": "06cf4d55",
+          "label": "Name",
+          "name": "name",
+          "type": "char",
+          "required": true,
+          "target": "",
+          "options": "",
+          "notes": ""
+        }
+      ],
+      "usedBy": [
+        "0e188e29"
+      ],
+      "multiple": true,
+      "statuses": [],
+      "chatter": false,
+      "screens": [
+        "list",
+        "form"
+      ],
+      "defaultScreen": "list",
+      "hints": {
+        "groupBy": "",
+        "dateStart": "",
+        "dateStop": "",
+        "measure": ""
+      },
+      "menu": "configuration",
+      "link": "",
+      "access": [
+        {
+          "roleId": "r1a2b3c4",
+          "create": false,
+          "read": true,
+          "write": false,
+          "unlink": false,
+          "own": false
+        }
+      ]
+    },
+    {
+      "id": "c5f92e3c",
+      "kind": "lookup",
+      "name": "Technician",
+      "technicalName": "",
+      "description": "The employee who does the repair.",
+      "match": "use",
+      "nativeModel": "hr.employee",
+      "fields": [],
+      "usedBy": [
+        "0e188e29"
+      ],
+      "multiple": false,
+      "statuses": [],
+      "chatter": false,
+      "screens": [
+        "list",
+        "form"
+      ],
+      "defaultScreen": "list",
+      "hints": {
+        "groupBy": "",
+        "dateStart": "",
+        "dateStop": "",
+        "measure": ""
+      },
+      "menu": "configuration",
+      "link": ""
+    },
+    {
+      "id": "620ebef0",
+      "kind": "supporting",
+      "name": "Spare part",
+      "technicalName": "",
+      "description": "A part used in a repair.",
+      "match": "new",
+      "nativeModel": "",
+      "fields": [
+        {
+          "id": "2d2fee69",
+          "label": "Product",
+          "name": "",
+          "type": "many2one",
+          "required": true,
+          "target": "product.product",
+          "options": "",
+          "notes": ""
+        },
+        {
+          "id": "c192e31c",
+          "label": "Quantity",
+          "name": "",
+          "type": "float",
+          "required": false,
+          "target": "",
+          "options": "",
+          "notes": ""
+        },
+        {
+          "id": "9bb289bc",
+          "label": "Notes",
+          "name": "",
+          "type": "char",
+          "required": false,
+          "target": "",
+          "options": "",
+          "notes": ""
+        }
+      ],
+      "usedBy": [],
+      "multiple": false,
+      "statuses": [],
+      "chatter": false,
+      "screens": [
+        "list",
+        "form"
+      ],
+      "defaultScreen": "list",
+      "hints": {
+        "groupBy": "",
+        "dateStart": "",
+        "dateStop": "",
+        "measure": ""
+      },
+      "menu": "none",
+      "link": "",
+      "access": [
+        {
+          "roleId": "r1a2b3c4",
+          "create": false,
+          "read": true,
+          "write": false,
+          "unlink": false,
+          "own": false
+        }
+      ]
+    },
+    {
+      "id": "4f3e5fbc",
+      "kind": "main",
+      "name": "equipment_service",
+      "technicalName": "",
+      "description": "",
+      "match": "new",
+      "nativeModel": "",
+      "fields": [
+        {
+          "id": "a11cd6fe",
+          "label": "equipment",
+          "name": "name",
+          "type": "many2one",
+          "required": true,
+          "target": "e58239c8",
+          "options": "",
+          "notes": ""
+        },
+        {
+          "id": "c6e76631",
+          "label": "target_date",
+          "name": "",
+          "type": "datetime",
+          "required": false,
+          "target": "",
+          "options": "",
+          "notes": ""
+        }
+      ],
+      "usedBy": [],
+      "multiple": false,
+      "statuses": [],
+      "chatter": true,
+      "screens": [
+        "list",
+        "form",
+        "search"
+      ],
+      "defaultScreen": "list",
+      "hints": {
+        "groupBy": "",
+        "dateStart": "",
+        "dateStop": "",
+        "measure": ""
+      },
+      "menu": "main",
+      "link": ""
+    }
+  ],
+  "relations": [
+    {
+      "id": "a1b2c3d4",
+      "masterId": "0e188e29",
+      "detailId": "620ebef0",
+      "label": "Spare parts",
+      "cascade": true
+    }
+  ],
+  "links": [],
+  "openQuestions": "Should scrapped equipment be archived automatically?"
+}

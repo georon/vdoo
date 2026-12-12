@@ -1,4 +1,4 @@
-/* The editor in VS Code's colours and font. VS Code sets these variables on the webview's <html> for the current theme. */
+/* The editors in VS Code's colours and font. VS Code sets these variables on the webview's <html> for the current theme. */
 body[class*="vscode-"] {
   --bg: var(--vscode-editor-background);
   --panel: var(--vscode-sideBar-background, var(--vscode-editor-background));
@@ -15,8 +15,6 @@ body[class*="vscode-"] {
   font-family: var(--vscode-font-family);
   font-size: var(--vscode-font-size);
 }
-.er-banner { padding: 6px 12px; font-size: 12px; color: var(--text); background: var(--vscode-inputValidation-infoBackground, var(--panel-2));
-  border-bottom: 1px solid var(--vscode-inputValidation-infoBorder, var(--border)); }
-.er-check { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--text-2); }
-.er-invalid { max-width: 640px; margin: 40px auto; padding: 0 20px; }
-.er-invalid p { color: var(--text-2); white-space: pre-wrap; }
+/* Shown instead of the editor when the file can't be read. */
+.vs-invalid { max-width: 640px; margin: 40px auto; padding: 0 20px; }
+.vs-invalid p { color: var(--text-2); white-space: pre-wrap; }

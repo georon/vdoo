@@ -1,4 +1,5 @@
 // The calendar designer: which dates place a record, its colour, the default range and the popover's fields.
+import { ask } from "../confirm";
 import { type CalendarArch, type CalendarMode, type OdooView, CALENDAR_MODES, defaultCalendar, fieldById, isDate, isGroupable, replaceView } from "../odoo/studioModel";
 import { Check, Prop } from "./controls";
 import { sampleValue } from "./preview";
@@ -54,7 +55,7 @@ export function CalendarDesigner({ app, model, view, onApp }: ModelProps<Calenda
         <Check label="Quick create (type a name on a day)" checked={arch.quickCreate} onChange={(quickCreate) => setArch({ ...arch, quickCreate })} />
         <FieldList label="Popover fields" ids={arch.popoverFieldIds} fields={model.fields} filter={(f) => f.ttype !== "one2many" && f.ttype !== "html"}
           hint="Shown when someone clicks an event." onChange={(popoverFieldIds) => setArch({ ...arch, popoverFieldIds })} />
-        <button className="btn ghost small" onClick={() => { if (window.confirm("Replace this calendar with the default settings?")) setArch(defaultCalendar(model)); }}>Reset to the defaults</button>
+        <button className="btn ghost small" onClick={async () => { if (await ask("Replace this calendar with the default settings?")) setArch(defaultCalendar(model)); }}>Reset to the defaults</button>
       </ViewHead>
     </aside>
   </div>;

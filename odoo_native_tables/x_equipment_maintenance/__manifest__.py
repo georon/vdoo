@@ -1,0 +1,23 @@
+{
+    "name": "Equipment Maintenance",
+    "summary": "Track equipment and the requests to repair it",
+    "version": "19.0.1.0",
+    "category": "Services",
+    "author": "vdoo",
+    "license": "LGPL-3",
+    "depends": ["base", "hr", "mail", "product"],
+    "data": [
+        "security/security.xml",
+        "security/ir.model.access.csv",
+        "security/rules.xml",
+        "views/x_equipment_maintenance_equipment_views.xml",
+        "views/x_equipment_maintenance_equipment_category_views.xml",
+        "views/x_equipment_maintenance_equipment_service_views.xml",
+        "views/x_equipment_maintenance_maintenance_request_views.xml",
+        "views/x_equipment_maintenance_spare_part_views.xml",
+        "views/x_equipment_maintenance_tag_views.xml",
+        "views/menus.xml",
+    ],
+    "application": True,
+    "installable": True,
+}

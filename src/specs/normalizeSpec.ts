@@ -48,6 +48,7 @@ function entity(v: unknown, id: (v: unknown) => string, fieldId: (v: unknown) =>
     hints: { groupBy: str(h.groupBy), dateStart: str(h.dateStart), dateStop: str(h.dateStop), measure: str(h.measure) },
     menu: oneOf<MenuPlace>(r.menu, MENU_PLACES.map((m) => m.place), kind === "main" ? "main" : kind === "lookup" ? "configuration" : "none"),
     link: str(r.link),
+    ...(str(r.source).trim() ? { source: str(r.source).trim() } : {}),
     ...(Array.isArray(r.access) ? { access: r.access.map((x) => { const a = obj(x);
       return { roleId: str(a.roleId), create: bool(a.create), read: bool(a.read), write: bool(a.write), unlink: bool(a.unlink), own: bool(a.own) }; }).filter((a) => a.roleId) } : {}),
     ...(arr(r.fieldAccess).length ? { fieldAccess: arr(r.fieldAccess).map((x) => { const a = obj(x);

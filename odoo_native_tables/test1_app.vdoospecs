@@ -1,0 +1,174 @@
+{
+  "format": "vdoospecs",
+  "version": 1,
+  "name": "test1_app",
+  "technicalName": "eb_test1_app",
+  "summary": "Test app 1",
+  "description": "App to test creatng and exporting specs",
+  "category": "Custom",
+  "odooVersion": "19.0",
+  "author": "",
+  "audience": "",
+  "roles": [
+    {
+      "id": "fa2e220e",
+      "name": "User",
+      "description": "Creates and follows their own records",
+      "builtin": true,
+      "ref": "base.group_user"
+    }
+  ],
+  "goals": "",
+  "depends": [],
+  "entities": [
+    {
+      "id": "f5b01743",
+      "kind": "main",
+      "name": "Contact",
+      "technicalName": "",
+      "description": "",
+      "match": "use",
+      "nativeModel": "res.partner",
+      "fields": [],
+      "usedBy": [],
+      "multiple": false,
+      "statuses": [],
+      "chatter": false,
+      "screens": [
+        "list",
+        "form",
+        "search"
+      ],
+      "defaultScreen": "list",
+      "hints": {
+        "groupBy": "",
+        "dateStart": "",
+        "dateStop": "",
+        "measure": ""
+      },
+      "menu": "none",
+      "link": ""
+    },
+    {
+      "id": "784637bf",
+      "kind": "main",
+      "name": "test1",
+      "technicalName": "",
+      "description": "",
+      "match": "new",
+      "nativeModel": "",
+      "fields": [
+        {
+          "id": "bf686147",
+          "label": "name",
+          "name": "name",
+          "type": "char",
+          "required": true,
+          "target": "",
+          "options": "",
+          "notes": ""
+        },
+        {
+          "id": "075acb18",
+          "label": "dob",
+          "name": "",
+          "type": "date",
+          "required": false,
+          "target": "",
+          "options": "",
+          "notes": ""
+        },
+        {
+          "id": "6d892b00",
+          "label": "profession",
+          "name": "",
+          "type": "char",
+          "required": false,
+          "target": "",
+          "options": "",
+          "notes": ""
+        }
+      ],
+      "usedBy": [],
+      "multiple": false,
+      "statuses": [],
+      "chatter": true,
+      "screens": [
+        "list",
+        "form",
+        "search"
+      ],
+      "defaultScreen": "list",
+      "hints": {
+        "groupBy": "",
+        "dateStart": "",
+        "dateStop": "",
+        "measure": ""
+      },
+      "menu": "main",
+      "link": ""
+    },
+    {
+      "id": "3bba54a7",
+      "kind": "main",
+      "name": "test1_detail",
+      "technicalName": "",
+      "description": "",
+      "match": "new",
+      "nativeModel": "",
+      "fields": [
+        {
+          "id": "2ed46452",
+          "label": "test1",
+          "name": "name",
+          "type": "many2one",
+          "required": true,
+          "target": "784637bf",
+          "options": "",
+          "notes": ""
+        },
+        {
+          "id": "f3b514be",
+          "label": "phone_type",
+          "name": "",
+          "type": "selection",
+          "required": false,
+          "target": "",
+          "options": "mobile, office, home",
+          "notes": ""
+        },
+        {
+          "id": "0d196c3c",
+          "label": "phone",
+          "name": "",
+          "type": "char",
+          "required": false,
+          "target": "",
+          "options": "",
+          "notes": ""
+        }
+      ],
+      "usedBy": [],
+      "multiple": false,
+      "statuses": [],
+      "chatter": false,
+      "screens": [
+        "list",
+        "form",
+        "search"
+      ],
+      "defaultScreen": "list",
+      "hints": {
+        "groupBy": "",
+        "dateStart": "",
+        "dateStop": "",
+        "measure": ""
+      },
+      "menu": "main",
+      "link": ""
+    }
+  ],
+  "relations": [],
+  "links": [],
+  "openQuestions": ""
+}

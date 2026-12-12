@@ -1,3 +1,4 @@
+import { ask } from "../confirm";
 import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
 import {
   type ButtonNode, type FieldNode, type FormArch, type FormNode, type OdooApp, type OdooField, type OdooModel, type OdooView, type PageNode, type SmartButton, type TType,
@@ -262,8 +263,8 @@ export function FormDesigner({ app, model, view, onApp }: { app: OdooApp; model:
       <p className="hint">Drag fields and components from the left onto the form, or click one to add it at the end (or into the selected group or tab).
         Click anything on the form to change it; press Delete to remove it.</p>
       <Check label="Chatter (messages, followers, tracking)" checked={model.chatter} onChange={(chatter) => onApp(replaceModel(app, { ...model, chatter }))} />
-      <button className="btn ghost small" onClick={() => {
-        if (!window.confirm("Replace this form with the default layout?")) return;
+      <button className="btn ghost small" onClick={async () => {
+        if (!await ask("Replace this form with the default layout?")) return;
         const d = defaultForm(model);
         setArch({ ...arch, body: d.body, titleFieldId: d.titleFieldId, statusbarFieldId: d.statusbarFieldId });
       }}>Reset to the default layout</button></>;
@@ -288,8 +289,8 @@ export function FormDesigner({ app, model, view, onApp }: { app: OdooApp; model:
         {move}
         {f && <><h4>Field (everywhere)</h4>
           <FieldProps app={app} model={model} field={f} onChange={(field) => onApp(replaceField(app, model.id, field))} />
-          <button className="btn ghost small danger-text" onClick={() => {
-            if (window.confirm(`Delete the field ${f.name} from the model and every view?`)) { onApp(removeField(app, model.id, f.id)); setSel(null); }
+          <button className="btn ghost small danger-text" onClick={async () => {
+            if (await ask(`Delete the field ${f.name} from the model and every view?`)) { onApp(removeField(app, model.id, f.id)); setSel(null); }
           }}>Delete the field</button></>}</>;
     }
     if (selectedNode.kind === "group") return <>{header("Group", remove)}

@@ -1,0 +1,198 @@
+{
+  "name": "vdoo-specs",
+  "displayName": "vdoo Odoo Apps",
+  "description": "Plan an Odoo app step by step in a .vdoospecs interview, build its models and views, design the views in Studio, and export the Odoo addon.",
+  "version": "0.1.0",
+  "publisher": "georon",
+  "license": "MIT",
+  "icon": "icon.png",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/georon/vdoo.git",
+    "directory": "vscode/specs"
+  },
+  "homepage": "https://github.com/georon/vdoo/tree/main/vscode/specs#readme",
+  "bugs": {
+    "url": "https://github.com/georon/vdoo/issues"
+  },
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "odoo",
+    "specs",
+    "requirements",
+    "interview",
+    "studio",
+    "addon"
+  ],
+  "main": "./dist/extension.cjs",
+  "activationEvents": [],
+  "contributes": {
+    "customEditors": [
+      {
+        "viewType": "vdoo.specs",
+        "displayName": "vdoo App Specs",
+        "selector": [
+          {
+            "filenamePattern": "*.vdoospecs"
+          }
+        ],
+        "priority": "default"
+      },
+      {
+        "viewType": "vdoo.studio",
+        "displayName": "vdoo Studio",
+        "selector": [
+          {
+            "filenamePattern": "*.vdooview"
+          }
+        ],
+        "priority": "default"
+      }
+    ],
+    "languages": [
+      {
+        "id": "json",
+        "extensions": [
+          ".vdoospecs",
+          ".vdooview"
+        ]
+      }
+    ],
+    "commands": [
+      {
+        "command": "vdoo.specs.new",
+        "title": "New Odoo App Specs",
+        "category": "vdoo",
+        "icon": "$(new-file)"
+      },
+      {
+        "command": "vdoo.specs.newFile",
+        "title": "Odoo App Specs",
+        "category": "vdoo"
+      },
+      {
+        "command": "vdoo.specs.openSample",
+        "title": "Open the Example App Specs",
+        "category": "vdoo"
+      },
+      {
+        "command": "vdoo.specs.openAsText",
+        "title": "Show the Specs as JSON",
+        "category": "vdoo",
+        "icon": "$(json)"
+      },
+      {
+        "command": "vdoo.specs.openAsSpecs",
+        "title": "Show as App Specs",
+        "category": "vdoo",
+        "icon": "$(checklist)"
+      },
+      {
+        "command": "vdoo.studio.export",
+        "title": "Export Odoo Addon…",
+        "category": "vdoo",
+        "icon": "$(package)"
+      },
+      {
+        "command": "vdoo.studio.openAsText",
+        "title": "Show the Views as JSON",
+        "category": "vdoo",
+        "icon": "$(json)"
+      },
+      {
+        "command": "vdoo.studio.openInStudio",
+        "title": "Open in Studio",
+        "category": "vdoo",
+        "icon": "$(layout)"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "vdoo.specs.openAsText",
+          "when": "activeCustomEditorId == vdoo.specs",
+          "group": "navigation"
+        },
+        {
+          "command": "vdoo.specs.openAsSpecs",
+          "when": "resourceExtname == .vdoospecs && !activeCustomEditorId",
+          "group": "navigation"
+        },
+        {
+          "command": "vdoo.studio.export",
+          "when": "activeCustomEditorId == vdoo.studio",
+          "group": "navigation@1"
+        },
+        {
+          "command": "vdoo.studio.openAsText",
+          "when": "activeCustomEditorId == vdoo.studio",
+          "group": "navigation@2"
+        },
+        {
+          "command": "vdoo.studio.openInStudio",
+          "when": "resourceExtname == .vdooview && !activeCustomEditorId",
+          "group": "navigation"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "vdoo.specs.openAsText",
+          "when": "activeCustomEditorId == vdoo.specs"
+        },
+        {
+          "command": "vdoo.specs.openAsSpecs",
+          "when": "resourceExtname == .vdoospecs"
+        },
+        {
+          "command": "vdoo.specs.newFile",
+          "when": "false"
+        },
+        {
+          "command": "vdoo.studio.export",
+          "when": "activeCustomEditorId == vdoo.studio"
+        },
+        {
+          "command": "vdoo.studio.openAsText",
+          "when": "activeCustomEditorId == vdoo.studio"
+        },
+        {
+          "command": "vdoo.studio.openInStudio",
+          "when": "resourceExtname == .vdooview"
+        }
+      ],
+      "file/newFile": [
+        {
+          "command": "vdoo.specs.newFile",
+          "group": "file"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "vdoo.specs.openAsSpecs",
+          "when": "resourceExtname == .vdoospecs",
+          "group": "navigation@20"
+        },
+        {
+          "command": "vdoo.specs.openAsText",
+          "when": "resourceExtname == .vdoospecs",
+          "group": "navigation@21"
+        },
+        {
+          "command": "vdoo.studio.openInStudio",
+          "when": "resourceExtname == .vdooview",
+          "group": "navigation@22"
+        },
+        {
+          "command": "vdoo.studio.openAsText",
+          "when": "resourceExtname == .vdooview",
+          "group": "navigation@23"
+        }
+      ]
+    }
+  }
+}

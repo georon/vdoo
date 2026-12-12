@@ -1,4 +1,5 @@
 // The kanban designer: columns by a selection or many2one, cards with a title, field lines, tags, priority and assignee.
+import { ask } from "../confirm";
 import { useRef, useState } from "react";
 import {
   type KanbanArch, type KanbanCardField, type OdooView, type TType, TTYPES, addField, defaultKanban, fieldById, kanbanCardField, removeField, replaceField, replaceView,
@@ -90,7 +91,7 @@ export function KanbanDesigner({ app, model, view, onApp }: ModelProps<KanbanVie
         <FieldSelect label="Assignee avatar" value={arch.avatarFieldId} fields={model.fields} filter={(f) => f.ttype === "many2one" && f.comodel === "res.users"}
           hint="A many2one to res.users." onChange={(avatarFieldId) => setArch({ ...arch, avatarFieldId })} />
         <p className="hint">Add more lines to the card from the left; click a line to change or remove it.</p>
-        <button className="btn ghost small" onClick={() => { if (window.confirm("Replace this kanban with the default layout?")) setArch(defaultKanban(model)); }}>Reset to the default layout</button>
+        <button className="btn ghost small" onClick={async () => { if (await ask("Replace this kanban with the default layout?")) setArch(defaultKanban(model)); }}>Reset to the default layout</button>
       </ViewHead>}
     </aside>
   </div>;
@@ -111,7 +112,7 @@ export function KanbanDesigner({ app, model, view, onApp }: ModelProps<KanbanVie
       </div>
       {f && <><h4>Field (everywhere)</h4>
         <FieldProps app={app} model={model} field={f} onChange={(next) => onApp(replaceField(app, model.id, next))} />
-        <button className="btn ghost small danger-text" onClick={() => { if (window.confirm(`Delete the field ${f.name} from the model and every view?`)) { onApp(removeField(app, model.id, f.id)); setSel(null); } }}>Delete the field</button></>}
+        <button className="btn ghost small danger-text" onClick={async () => { if (await ask(`Delete the field ${f.name} from the model and every view?`)) { onApp(removeField(app, model.id, f.id)); setSel(null); } }}>Delete the field</button></>}
     </>;
   }
 }

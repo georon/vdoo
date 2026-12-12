@@ -65,21 +65,32 @@ npm run app                             # build, then start the desktop app
 `npm start` starts it again without rebuilding. `npm run dev` serves the editor in a browser (no AI there).
 To build installers for this computer's platform: `npm run dist:win`, `npm run dist:mac` or `npm run dist:linux`.
 
-## VS Code extension (ER diagrams only)
+## VS Code extensions
 
-`vscode/` is a VS Code extension that opens `.vdoomodel` files in the ER diagram editor, without Odoo, Electron or AI.
-It reuses the editor in `src/er/` and the model in `src/model.ts`. A test (`src/er/isolation.test.ts`) fails if the
-extension starts loading Odoo, Electron or AI code.
+`vscode/` holds two VS Code extensions, each installed on its own, and the code they share:
+
+| Folder | Extension | Opens |
+|---|---|---|
+| `vscode/er/` | vdoo ER Diagrams (`vdoo-er`) | `.vdoomodel` files in the ER diagram editor (`src/er/`), without Odoo, Electron or AI |
+| `vscode/specs/` | vdoo Odoo Apps (`vdoo-specs`) | `.vdoospecs` files in the specs interview (`src/specs/SpecsView.tsx`), and `.vdooview` files in Studio (`src/studio/`), which builds from the specs and exports the addon; without Electron or AI |
+| `vscode/shared/` | — | the document sync between VS Code and a webview, theme, confirm dialogs, vite configs |
+
+Tests (`src/er/isolation.test.ts`, `src/specs/isolation.test.ts`) fail if an extension starts loading code it mustn't.
 
 ```
-npm run vscode:build     # type-check, then bundle the webview and the extension into vscode/dist
-npm run vscode:package   # ...and make vscode/vdoo-er.vsix
-code --install-extension vscode/vdoo-er.vsix
+npm run vscode:build     # type-check, then bundle each extension into vscode/<name>/dist
+npm run vscode:package   # ...and make vscode/er/vdoo-er.vsix and vscode/specs/vdoo-specs.vsix
+code --install-extension vscode/er/vdoo-er.vsix
+code --install-extension vscode/specs/vdoo-specs.vsix
 ```
 
-To debug it, open this folder in VS Code and run **Run the ER diagram extension** (F5). VS Code owns the document, so
-Save, Undo and Redo, and source control work as they do for text. Model files with Odoo models open read-only, and
-their `odoo` part is never changed.
+`vscode:er:build`, `vscode:specs:build`, `vscode:er:package` and `vscode:specs:package` do one of them. To debug one,
+open this folder in VS Code and run **Run the ER diagram extension** or **Run the specs extension** (F5). VS Code owns
+the document, so Save, Undo and Redo, and source control work as they do for text. Model files with Odoo models open
+read-only, and their `odoo` part is never changed. "Grill me" stays in the desktop app.
+
+To add another editor, copy `vscode/specs/`'s shape: a `package.json`, a provider that calls `hostTextDocument`
+(`shared/host.ts`), and a webview that calls `useTextDocument` (`shared/bridge.ts`).
 
 ## AI providers
 

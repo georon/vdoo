@@ -1,4 +1,5 @@
 // The search view designer: the fields the search box looks in, predefined filters and the Group By options.
+import { ask } from "../confirm";
 import { useState } from "react";
 import { type OdooView, type SearchArch, type SearchFilter, defaultSearch, fieldById, isDate, isGroupable, replaceView, searchFilter, viewOf } from "../odoo/studioModel";
 import { conditionToDomain } from "../odoo/conditions";
@@ -54,8 +55,8 @@ export function SearchDesigner({ app, model, view, onApp }: ModelProps<SearchVie
         </fieldset>
         <FieldList label="Group By" ids={arch.groupByFieldIds} fields={model.fields} filter={(f) => isGroupable(f.ttype)}
           onChange={(groupByFieldIds) => setArch({ ...arch, groupByFieldIds })} />
-        <button className="btn ghost small" onClick={() => {
-          if (window.confirm("Replace this search view with the default one?")) setArch(defaultSearch(model, viewOf(app, model.id, "list")?.arch));
+        <button className="btn ghost small" onClick={async () => {
+          if (await ask("Replace this search view with the default one?")) setArch(defaultSearch(model, viewOf(app, model.id, "list")?.arch));
         }}>Reset to the default</button>
       </ViewHead>}
     </aside>

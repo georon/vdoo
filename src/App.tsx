@@ -6,8 +6,8 @@ import { AiPanel } from "./AiPanel";
 import { Settings } from "./Settings";
 import { LocalOdooDialog } from "./LocalOdoo";
 import { type ImportNote, ImportReport } from "./ImportReport";
-import { dirName, isAbsolutePath, joinViews, parseViews, relativePath, resolvePath, serializeViews } from "./odoo/viewFile";
-import { applyLinkedViews, copyIntoSpec, refreshLinked } from "./specs/fromModels";
+import { dirName, isAbsolutePath, parseViews, relativePath, resolvePath, serializeViews } from "./odoo/viewFile";
+import { bringInMessage, bringIntoSpec } from "./specs/fromModels";
 import { importOdooFiles } from "./odoo/importOdoo";
 import { type Schema, emptySchema, newTable, tableById, validate } from "./model";
 import { deserialize, serialize } from "./odoo/modelFile";
@@ -33,7 +33,9 @@ import { type Theme, THEMES, applyTheme, savedTheme } from "./theme";
 import { SpecsView } from "./specs/SpecsView";
 import { type AppSpec, type SpecLink, entitiesOf, newSpec, serializeSpec } from "./specs/specModel";
 import { parseSpec } from "./specs/normalizeSpec";
-import { specProblems, specToApp } from "./specs/buildApp";
+import { appFromFile } from "./specs/readModels";
+import { appFromSpec } from "./specs/appFiles";
+import { specProblems } from "./specs/buildApp";
 import { exampleSpecs } from "./specs/exampleSpecs";
 import { type StepId, STEPS, stepIndex } from "./specs/questions";
 import { grillPrompt } from "./specs/specAi";
@@ -193,7 +195,7 @@ export function App() {
   const readModule = async (file: SchemaFile): Promise<{ app: OdooApp; models: Schema | null; model: FileRef | null; notes: string[] }> => {
     if (!isViewFile(file.name)) {
       const schema = deserialize(file.text);
-      return { app: schema.odoo ?? schemaToApp(schema, schema.name), models: schema, model: { path: file.path, name: file.name }, notes: [] };
+      return { app: appFromFile(file).app, models: schema, model: { path: file.path, name: file.name }, notes: [] };
     }
     const part = parseViews(file.text);
     let models: Schema | null = null, model: FileRef | null = null;
@@ -209,9 +211,8 @@ export function App() {
         catch (e) { notes.push(`Couldn't read ${linked.name}: ${e instanceof Error ? e.message : "unreadable file"}`); }
       }
     } else if (part.model) notes.push(`The models are in ${part.model}; open the views in the desktop app to load them.`);
-    const base = models?.odoo ?? { ...newApp(part.name || stem(file.name)), models: [], views: [], actions: [], menus: [] };
-    const joined = joinViews({ ...base, views: [], actions: [], menus: [] }, part);
-    return { app: joined.app, models, model, notes: [...notes, ...joined.warnings] };
+    const joined = appFromFile(file, models && { name: model?.name ?? "", schema: models });
+    return { app: joined.app, models, model, notes: [...notes, ...joined.notes] };
   };
 
   /** Opens a .vdooview: its views, with the models of the .vdoomodel it links to, go to the Studio tabs. */
@@ -564,10 +565,9 @@ export function App() {
     if (!mod.app.models.length) { setNotice(`${file.name} has no models to bring in.`); return; }
     const ref: SpecLink | undefined = link ? { id: newId(), kind: isViewFile(file.name) ? "vdooview" : "vdoomodel", name: file.name,
       path: specFile?.path ? relativePath(dirName(specFile.path), file.path) : file.path } : undefined;
-    const next = copyIntoSpec(spec, mod.app, ref);
+    const { spec: next, renamed } = bringIntoSpec(spec, mod.app, ref);
     ph.commit(next);
-    const count = mod.app.models.length;
-    setNotice(`${link ? "Linked" : "Copied"} ${count} model${count === 1 ? "" : "s"} from ${file.name}${link ? ". Each build reads the file again." : "."}`);
+    setNotice(bringInMessage(link, mod.app.models.length, file.name, renamed));
   };
   const closeSpecs = () => {
     if (!spec || !confirmDiscardSpecs()) return;
@@ -591,9 +591,9 @@ export function App() {
       try { linked.set(l.id, (await readModule(found)).app); }
       catch (e) { notes.push({ file: l.name, message: `Couldn't read it (${e instanceof Error ? e.message : "unreadable"}). Its entities were built as they are.` }); }
     }
-    source = refreshLinked(spec, linked);
+    const views = appFromSpec(spec, linked);
+    source = views.spec;
     if (source !== spec) ph.commit(source);
-    const views = applyLinkedViews(specToApp(source), source, linked);
     const next = views.app;
     notes.push(...views.warnings.map((message) => ({ file: "Linked views", message })));
     if (!loadApp(next)) return;

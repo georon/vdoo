@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="x_equipment_maintenance_spare_part_view_list" model="ir.ui.view">
+        <field name="name">x_equipment_maintenance.spare_part.list</field>
+        <field name="model">x_equipment_maintenance.spare_part</field>
+        <field name="arch" type="xml">
+            <list string="Spare part">
+                <field name="maintenance_request_id"/>
+                <field name="product_id"/>
+                <field name="quantity"/>
+                <field name="notes"/>
+            </list>
+        </field>
+    </record>
+    <record id="x_equipment_maintenance_spare_part_view_form" model="ir.ui.view">
+        <field name="name">x_equipment_maintenance.spare_part.form</field>
+        <field name="model">x_equipment_maintenance.spare_part</field>
+        <field name="arch" type="xml">
+            <form string="Spare part">
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="notes" placeholder="Notes"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="maintenance_request_id"/>
+                            <field name="product_id"/>
+                        </group>
+                        <group>
+                            <field name="quantity"/>
+                            <field name="notes"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="x_equipment_maintenance_spare_part_view_search" model="ir.ui.view">
+        <field name="name">x_equipment_maintenance.spare_part.search</field>
+        <field name="model">x_equipment_maintenance.spare_part</field>
+        <field name="arch" type="xml">
+            <search string="Spare part">
+                <field name="maintenance_request_id"/>
+                <field name="product_id"/>
+                <field name="notes"/>
+                <filter name="groupby_maintenance_request_id" string="Maintenance request" context="{'group_by': 'maintenance_request_id'}"/>
+                <filter name="groupby_product_id" string="Product" context="{'group_by': 'product_id'}"/>
+            </search>
+        </field>
+    </record>
+</odoo>

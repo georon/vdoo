@@ -3,6 +3,7 @@
 import * as vscode from "vscode";
 import { ErEditorProvider } from "./ErEditorProvider";
 import { VdooView } from "./VdooView";
+import { type Target, createFile, openSample, reopen } from "../../shared/host";
 
 type ExportKind = "mermaid" | "sql" | "svg";
 
@@ -34,7 +35,7 @@ export function activate(context: vscode.ExtensionContext) {
     vscode.commands.registerCommand("vdoo.showMenu", showMenu),
     vscode.commands.registerCommand("vdoo.newErDiagram", newDiagram),
     vscode.commands.registerCommand("vdoo.newErDiagramFile", newDiagram), // File › New File… lists it as "ER Diagram"
-    vscode.commands.registerCommand("vdoo.openSample", () => openSample(context)),
+    vscode.commands.registerCommand("vdoo.openSample", () => openSample(context, "example-shop.vdoomodel", ErEditorProvider.viewType)),
     vscode.commands.registerCommand("vdoo.openAsText", (target?: Target) => reopen(target, "default")),
     vscode.commands.registerCommand("vdoo.openAsDiagram", (target?: Target) => reopen(target, ErEditorProvider.viewType)),
   );
@@ -76,48 +77,6 @@ async function openDiagramFile() {
   for (const uri of picked ?? []) await vscode.commands.executeCommand("vscode.openWith", uri, ErEditorProvider.viewType);
 }
 
-/** The file of the editor that is showing: a text editor's document, or the custom editor's tab. */
-function activeUri(): vscode.Uri | undefined {
-  const input = vscode.window.tabGroups.activeTabGroup.activeTab?.input;
-  if (input instanceof vscode.TabInputCustom || input instanceof vscode.TabInputText) return input.uri;
-  return vscode.window.activeTextEditor?.document.uri;
-}
+/** A new, empty diagram file, saved where the person says. */
+const newDiagram = () => createFile("diagram", "vdoomodel", ErEditorProvider.viewType, "ER Diagram");
 
-/** What a menu passes to a command: a file (Explorer, editor title), an item of the vdoo panel, or nothing (palette). */
-type Target = vscode.Uri | { uri?: vscode.Uri } | undefined;
-
-async function reopen(target: Target, viewType: string) {
-  const uri = target instanceof vscode.Uri ? target : target?.uri ?? activeUri();
-  if (uri) await vscode.commands.executeCommand("vscode.openWith", uri, viewType);
-}
-
-/** An unsaved document named `base.vdoomodel` (or `base-2`…, when that name is open already), in the first workspace folder. */
-function untitledUri(base: string) {
-  const folder = vscode.workspace.workspaceFolders?.[0]?.uri;
-  const taken = new Set(vscode.workspace.textDocuments.map((d) => d.uri.path.split("/").pop()));
-  let n = 1, name = `${base}.vdoomodel`;
-  while (taken.has(name)) name = `${base}-${++n}.vdoomodel`;
-  return folder ? vscode.Uri.joinPath(folder, name).with({ scheme: "untitled" }) : vscode.Uri.parse(`untitled:${name}`);
-}
-
-/** Opens an empty, unsaved diagram; the first change gives it content and Save asks where to put it. */
-async function newDiagram() {
-  await vscode.commands.executeCommand("vscode.openWith", untitledUri("diagram"), ErEditorProvider.viewType);
-}
-
-/**
- * Opens the sample that ships with the extension (samples/example-shop.vdoomodel). It is copied to the extension's storage
- * folder and opened from there, so trying things out never changes the extension's own file. Each time it is a fresh
- * copy, unless the copy is open already: then it is just shown, so unsaved changes aren't overwritten. (An untitled
- * document can't be used: the diagram editor opens its own, empty copy of one.)
- */
-async function openSample(context: vscode.ExtensionContext) {
-  const folder = vscode.Uri.joinPath(context.globalStorageUri, "samples");
-  const copy = vscode.Uri.joinPath(folder, "example-shop.vdoomodel");
-  const open = vscode.workspace.textDocuments.some((d) => d.uri.toString() === copy.toString());
-  if (!open) {
-    await vscode.workspace.fs.createDirectory(folder);
-    await vscode.workspace.fs.copy(vscode.Uri.joinPath(context.extensionUri, "samples", "example-shop.vdoomodel"), copy, { overwrite: true });
-  }
-  await vscode.commands.executeCommand("vscode.openWith", copy, ErEditorProvider.viewType);
-}

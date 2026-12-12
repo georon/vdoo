@@ -1,6 +1,7 @@
 // The specs page: an interview, one step at a time, that gathers what an Odoo app needs before it is designed. Each step
 // shows its questions beside the answers; "Grill me" has the AI ask them. The last step builds the app in Studio.
 import { useMemo, useState } from "react";
+import { ask } from "../confirm";
 import { type OdooField, type OdooVersion, type TType, type ViewType, ODOO_GROUPS, ODOO_VERSIONS, VIEW_TYPES, isDate, isGroupable, isNumeric, isViewMode, newId, viewLabel } from "../odoo/studioModel";
 import { validateApp } from "../odoo/validateApp";
 import { roleXmlIds } from "../odoo/generateAddon";
@@ -22,11 +23,11 @@ interface Props {
   onSpec: (spec: AppSpec) => void;
   step: StepId;
   onStep: (step: StepId) => void;
-  /** Builds the models and views and opens them in Studio. */
-  onBuild: () => void;
+  /** Builds the models and views and opens them in Studio. Desktop only: without it the build buttons are hidden. */
+  onBuild?: () => void;
   onSave: () => void;
-  /** Has the AI interview the user about this step. */
-  onGrill: (step: StepId) => void;
+  /** Has the AI interview the user about this step. Without it the "Grill me" button is hidden. */
+  onGrill?: (step: StepId) => void;
   /** Copies (or links) the models of a .vdoomodel or .vdooview file into the specs. Desktop only. */
   onBringIn?: (link: boolean) => void;
 }
@@ -52,7 +53,7 @@ export function SpecsView({ spec, onSpec, step, onStep, onBuild, onSave, onGrill
       })}</ol>
       <span className="spacer" />
       <button className="btn ghost" onClick={onSave}>Save specs</button>
-      <button className="btn primary st-export" onClick={onBuild}>Build the views in Studio</button>
+      {onBuild && <button className="btn primary st-export" onClick={onBuild}>Build the views in Studio</button>}
     </nav>
 
     <section className="st-main">
@@ -82,7 +83,7 @@ export function SpecsView({ spec, onSpec, step, onStep, onBuild, onSave, onGrill
             <summary><h3>Questions to answer</h3></summary>
             <ol>{current.questions.map((q) => <li key={q}>{q}</li>)}</ol>
             {current.challenge.length > 0 && <><h4>Push back on</h4><ul>{current.challenge.map((c) => <li key={c}>{c}</li>)}</ul></>}
-            <button className="btn ghost" title="The AI asks you these questions one at a time and fills in the answers" onClick={() => onGrill(step)}>Grill me on this step</button>
+            {onGrill && <button className="btn ghost" title="The AI asks you these questions one at a time and fills in the answers" onClick={() => onGrill(step)}>Grill me on this step</button>}
             {here.length > 0 && <div className="sp-problems" role="status"><h4>To fix</h4><ul>{here.map((p, i) => <li key={i}>{p.message}</li>)}</ul></div>}
           </details>
         </div>
@@ -91,7 +92,7 @@ export function SpecsView({ spec, onSpec, step, onStep, onBuild, onSave, onGrill
           <span className="spacer" />
           {index < STEPS.length - 1
             ? <button className="btn primary" onClick={() => onStep(STEPS[index + 1].id)}>{STEPS[index + 1].title} →</button>
-            : <button className="btn primary" onClick={onBuild}>Build the views in Studio</button>}
+            : onBuild && <button className="btn primary" onClick={onBuild}>Build the views in Studio</button>}
         </footer>
       </div>
     </section>
@@ -273,7 +274,7 @@ function EntityCard({ spec, entity: e, onSpec }: StepProps & { entity: SpecEntit
       {e.link && <span className="st-tag sp-linked" title="Its fields, statuses and screens are read again from this file at every build">
         Linked: {spec.links.find((l) => l.id === e.link)?.name ?? "file"}</span>}
       <span className="spacer" />
-      <button className="btn ghost small danger-text" onClick={() => { if (window.confirm(`Remove ${e.name || "this entity"} and everything that points at it?`)) onSpec(removeEntity(spec, e.id)); }}>Remove</button>
+      <button className="btn ghost small danger-text" onClick={async () => { if (await ask(`Remove ${e.name || "this entity"} and everything that points at it?`)) onSpec(removeEntity(spec, e.id)); }}>Remove</button>
     </header>
     <CommitInput aria-label="Description" className="sp-entity-desc" value={e.description} placeholder="What is it? One sentence." onCommit={(description) => set({ description })} />
     {suggestion && <p className="hint sp-suggest">Odoo already has <strong>{suggestion.label}</strong> (<code>{suggestion.model}</code>). If this is the same thing,{" "}
@@ -415,12 +416,12 @@ function NativeInput({ value, onChange }: { value: string; onChange: (v: string)
 function NativeStep({ spec, onSpec }: StepProps) {
   const [other, setOther] = useState("");
   const picked = pickedNatives(spec);
-  const toggle = (model: string) => {
+  const toggle = async (model: string) => {
     const e = entityForModel(spec, model);
     if (!e) return onSpec(pickNative(spec, model));
     if (e.kind !== "main") return; // A lookup or supporting entity that is Odoo's: removed from its own step.
     const uses = spec.entities.flatMap((x) => x.fields.filter((f) => f.target === e.id || f.target === model).map((f) => `${x.name}: ${f.label || fieldName(f)}`));
-    if ((uses.length || e.fields.length) && !window.confirm(`Stop using ${e.name}?${uses.length ? ` These fields link to it and will need a new target: ${uses.join(", ")}.` : ""}${e.fields.length ? ` Its ${e.fields.length} extra field${e.fields.length > 1 ? "s" : ""} will go.` : ""}`)) return;
+    if ((uses.length || e.fields.length) && !await ask(`Stop using ${e.name}?${uses.length ? ` These fields link to it and will need a new target: ${uses.join(", ")}.` : ""}${e.fields.length ? ` Its ${e.fields.length} extra field${e.fields.length > 1 ? "s" : ""} will go.` : ""}`)) return;
     onSpec(removeEntity(spec, e.id));
   };
   const addOther = () => { const m = other.trim(); if (m) { onSpec(pickNative(spec, m)); setOther(""); } };
@@ -431,7 +432,7 @@ function NativeStep({ spec, onSpec }: StepProps) {
     <div className="sp-card">
       <div className="sp-screens sp-natives" role="group" aria-label="Odoo's built-in models">{NATIVE_MODELS.map((n) => {
         const on = !!entityForModel(spec, n.model);
-        return <button key={n.model} className={`sp-screen${on ? " on" : ""}`} aria-pressed={on} title={`${n.model} (${n.module})`} onClick={() => toggle(n.model)}>
+        return <button key={n.model} className={`sp-screen${on ? " on" : ""}`} aria-pressed={on} title={`${n.model} (${n.module})`} onClick={() => void toggle(n.model)}>
           {on ? "✓ " : ""}{n.label}</button>;
       })}</div>
       <form className="sp-add" onSubmit={(ev) => { ev.preventDefault(); addOther(); }}>
@@ -445,7 +446,7 @@ function NativeStep({ spec, onSpec }: StepProps) {
         <CommitInput className="sp-entity-name" aria-label="Name in this app" value={e.name} onCommit={(name) => onSpec(updateEntity(spec, e.id, { name }))} />
         <span className="st-tag">Odoo: {e.nativeModel || "?"}</span>
         <span className="spacer" />
-        <button className="btn ghost small danger-text" onClick={() => toggle(e.nativeModel)}>Remove</button>
+        <button className="btn ghost small danger-text" onClick={() => void toggle(e.nativeModel)}>Remove</button>
       </header>
       <div className="st-form-grid">
         <Prop label="Does the app add fields to it?"><select value={e.match} onChange={(ev) => onSpec(updateEntity(spec, e.id, { match: ev.target.value as NativeMatch }))}>
@@ -593,8 +594,8 @@ function FieldAccessStep({ spec, onSpec }: StepProps) {
       })}</div>
       <p className="hint">Every field starts ticked: a role that may read {e.name || "the entity"} sees all its fields, and one that may create or update it changes them all.
         Untick <strong>See</strong> to hide a field from a role, or <strong>Change</strong> to make it read-only for that role. The module also refuses those
-        changes on the server, and a status button shows only to roles that may change the status. Settings administrators always may.
-        A user with several roles gets the most any of them allows.</p>
+        changes on the server, and a status button shows only to roles that may change the status. Settings administrators always may:
+        untick a field for every role to keep it for them only. A user with several roles gets the most any of them allows.</p>
     </div>
     <div className="sp-card">
       <header className="sp-entity-head"><h3>{e.name || "(unnamed)"}</h3><span className="st-tag">{kindLabel(e.kind)}</span>
@@ -613,15 +614,14 @@ function FieldAccessStep({ spec, onSpec }: StepProps) {
             const set = (r: SpecRole, patch: { see?: boolean; change?: boolean }) => onSpec(setSpecFieldAccess(spec, e.id, f.id, r.id, patch));
             return <tr key={f.id}>
               <td><strong>{f.string || f.name}</strong>{f.required && <span className="hint"> *</span>}
+                {!seeing ? <span className="st-tag" title="Only Settings administrators see it">Admins only</span>
+                  : !changing && fa.some((x) => changes(x.r)) && <span className="st-tag" title="Only Settings administrators change it; the roles that see it get it read-only">Admins change</span>}
                 <div><small className="hint"><code>{f.name}</code>{origin(f) && ` · ${origin(f)}`}</small></div></td>
               {fa.map(({ r, see, change }) => [
                 <td key={r.id + "see"} className="st-access-cell first">
-                  {/* The last role that sees (or changes) a field keeps it: nobody at all would be a lock-out. */}
-                  <input type="checkbox" aria-label={`${r.name} may see ${f.string || f.name}`} checked={see} disabled={see && seeing === 1}
-                    title={see && seeing === 1 ? "At least one role must see it" : undefined} onChange={(ev) => set(r, { see: ev.target.checked })} /></td>,
+                  <input type="checkbox" aria-label={`${r.name} may see ${f.string || f.name}`} checked={see} onChange={(ev) => set(r, { see: ev.target.checked })} /></td>,
                 <td key={r.id + "change"} className="st-access-cell">
-                  {changes(r) ? <input type="checkbox" aria-label={`${r.name} may change ${f.string || f.name}`} checked={change} disabled={change && changing === 1}
-                    title={change && changing === 1 ? "At least one role must be able to change it" : undefined} onChange={(ev) => set(r, { change: ev.target.checked })} />
+                  {changes(r) ? <input type="checkbox" aria-label={`${r.name} may change ${f.string || f.name}`} checked={change} onChange={(ev) => set(r, { change: ev.target.checked })} />
                     : <span className="hint" title={`${r.name} may not create or update ${e.name}`}>—</span>}</td>]) }
             </tr>;
           })}</tbody>
@@ -667,7 +667,7 @@ function ScreensStep({ spec, onSpec }: StepProps) {
 }
 
 // ── 12. Review and build ─────────────────────────────────────────────────────────────────
-function ReviewStep({ spec, onSpec, problems, onStep, onBuild, onSave }: StepProps & { problems: SpecProblem[]; onStep: (s: StepId) => void; onBuild: () => void; onSave: () => void }) {
+function ReviewStep({ spec, onSpec, problems, onStep, onBuild, onSave }: StepProps & { problems: SpecProblem[]; onStep: (s: StepId) => void; onBuild?: () => void; onSave: () => void }) {
   const app = useMemo(() => specToApp(spec), [spec]);
   const appProblems = useMemo(() => validateApp(app), [app]);
   const names = useMemo(() => modelNames(spec), [spec]);
@@ -718,8 +718,8 @@ function ReviewStep({ spec, onSpec, problems, onStep, onBuild, onSave }: StepPro
       {appProblems.length ? `; Studio will list ${appProblems.length} thing${appProblems.length > 1 ? "s" : ""} to fix before the addon installs.` : ", ready to export as an addon."}</p>
     <Prop label="Open questions" hint="Anything still to decide, for the next interview."><CommitInput multiline value={spec.openQuestions} onCommit={(openQuestions) => onSpec({ ...spec, openQuestions })} /></Prop>
     <div className="sp-actions">
-      <button className="btn primary" onClick={onBuild}>Build the views in Studio</button>
-      <button className="btn ghost" onClick={onSave}>Save specs (.vdoospecs)</button>
+      {onBuild && <button className="btn primary" onClick={onBuild}>Build the views in Studio</button>}
+      <button className={`btn ${onBuild ? "ghost" : "primary"}`} onClick={onSave}>Save specs (.vdoospecs)</button>
     </div>
   </>;
 }

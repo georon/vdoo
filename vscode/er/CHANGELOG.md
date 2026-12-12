@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fixed: **New ER Diagram** made an untitled document that VS Code emptied again after every change, so nothing
+  could be added. It now asks where to save the new file first.
 - Sample diagram (`samples/example-shop.vdoomodel`), opened with **vdoo: Open the Sample ER Diagram** or
   Ctrl+Alt+Shift+D (Cmd+Alt+Shift+D on macOS).
 - The sidebar collapses to a thin strip, and Fit fits the diagram's width.

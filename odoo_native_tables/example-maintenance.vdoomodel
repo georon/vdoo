@@ -1,0 +1,1412 @@
+{
+  "format": "vdoomodel",
+  "version": 1,
+  "name": "Equipment Maintenance",
+  "tables": [
+    {
+      "id": "t_e58239c8",
+      "name": "x_equipment_maintenance_equipment",
+      "comment": "Equipment",
+      "color": "",
+      "columns": [
+        {
+          "id": "e58239c8.id",
+          "name": "id",
+          "type": "serial",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "comment": "Record id"
+        },
+        {
+          "id": "e58239c8.9014aaa3",
+          "name": "name",
+          "type": "varchar",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "comment": "Name"
+        },
+        {
+          "id": "e58239c8.79980aef",
+          "name": "serial_number",
+          "type": "varchar",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "comment": "Serial number"
+        },
+        {
+          "id": "e58239c8.d7d681d6",
+          "name": "location",
+          "type": "varchar",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "comment": "Location"
+        },
+        {
+          "id": "e58239c8.04468369",
+          "name": "purchase_date",
+          "type": "date",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "comment": "Purchase date"
+        },
+        {
+          "id": "e58239c8.05b03148",
+          "name": "cost",
+          "type": "numeric",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "comment": "Cost"
+        },
+        {
+          "id": "e58239c8.abff7d59",
+          "name": "vendor_id",
+          "type": "int",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "comment": "Vendor → res.partner"
+        },
+        {
+          "id": "e58239c8.cue58239",
+          "name": "currency_id",
+          "type": "int",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "comment": "Currency → res.currency"
+        },
+        {
+          "id": "e58239c8.lk7c3e58",
+          "name": "equipment_category_id",
+          "type": "int",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "comment": "Equipment category → x_equipment_maintenance.equipment_category"
+        }
+      ]
+    },
+    {
+      "id": "t_0e188e29",
+      "name": "x_equipment_maintenance_maintenance_request",
+      "comment": "Maintenance request",
+      "color": "",
+      "columns": [
+        {
+          "id": "0e188e29.id",
+          "name": "id",
+          "type": "serial",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "comment": "Record id"
+        },
+        {
+          "id": "0e188e29.c7a4d726",
+          "name": "name",
+          "type": "varchar",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "comment": "Subject"
+        },
+        {
+          "id": "0e188e29.b530355a",
+          "name": "equipment_id",
+          "type": "int",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "comment": "Equipment → x_equipment_maintenance.equipment"
+        },
+        {
+          "id": "0e188e29.560a2e3a",
+          "name": "requested_by_id",
+          "type": "int",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "comment": "Requested by → res.users"
+        },
+        {
+          "id": "0e188e29.2f12b528",
+          "name": "request_date",
+          "type": "date",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "comment": "Request date"
+        },
+        {
+          "id": "0e188e29.174be483",
+          "name": "scheduled_date",
+          "type": "timestamp",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "comment": "Scheduled date"
+        },
+        {
+          "id": "0e188e29.ee711c42",
+          "name": "priority",
+          "type": "varchar",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "comment": "Priority (low | normal | high)"
+        },
+        {
+          "id": "0e188e29.7a0e6958",
+          "name": "repair_cost",
+          "type": "numeric",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "comment": "Repair cost"
+        },
+        {
+          "id": "0e188e29.bac636a2",
+          "name": "description",
+          "type": "text",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "comment": "Description"
+        },
+        {
+          "id": "0e188e29.st0e188e",
+          "name": "state",
+          "type": "varchar",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "comment": "Status (new | in_progress | repaired | scrapped)"
+        },
+        {
+          "id": "0e188e29.cu0e188e",
+          "name": "currency_id",
+          "type": "int",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "comment": "Currency → res.currency"
+        },
+        {
+          "id": "0e188e29.lkc5f0e1",
+          "name": "technician_id",
+          "type": "int",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "comment": "Technician → hr.employee"
+        }
+      ]
+    },
+    {
+      "id": "t_7c318633",
+      "name": "x_equipment_maintenance_equipment_category",
+      "comment": "Equipment category",
+      "color": "",
+      "columns": [
+        {
+          "id": "7c318633.id",
+          "name": "id",
+          "type": "serial",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "comment": "Record id"
+        },
+        {
+          "id": "7c318633.5578071c",
+          "name": "name",
+          "type": "varchar",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "comment": "Name"
+        }
+      ]
+    },
+    {
+      "id": "t_2fb8158a",
+      "name": "x_equipment_maintenance_tag",
+      "comment": "Tag",
+      "color": "",
+      "columns": [
+        {
+          "id": "2fb8158a.id",
+          "name": "id",
+          "type": "serial",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "comment": "Record id"
+        },
+        {
+          "id": "2fb8158a.06cf4d55",
+          "name": "name",
+          "type": "varchar",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "comment": "Name"
+        }
+      ]
+    },
+    {
+      "id": "t_620ebef0",
+      "name": "x_equipment_maintenance_spare_part",
+      "comment": "Spare part",
+      "color": "",
+      "columns": [
+        {
+          "id": "620ebef0.id",
+          "name": "id",
+          "type": "serial",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "comment": "Record id"
+        },
+        {
+          "id": "620ebef0.mda1b2c3",
+          "name": "maintenance_request_id",
+          "type": "int",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "comment": "Maintenance request → x_equipment_maintenance.maintenance_request"
+        },
+        {
+          "id": "620ebef0.2d2fee69",
+          "name": "product_id",
+          "type": "int",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "comment": "Product → product.product"
+        },
+        {
+          "id": "620ebef0.c192e31c",
+          "name": "quantity",
+          "type": "float8",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "comment": "Quantity"
+        },
+        {
+          "id": "620ebef0.9bb289bc",
+          "name": "notes",
+          "type": "varchar",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "comment": "Notes"
+        }
+      ]
+    },
+    {
+      "id": "t_4f3e5fbc",
+      "name": "x_equipment_maintenance_equipment_service",
+      "comment": "Equipment Service",
+      "color": "",
+      "columns": [
+        {
+          "id": "4f3e5fbc.id",
+          "name": "id",
+          "type": "serial",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "comment": "Record id"
+        },
+        {
+          "id": "4f3e5fbc.a11cd6fe",
+          "name": "name",
+          "type": "int",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "comment": "Equipment → x_equipment_maintenance.equipment"
+        },
+        {
+          "id": "4f3e5fbc.c6e76631",
+          "name": "target_date",
+          "type": "timestamp",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "comment": "Target Date"
+        }
+      ]
+    },
+    {
+      "id": "ext_res_partner",
+      "name": "res_partner",
+      "comment": "res.partner (from Odoo)",
+      "color": "#adb5bd",
+      "columns": [
+        {
+          "id": "ext_res_partner.id",
+          "name": "id",
+          "type": "serial",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "comment": "Record id"
+        }
+      ]
+    },
+    {
+      "id": "ext_res_currency",
+      "name": "res_currency",
+      "comment": "res.currency (from Odoo)",
+      "color": "#adb5bd",
+      "columns": [
+        {
+          "id": "ext_res_currency.id",
+          "name": "id",
+          "type": "serial",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "comment": "Record id"
+        }
+      ]
+    },
+    {
+      "id": "ext_res_users",
+      "name": "res_users",
+      "comment": "res.users (from Odoo)",
+      "color": "#adb5bd",
+      "columns": [
+        {
+          "id": "ext_res_users.id",
+          "name": "id",
+          "type": "serial",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "comment": "Record id"
+        }
+      ]
+    },
+    {
+      "id": "m2m_0e188e29_lk2fb0e1",
+      "name": "x_equipment_maintenance_maintenance_request_tag_ids_rel",
+      "comment": "x_equipment_maintenance.maintenance_request.tag_ids",
+      "color": "",
+      "columns": [
+        {
+          "id": "m2m_0e188e29_lk2fb0e1.1",
+          "name": "maintenance_request_id",
+          "type": "int",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "comment": ""
+        },
+        {
+          "id": "m2m_0e188e29_lk2fb0e1.2",
+          "name": "tag_id",
+          "type": "int",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "comment": ""
+        }
+      ]
+    },
+    {
+      "id": "ext_hr_employee",
+      "name": "hr_employee",
+      "comment": "hr.employee (from Odoo)",
+      "color": "#adb5bd",
+      "columns": [
+        {
+          "id": "ext_hr_employee.id",
+          "name": "id",
+          "type": "serial",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "comment": "Record id"
+        }
+      ]
+    },
+    {
+      "id": "ext_product_product",
+      "name": "product_product",
+      "comment": "product.product (from Odoo)",
+      "color": "#adb5bd",
+      "columns": [
+        {
+          "id": "ext_product_product.id",
+          "name": "id",
+          "type": "serial",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "comment": "Record id"
+        }
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "id": "r_e58239c8_abff7d59",
+      "parent": "ext_res_partner",
+      "child": "t_e58239c8",
+      "parentCard": "zeroOrOne",
+      "childCard": "zeroOrMany",
+      "identifying": false,
+      "label": "vendor_id",
+      "columns": [
+        {
+          "fk": "e58239c8.abff7d59",
+          "ref": "ext_res_partner.id"
+        }
+      ]
+    },
+    {
+      "id": "r_e58239c8_cue58239",
+      "parent": "ext_res_currency",
+      "child": "t_e58239c8",
+      "parentCard": "zeroOrOne",
+      "childCard": "zeroOrMany",
+      "identifying": false,
+      "label": "currency_id",
+      "columns": [
+        {
+          "fk": "e58239c8.cue58239",
+          "ref": "ext_res_currency.id"
+        }
+      ]
+    },
+    {
+      "id": "r_e58239c8_lk7c3e58",
+      "parent": "t_7c318633",
+      "child": "t_e58239c8",
+      "parentCard": "zeroOrOne",
+      "childCard": "zeroOrMany",
+      "identifying": false,
+      "label": "equipment_category_id",
+      "columns": [
+        {
+          "fk": "e58239c8.lk7c3e58",
+          "ref": "7c318633.id"
+        }
+      ]
+    },
+    {
+      "id": "r_0e188e29_b530355a",
+      "parent": "t_e58239c8",
+      "child": "t_0e188e29",
+      "parentCard": "one",
+      "childCard": "zeroOrMany",
+      "identifying": false,
+      "label": "equipment_id",
+      "columns": [
+        {
+          "fk": "0e188e29.b530355a",
+          "ref": "e58239c8.id"
+        }
+      ]
+    },
+    {
+      "id": "r_0e188e29_560a2e3a",
+      "parent": "ext_res_users",
+      "child": "t_0e188e29",
+      "parentCard": "zeroOrOne",
+      "childCard": "zeroOrMany",
+      "identifying": false,
+      "label": "requested_by_id",
+      "columns": [
+        {
+          "fk": "0e188e29.560a2e3a",
+          "ref": "ext_res_users.id"
+        }
+      ]
+    },
+    {
+      "id": "r_0e188e29_cu0e188e",
+      "parent": "ext_res_currency",
+      "child": "t_0e188e29",
+      "parentCard": "zeroOrOne",
+      "childCard": "zeroOrMany",
+      "identifying": false,
+      "label": "currency_id",
+      "columns": [
+        {
+          "fk": "0e188e29.cu0e188e",
+          "ref": "ext_res_currency.id"
+        }
+      ]
+    },
+    {
+      "id": "m2m_0e188e29_lk2fb0e1_a",
+      "parent": "t_0e188e29",
+      "child": "m2m_0e188e29_lk2fb0e1",
+      "parentCard": "one",
+      "childCard": "zeroOrMany",
+      "identifying": true,
+      "label": "tag_ids",
+      "columns": [
+        {
+          "fk": "m2m_0e188e29_lk2fb0e1.1",
+          "ref": "0e188e29.id"
+        }
+      ]
+    },
+    {
+      "id": "m2m_0e188e29_lk2fb0e1_b",
+      "parent": "t_2fb8158a",
+      "child": "m2m_0e188e29_lk2fb0e1",
+      "parentCard": "one",
+      "childCard": "zeroOrMany",
+      "identifying": true,
+      "label": "",
+      "columns": [
+        {
+          "fk": "m2m_0e188e29_lk2fb0e1.2",
+          "ref": "2fb8158a.id"
+        }
+      ]
+    },
+    {
+      "id": "r_0e188e29_lkc5f0e1",
+      "parent": "ext_hr_employee",
+      "child": "t_0e188e29",
+      "parentCard": "zeroOrOne",
+      "childCard": "zeroOrMany",
+      "identifying": false,
+      "label": "technician_id",
+      "columns": [
+        {
+          "fk": "0e188e29.lkc5f0e1",
+          "ref": "ext_hr_employee.id"
+        }
+      ]
+    },
+    {
+      "id": "r_620ebef0_mda1b2c3",
+      "parent": "t_0e188e29",
+      "child": "t_620ebef0",
+      "parentCard": "one",
+      "childCard": "zeroOrMany",
+      "identifying": false,
+      "label": "maintenance_request_id",
+      "columns": [
+        {
+          "fk": "620ebef0.mda1b2c3",
+          "ref": "0e188e29.id"
+        }
+      ]
+    },
+    {
+      "id": "r_620ebef0_2d2fee69",
+      "parent": "ext_product_product",
+      "child": "t_620ebef0",
+      "parentCard": "one",
+      "childCard": "zeroOrMany",
+      "identifying": false,
+      "label": "product_id",
+      "columns": [
+        {
+          "fk": "620ebef0.2d2fee69",
+          "ref": "ext_product_product.id"
+        }
+      ]
+    },
+    {
+      "id": "r_4f3e5fbc_a11cd6fe",
+      "parent": "t_e58239c8",
+      "child": "t_4f3e5fbc",
+      "parentCard": "one",
+      "childCard": "zeroOrMany",
+      "identifying": false,
+      "label": "name",
+      "columns": [
+        {
+          "fk": "4f3e5fbc.a11cd6fe",
+          "ref": "e58239c8.id"
+        }
+      ]
+    }
+  ],
+  "odoo": {
+    "technicalName": "x_equipment_maintenance",
+    "name": "Equipment Maintenance",
+    "summary": "Track equipment and the requests to repair it",
+    "version": "1.0",
+    "odooVersion": "19.0",
+    "category": "Services",
+    "author": "vdoo",
+    "license": "LGPL-3",
+    "depends": [
+      "hr",
+      "product"
+    ],
+    "models": [
+      {
+        "id": "e58239c8",
+        "name": "x_equipment_maintenance.equipment",
+        "description": "Equipment",
+        "extend": false,
+        "chatter": true,
+        "order": "",
+        "recName": "",
+        "fields": [
+          {
+            "id": "9014aaa3",
+            "name": "name",
+            "string": "Name",
+            "ttype": "char",
+            "required": true,
+            "readonly": false,
+            "index": false,
+            "tracking": false,
+            "help": "",
+            "default": "",
+            "selection": [],
+            "comodel": "",
+            "inverseName": "",
+            "ondelete": "set null",
+            "currencyField": ""
+          },
+          {
+            "id": "79980aef",
+            "name": "serial_number",
+            "string": "Serial number",
+            "ttype": "char",
+            "required": false,
+            "readonly": false,
+            "index": false,
+            "tracking": false,
+            "help": "",
+            "default": "",
+            "selection": [],
+            "comodel": "",
+            "inverseName": "",
+            "ondelete": "set null",
+            "currencyField": ""
+          },
+          {
+            "id": "d7d681d6",
+            "name": "location",
+            "string": "Location",
+            "ttype": "char",
+            "required": false,
+            "readonly": false,
+            "index": false,
+            "tracking": false,
+            "help": "",
+            "default": "",
+            "selection": [],
+            "comodel": "",
+            "inverseName": "",
+            "ondelete": "set null",
+            "currencyField": ""
+          },
+          {
+            "id": "04468369",
+            "name": "purchase_date",
+            "string": "Purchase date",
+            "ttype": "date",
+            "required": false,
+            "readonly": false,
+            "index": false,
+            "tracking": false,
+            "help": "",
+            "default": "",
+            "selection": [],
+            "comodel": "",
+            "inverseName": "",
+            "ondelete": "set null",
+            "currencyField": ""
+          },
+          {
+            "id": "05b03148",
+            "name": "cost",
+            "string": "Cost",
+            "ttype": "monetary",
+            "required": false,
+            "readonly": false,
+            "index": false,
+            "tracking": false,
+            "help": "",
+            "default": "",
+            "selection": [],
+            "comodel": "",
+            "inverseName": "",
+            "ondelete": "set null",
+            "currencyField": "currency_id"
+          },
+          {
+            "id": "abff7d59",
+            "name": "vendor_id",
+            "string": "Vendor",
+            "ttype": "many2one",
+            "required": false,
+            "readonly": false,
+            "index": false,
+            "tracking": false,
+            "help": "",
+            "default": "",
+            "selection": [],
+            "comodel": "res.partner",
+            "inverseName": "",
+            "ondelete": "set null",
+            "currencyField": ""
+          },
+          {
+            "id": "cue58239",
+            "name": "currency_id",
+            "string": "Currency",
+            "ttype": "many2one",
+            "required": false,
+            "readonly": false,
+            "index": false,
+            "tracking": false,
+            "help": "",
+            "default": "currency",
+            "selection": [],
+            "comodel": "res.currency",
+            "inverseName": "",
+            "ondelete": "set null",
+            "currencyField": ""
+          },
+          {
+            "id": "lk7c3e58",
+            "name": "equipment_category_id",
+            "string": "Equipment category",
+            "ttype": "many2one",
+            "required": false,
+            "readonly": false,
+            "index": false,
+            "tracking": false,
+            "help": "",
+            "default": "",
+            "selection": [],
+            "comodel": "x_equipment_maintenance.equipment_category",
+            "inverseName": "",
+            "ondelete": "set null",
+            "currencyField": ""
+          }
+        ],
+        "access": [
+          {
+            "roleId": "r1a2b3c4",
+            "read": true,
+            "write": false,
+            "create": false,
+            "unlink": false
+          },
+          {
+            "roleId": "r2a2b3c4",
+            "read": true,
+            "write": true,
+            "create": true,
+            "unlink": false
+          },
+          {
+            "roleId": "r3a2b3c4",
+            "read": true,
+            "write": true,
+            "create": true,
+            "unlink": true
+          }
+        ]
+      },
+      {
+        "id": "0e188e29",
+        "name": "x_equipment_maintenance.maintenance_request",
+        "description": "Maintenance request",
+        "extend": false,
+        "chatter": true,
+        "order": "",
+        "recName": "",
+        "fields": [
+          {
+            "id": "c7a4d726",
+            "name": "name",
+            "string": "Subject",
+            "ttype": "char",
+            "required": true,
+            "readonly": false,
+            "index": false,
+            "tracking": false,
+            "help": "",
+            "default": "",
+            "selection": [],
+            "comodel": "",
+            "inverseName": "",
+            "ondelete": "set null",
+            "currencyField": ""
+          },
+          {
+            "id": "b530355a",
+            "name": "equipment_id",
+            "string": "Equipment",
+            "ttype": "many2one",
+            "required": true,
+            "readonly": false,
+            "index": false,
+            "tracking": false,
+            "help": "",
+            "default": "",
+            "selection": [],
+            "comodel": "x_equipment_maintenance.equipment",
+            "inverseName": "",
+            "ondelete": "restrict",
+            "currencyField": ""
+          },
+          {
+            "id": "560a2e3a",
+            "name": "requested_by_id",
+            "string": "Requested by",
+            "ttype": "many2one",
+            "required": false,
+            "readonly": false,
+            "index": false,
+            "tracking": false,
+            "help": "",
+            "default": "",
+            "selection": [],
+            "comodel": "res.users",
+            "inverseName": "",
+            "ondelete": "set null",
+            "currencyField": ""
+          },
+          {
+            "id": "2f12b528",
+            "name": "request_date",
+            "string": "Request date",
+            "ttype": "date",
+            "required": false,
+            "readonly": false,
+            "index": false,
+            "tracking": false,
+            "help": "",
+            "default": "",
+            "selection": [],
+            "comodel": "",
+            "inverseName": "",
+            "ondelete": "set null",
+            "currencyField": ""
+          },
+          {
+            "id": "174be483",
+            "name": "scheduled_date",
+            "string": "Scheduled date",
+            "ttype": "datetime",
+            "required": false,
+            "readonly": false,
+            "index": false,
+            "tracking": false,
+            "help": "",
+            "default": "",
+            "selection": [],
+            "comodel": "",
+            "inverseName": "",
+            "ondelete": "set null",
+            "currencyField": ""
+          },
+          {
+            "id": "ee711c42",
+            "name": "priority",
+            "string": "Priority",
+            "ttype": "selection",
+            "required": false,
+            "readonly": false,
+            "index": false,
+            "tracking": false,
+            "help": "",
+            "default": "",
+            "selection": [
+              [
+                "low",
+                "Low"
+              ],
+              [
+                "normal",
+                "Normal"
+              ],
+              [
+                "high",
+                "High"
+              ]
+            ],
+            "comodel": "",
+            "inverseName": "",
+            "ondelete": "set null",
+            "currencyField": ""
+          },
+          {
+            "id": "7a0e6958",
+            "name": "repair_cost",
+            "string": "Repair cost",
+            "ttype": "monetary",
+            "required": false,
+            "readonly": false,
+            "index": false,
+            "tracking": false,
+            "help": "",
+            "default": "",
+            "selection": [],
+            "comodel": "",
+            "inverseName": "",
+            "ondelete": "set null",
+            "currencyField": "currency_id"
+          },
+          {
+            "id": "bac636a2",
+            "name": "description",
+            "string": "Description",
+            "ttype": "text",
+            "required": false,
+            "readonly": false,
+            "index": false,
+            "tracking": false,
+            "help": "",
+            "default": "",
+            "selection": [],
+            "comodel": "",
+            "inverseName": "",
+            "ondelete": "set null",
+            "currencyField": ""
+          },
+          {
+            "id": "st0e188e",
+            "name": "state",
+            "string": "Status",
+            "ttype": "selection",
+            "required": false,
+            "readonly": false,
+            "index": false,
+            "tracking": true,
+            "help": "",
+            "default": "new",
+            "selection": [
+              [
+                "new",
+                "New"
+              ],
+              [
+                "in_progress",
+                "In progress"
+              ],
+              [
+                "repaired",
+                "Repaired"
+              ],
+              [
+                "scrapped",
+                "Scrapped"
+              ]
+            ],
+            "comodel": "",
+            "inverseName": "",
+            "ondelete": "set null",
+            "currencyField": ""
+          },
+          {
+            "id": "cu0e188e",
+            "name": "currency_id",
+            "string": "Currency",
+            "ttype": "many2one",
+            "required": false,
+            "readonly": false,
+            "index": false,
+            "tracking": false,
+            "help": "",
+            "default": "currency",
+            "selection": [],
+            "comodel": "res.currency",
+            "inverseName": "",
+            "ondelete": "set null",
+            "currencyField": ""
+          },
+          {
+            "id": "lk2fb0e1",
+            "name": "tag_ids",
+            "string": "Tags",
+            "ttype": "many2many",
+            "required": false,
+            "readonly": false,
+            "index": false,
+            "tracking": false,
+            "help": "",
+            "default": "",
+            "selection": [],
+            "comodel": "x_equipment_maintenance.tag",
+            "inverseName": "",
+            "ondelete": "set null",
+            "currencyField": ""
+          },
+          {
+            "id": "lkc5f0e1",
+            "name": "technician_id",
+            "string": "Technician",
+            "ttype": "many2one",
+            "required": false,
+            "readonly": false,
+            "index": false,
+            "tracking": false,
+            "help": "",
+            "default": "",
+            "selection": [],
+            "comodel": "hr.employee",
+            "inverseName": "",
+            "ondelete": "set null",
+            "currencyField": ""
+          },
+          {
+            "id": "mla1b2c3",
+            "name": "spare_part_ids",
+            "string": "Spare parts",
+            "ttype": "one2many",
+            "required": false,
+            "readonly": false,
+            "index": false,
+            "tracking": false,
+            "help": "",
+            "default": "",
+            "selection": [],
+            "comodel": "x_equipment_maintenance.spare_part",
+            "inverseName": "maintenance_request_id",
+            "ondelete": "set null",
+            "currencyField": ""
+          }
+        ],
+        "access": [
+          {
+            "roleId": "r1a2b3c4",
+            "read": true,
+            "write": true,
+            "create": true,
+            "unlink": true,
+            "own": true
+          },
+          {
+            "roleId": "r2a2b3c4",
+            "read": true,
+            "write": true,
+            "create": true,
+            "unlink": true
+          },
+          {
+            "roleId": "r3a2b3c4",
+            "read": true,
+            "write": true,
+            "create": true,
+            "unlink": true
+          }
+        ]
+      },
+      {
+        "id": "7c318633",
+        "name": "x_equipment_maintenance.equipment_category",
+        "description": "Equipment category",
+        "extend": false,
+        "chatter": false,
+        "order": "",
+        "recName": "",
+        "fields": [
+          {
+            "id": "5578071c",
+            "name": "name",
+            "string": "Name",
+            "ttype": "char",
+            "required": true,
+            "readonly": false,
+            "index": false,
+            "tracking": false,
+            "help": "",
+            "default": "",
+            "selection": [],
+            "comodel": "",
+            "inverseName": "",
+            "ondelete": "set null",
+            "currencyField": ""
+          }
+        ],
+        "access": [
+          {
+            "roleId": "r1a2b3c4",
+            "read": true,
+            "write": false,
+            "create": false,
+            "unlink": false
+          },
+          {
+            "roleId": "r2a2b3c4",
+            "read": true,
+            "write": true,
+            "create": true,
+            "unlink": true
+          },
+          {
+            "roleId": "r3a2b3c4",
+            "read": true,
+            "write": true,
+            "create": true,
+            "unlink": true
+          }
+        ]
+      },
+      {
+        "id": "2fb8158a",
+        "name": "x_equipment_maintenance.tag",
+        "description": "Tag",
+        "extend": false,
+        "chatter": false,
+        "order": "",
+        "recName": "",
+        "fields": [
+          {
+            "id": "06cf4d55",
+            "name": "name",
+            "string": "Name",
+            "ttype": "char",
+            "required": true,
+            "readonly": false,
+            "index": false,
+            "tracking": false,
+            "help": "",
+            "default": "",
+            "selection": [],
+            "comodel": "",
+            "inverseName": "",
+            "ondelete": "set null",
+            "currencyField": ""
+          }
+        ],
+        "access": [
+          {
+            "roleId": "r1a2b3c4",
+            "read": true,
+            "write": false,
+            "create": false,
+            "unlink": false
+          },
+          {
+            "roleId": "r2a2b3c4",
+            "read": true,
+            "write": true,
+            "create": true,
+            "unlink": true
+          },
+          {
+            "roleId": "r3a2b3c4",
+            "read": true,
+            "write": true,
+            "create": true,
+            "unlink": true
+          }
+        ]
+      },
+      {
+        "id": "620ebef0",
+        "name": "x_equipment_maintenance.spare_part",
+        "description": "Spare part",
+        "extend": false,
+        "chatter": false,
+        "order": "",
+        "recName": "9bb289bc",
+        "fields": [
+          {
+            "id": "mda1b2c3",
+            "name": "maintenance_request_id",
+            "string": "Maintenance request",
+            "ttype": "many2one",
+            "required": true,
+            "readonly": false,
+            "index": false,
+            "tracking": false,
+            "help": "",
+            "default": "",
+            "selection": [],
+            "comodel": "x_equipment_maintenance.maintenance_request",
+            "inverseName": "",
+            "ondelete": "cascade",
+            "currencyField": ""
+          },
+          {
+            "id": "2d2fee69",
+            "name": "product_id",
+            "string": "Product",
+            "ttype": "many2one",
+            "required": true,
+            "readonly": false,
+            "index": false,
+            "tracking": false,
+            "help": "",
+            "default": "",
+            "selection": [],
+            "comodel": "product.product",
+            "inverseName": "",
+            "ondelete": "restrict",
+            "currencyField": ""
+          },
+          {
+            "id": "c192e31c",
+            "name": "quantity",
+            "string": "Quantity",
+            "ttype": "float",
+            "required": false,
+            "readonly": false,
+            "index": false,
+            "tracking": false,
+            "help": "",
+            "default": "",
+            "selection": [],
+            "comodel": "",
+            "inverseName": "",
+            "ondelete": "set null",
+            "currencyField": ""
+          },
+          {
+            "id": "9bb289bc",
+            "name": "notes",
+            "string": "Notes",
+            "ttype": "char",
+            "required": false,
+            "readonly": false,
+            "index": false,
+            "tracking": false,
+            "help": "",
+            "default": "",
+            "selection": [],
+            "comodel": "",
+            "inverseName": "",
+            "ondelete": "set null",
+            "currencyField": ""
+          }
+        ],
+        "access": [
+          {
+            "roleId": "r1a2b3c4",
+            "read": true,
+            "write": false,
+            "create": false,
+            "unlink": false
+          },
+          {
+            "roleId": "r2a2b3c4",
+            "read": true,
+            "write": true,
+            "create": true,
+            "unlink": true
+          },
+          {
+            "roleId": "r3a2b3c4",
+            "read": true,
+            "write": true,
+            "create": true,
+            "unlink": true
+          }
+        ]
+      },
+      {
+        "id": "4f3e5fbc",
+        "name": "x_equipment_maintenance.equipment_service",
+        "description": "Equipment Service",
+        "extend": false,
+        "chatter": true,
+        "order": "",
+        "recName": "",
+        "fields": [
+          {
+            "id": "a11cd6fe",
+            "name": "name",
+            "string": "Equipment",
+            "ttype": "many2one",
+            "required": true,
+            "readonly": false,
+            "index": false,
+            "tracking": false,
+            "help": "",
+            "default": "",
+            "selection": [],
+            "comodel": "x_equipment_maintenance.equipment",
+            "inverseName": "",
+            "ondelete": "restrict",
+            "currencyField": ""
+          },
+          {
+            "id": "c6e76631",
+            "name": "target_date",
+            "string": "Target Date",
+            "ttype": "datetime",
+            "required": false,
+            "readonly": false,
+            "index": false,
+            "tracking": false,
+            "help": "",
+            "default": "",
+            "selection": [],
+            "comodel": "",
+            "inverseName": "",
+            "ondelete": "set null",
+            "currencyField": ""
+          }
+        ],
+        "access": [
+          {
+            "roleId": "r1a2b3c4",
+            "read": true,
+            "write": true,
+            "create": true,
+            "unlink": true
+          },
+          {
+            "roleId": "r2a2b3c4",
+            "read": true,
+            "write": true,
+            "create": true,
+            "unlink": true
+          },
+          {
+            "roleId": "r3a2b3c4",
+            "read": true,
+            "write": true,
+            "create": true,
+            "unlink": true
+          }
+        ]
+      }
+    ],
+    "roles": [
+      {
+        "id": "r1a2b3c4",
+        "name": "Employee",
+        "ref": "base.group_user",
+        "implies": [],
+        "admin": false
+      },
+      {
+        "id": "r2a2b3c4",
+        "name": "Technician",
+        "ref": "",
+        "implies": [],
+        "admin": true
+      },
+      {
+        "id": "r3a2b3c4",
+        "name": "Manager",
+        "ref": "",
+        "implies": [],
+        "admin": true
+      }
+    ]
+  }
+}

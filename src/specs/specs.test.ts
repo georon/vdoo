@@ -2,11 +2,16 @@
 import { describe, expect, it } from "vitest";
 import { existsSync, readFileSync } from "node:fs";
 import { generateAddon } from "../odoo/generateAddon";
+import { importOdooFiles } from "../odoo/importOdoo";
+import { normalizeApp } from "../odoo/normalize";
+import { deserialize } from "../odoo/modelFile";
+import { appFilesText, appFromSpec, appModelText, appViewText } from "./appFiles";
+import { appFromFile } from "./readModels";
 import { validateApp } from "../odoo/validateApp";
 import { modelByName, viewOf } from "../odoo/studioModel";
 import { exampleSpecs } from "./exampleSpecs";
 import { exampleApp } from "../odoo/exampleApp";
-import { applyLinkedViews, copyIntoSpec, refreshLinked } from "./fromModels";
+import { applyLinkedViews, bringIntoSpec, copyIntoSpec, refreshLinked, renamedText } from "./fromModels";
 import { plural, specProblems, specToApp, statusFieldId } from "./buildApp";
 import { normalizeSpec, parseSpec } from "./normalizeSpec";
 import { STEPS, stepIndex } from "./questions";
@@ -271,12 +276,71 @@ describe("models and views brought into the specs", () => {
     expect(validateApp(built)).toEqual([]);
   });
 
-  it("copy into an entity already there instead of adding a second one", () => {
+  it("add a model whose name is taken again, renamed Name1, Name2…, with its own lines and links", () => {
     const once = copyIntoSpec(newSpec("Requests"), source);
-    const twice = copyIntoSpec(once, source);
-    expect(twice.entities.map((e) => e.id)).toEqual(once.entities.map((e) => e.id));
-    expect(twice.relations).toHaveLength(1);
-    expect(twice).toBe(once);
+    const { spec: twice, renamed } = bringIntoSpec(once, source);
+    const own = (s: typeof once) => s.entities.filter((e) => e.match === "new");
+    expect(own(twice)).toHaveLength(own(once).length * 2);
+    expect(renamed).toContainEqual([request.description, `${request.description}1`]);
+    expect(renamedText(renamed)).toContain(`${request.description} → ${request.description}1`);
+    const copy = twice.entities.find((e) => e.name === `${request.description}1`)!;
+    expect(copy).toMatchObject({ technicalName: `${request.name}1`, source: request.name });
+    // The copy's lines and links point at the other copies, not at the first ones.
+    const line = twice.entities.find((e) => e.technicalName === "x_purchase_request.line1")!;
+    expect(twice.relations).toHaveLength(2);
+    expect(twice.relations).toContainEqual(expect.objectContaining({ masterId: copy.id, detailId: line.id }));
+    const firstIds = new Set(once.entities.map((e) => e.id));
+    expect(copy.fields.filter((f) => f.target && firstIds.has(f.target))).toEqual([]);
+    // A third time counts on.
+    const thrice = copyIntoSpec(twice, source);
+    expect(thrice.entities.find((e) => e.technicalName === `${request.name}2`)?.name).toBe(`${request.description}2`);
+    // Every copy builds as its own model.
+    const built = specToApp(thrice);
+    expect(validateApp(built)).toEqual([]);
+    expect(modelByName(built, `${request.name}2`)).toBeTruthy();
+  });
+
+  it("rename on a taken name in any case, or a taken model, and skip numbers already used", () => {
+    let spec = addEntity(newSpec("Requests"), newEntity("main", request.description.toUpperCase()));
+    spec = addEntity(spec, newEntity("main", `${request.description}1`));
+    const named = bringIntoSpec(spec, { ...source, models: [request], views: [], actions: [], menus: [] });
+    expect(named.renamed).toEqual([[request.description, `${request.description}2`]]);
+    const byModel = addEntity(newSpec("Requests"), newEntity("main", "Something else", { technicalName: request.name }));
+    expect(bringIntoSpec(byModel, { ...source, models: [request], views: [], actions: [], menus: [] }).renamed)
+      .toEqual([[request.description, `${request.description}1`]]);
+    expect(bringIntoSpec(newSpec("Requests"), source).renamed).toEqual([]);
+  });
+
+  it("merge one of Odoo's own models instead of adding it twice", () => {
+    const partner = { ...request, id: "partner1", name: "res.partner", extend: true, description: "Contact",
+      fields: [{ ...request.fields[0], id: "f_vip001", name: "x_vip", ttype: "boolean" as const, string: "VIP" }] };
+    const app = { ...source, models: [partner], views: [], actions: [], menus: [] };
+    const once = copyIntoSpec(newSpec("Requests"), app);
+    const { spec: twice, renamed } = bringIntoSpec(once, app);
+    expect(renamed).toEqual([]);
+    expect(twice.entities.filter((e) => e.nativeModel === "res.partner")).toHaveLength(1);
+  });
+
+  it("link a file whose model name is taken: the renamed entity follows the file, and gets its views", () => {
+    const taken = copyIntoSpec(newSpec("Requests"), source);
+    const link = { id: "lnk00002", path: "requests.vdooview", kind: "vdooview" as const, name: "requests.vdooview" };
+    const spec = copyIntoSpec(taken, source, link);
+    const e = spec.entities.find((x) => x.link === "lnk00002" && x.source === request.name)!;
+    expect(e).toMatchObject({ name: `${request.description}1`, technicalName: `${request.name}1` });
+    const changed = { ...source, models: source.models.map((m) => (m.id === request.id ? { ...m, fields: [...m.fields, { ...m.fields[0], id: "newf0002", name: "x_urgent", ttype: "boolean" as const, string: "Urgent" }] } : m)) };
+    const refreshed = refreshLinked(spec, new Map([["lnk00002", changed]]));
+    const after = refreshed.entities.find((x) => x.id === e.id)!;
+    expect(after).toMatchObject({ name: e.name, technicalName: e.technicalName, source: request.name });
+    expect(after.fields.map((f) => f.name)).toContain("x_urgent");
+    // The entities copied first aren't touched by the link.
+    expect(refreshed.entities.filter((x) => x.link === "")).toEqual(spec.entities.filter((x) => x.link === ""));
+    expect(refreshLinked(refreshed, new Map([["lnk00002", changed]]))).toBe(refreshed);
+    const { app, warnings } = applyLinkedViews(specToApp(refreshed), refreshed, new Map([["lnk00002", changed]]));
+    expect(warnings, warnings.join("\n")).toEqual([]);
+    const form = viewOf(app, modelByName(app, `${request.name}1`)!.id, "form")!.arch;
+    expect(form.buttons.map((b) => b.string)).toEqual(viewOf(source, request.id, "form")!.arch.buttons.map((b) => b.string));
+    // The source is kept in the file.
+    expect(parseSpec(serializeSpec(refreshed)).entities.find((x) => x.id === e.id)?.source).toBe(request.name);
   });
 
   it("link a file: a build reads it again, keeping the entity's ids and name", () => {
@@ -466,12 +530,71 @@ describe("field access in the specs", () => {
     const problems = specProblems(spec).filter((p) => p.step === "field-access").map((p) => p.message);
     expect(problems).toContain("Maintenance request's Status must be seen by every role that may read Maintenance request (the status bar and buttons use it).");
     expect(problems).toContain("Employee may create Maintenance requests but not fill in Subject, which is required.");
-    expect(problems).toContain("Nobody may see Maintenance request's Scheduled date: keep See ticked for at least one role.");
+    // Hidden from every role is allowed: only Settings administrators see it.
+    expect(problems.filter((m) => m.startsWith("Nobody"))).toEqual([]);
+    expect(specToApp(spec).models.find((m) => m.id === request.id)!.fields.find((f) => f.id === scheduled.id)!.visibleTo).toEqual([]);
+  });
+
+  it("lets the only role lose a field: Settings administrators keep it, in the addon and back through an import", () => {
+    const user = newSpecRole({ name: "User", builtin: true, ref: "base.group_user" });
+    let spec: AppSpec = { ...newSpec("Test"), technicalName: "x_test", roles: [user] };
+    spec = addEntity(spec, newEntity("main", "Ticket", { technicalName: "x_test.ticket", fields: [
+      newSpecField({ label: "Name", name: "name", required: true }), newSpecField({ label: "Notes", name: "notes", type: "text" }),
+      newSpecField({ label: "Cost", name: "cost", type: "float" })] }));
+    const ticket = spec.entities[0], [, notes, cost] = ticket.fields;
+    spec = setSpecFieldAccess(spec, ticket.id, notes.id, user.id, { see: false });
+    spec = setSpecFieldAccess(spec, ticket.id, cost.id, user.id, { change: false });
+    expect(specProblems(spec).filter((p) => p.step === "field-access")).toEqual([]);
+    const app = specToApp(spec);
+    const field = (name: string) => app.models[0].fields.find((f) => f.name === name)!;
+    expect(field("notes")).toMatchObject({ visibleTo: [], editableBy: [] });
+    expect(field("cost").visibleTo).toBeUndefined();
+    expect(field("cost").editableBy).toEqual([]);
+    expect(validateApp(app)).toEqual([]);
+    const files = generateAddon(app);
+    const py = files.find((f) => f.path.startsWith("models/") && f.content.includes("x_test.ticket"))!.content;
+    expect(py).toMatch(/notes = fields\.Text\([^)]*groups="base\.group_system"/);
+    expect(py).toContain(`"cost": "base.group_system"`);
+    const xml = files.filter((f) => f.path.endsWith("_views.xml")).map((f) => f.content).join("\n");
+    expect(xml).toContain(`<field name="cost" groups="base.group_system"/>`);
+    expect(xml).toContain(`<field name="cost" readonly="True" groups="!base.group_system"/>`);
+    // Read back from the addon's code, the limits are the same.
+    const back = importOdooFiles(files.map((f) => ({ path: f.path, text: f.content })), null, "x_test").app;
+    const backField = (name: string) => back.models.find((m) => m.name === "x_test.ticket")!.fields.find((f) => f.name === name)!;
+    expect(backField("notes").visibleTo).toEqual([]);
+    expect(backField("cost").editableBy).toEqual([]);
+    expect(backField("name").visibleTo).toBeUndefined();
+    // And through a .vdoomodel save.
+    const normalized = normalizeApp(JSON.parse(JSON.stringify(app)))!;
+    const normalizedField = normalized.models[0]!.fields.find((f) => f.name === "cost")!;
+    expect(normalizedField.editableBy).toEqual([]);
   });
 
   it("drops a removed field's limits", () => {
     const { spec, request, description } = limited();
     const next = removeSpecField(spec, request.id, description.id);
     expect(next.entities.find((e) => e.id === request.id)!.fieldAccess!.every((x) => x.fieldId !== description.id)).toBe(true);
+  });
+});
+
+describe("the app built from the specs, as files", () => {
+  it("reads back from its .vdoomodel and .vdooview as the same app, and stays the same through a Studio save", () => {
+    const { app } = appFromSpec(exampleSpecs(), new Map());
+    const model = appModelText(app), view = appViewText(app, "maintenance.vdoomodel");
+    expect(JSON.parse(view).model).toBe("maintenance.vdoomodel");
+    const schema = deserialize(model);
+    const back = appFromFile({ name: "maintenance.vdooview", text: view }, { name: "maintenance.vdoomodel", schema }).app;
+    expect(generateAddon(back)).toEqual(generateAddon(app));
+    // Saved again, as Studio does after a change, the files hold the same (their keys may come in another order once),
+    // and from then on don't change at all.
+    const view2 = appViewText(back, "maintenance.vdoomodel"), model2 = appModelText(back, schema);
+    expect(JSON.parse(view2)).toEqual(JSON.parse(view));
+    expect(JSON.parse(model2)).toEqual(JSON.parse(model));
+    const schema2 = deserialize(model2);
+    const again = appFromFile({ name: "maintenance.vdooview", text: view2 }, { name: "maintenance.vdoomodel", schema: schema2 }).app;
+    expect(appViewText(again, "maintenance.vdoomodel")).toBe(view2);
+    expect(appModelText(again, schema2)).toBe(model2);
+    // What a build writes is that form already.
+    expect(appFilesText(app, "maintenance.vdoomodel", "maintenance.vdooview")).toEqual({ model: model2, view: view2 });
   });
 });

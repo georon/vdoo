@@ -1,0 +1,4 @@
+/* The ER editor's own pieces, in VS Code's colours (see shared/vscode.css for the variables). */
+.er-banner { padding: 6px 12px; font-size: 12px; color: var(--text); background: var(--vscode-inputValidation-infoBackground, var(--panel-2));
+  border-bottom: 1px solid var(--vscode-inputValidation-infoBorder, var(--border)); }
+.er-check { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--text-2); }

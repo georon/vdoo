@@ -1,0 +1,8 @@
+**
+!dist/**
+!samples/**
+!package.json
+!README.md
+!CHANGELOG.md
+!LICENSE
+!icon.png

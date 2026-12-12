@@ -1,3 +1,4 @@
+import { ask } from "../confirm";
 import { useEffect, useMemo, useState } from "react";
 import {
   type OdooApp, type OdooField, type OdooMenu, type OdooModel, type OdooVersion, type TType, type ViewMode, type ViewType, type WindowAction,
@@ -152,8 +153,8 @@ function AppSettings({ app, onApp, onOpen }: { app: OdooApp; onApp: (app: OdooAp
       <tbody>{app.models.map((m) => <tr key={m.id}>
         <td><button className="link" onClick={() => onOpen(m.id)}>{m.description || m.name}</button>{m.extend && <span className="st-tag">extends</span>}</td>
         <td><code>{m.name}</code></td><td>{m.fields.length}</td>
-        <td className="row-actions"><button className="btn ghost small danger-text" onClick={() => {
-          if (window.confirm(`Delete ${m.name} with its fields, views and menus?`)) onApp(removeModel(app, m.id));
+        <td className="row-actions"><button className="btn ghost small danger-text" onClick={async () => {
+          if (await ask(`Delete ${m.name} with its fields, views and menus?`)) onApp(removeModel(app, m.id));
         }}>Delete</button></td>
       </tr>)}</tbody>
     </table>
@@ -171,8 +172,8 @@ function FieldsPage({ app, model, onApp, focusField }: { app: OdooApp; model: Od
   const onList = new Set(list?.arch.columns.map((c) => c.fieldId) ?? []);
   const setModel = (patch: Partial<OdooModel>) => onApp(replaceModel(app, { ...model, ...patch }));
   const move = (i: number, by: number) => { const fields = model.fields.slice(); fields.splice(i + by, 0, fields.splice(i, 1)[0]); setModel({ fields }); };
-  const deleteField = (f: OdooField) => {
-    if (!window.confirm(`Delete the field ${f.name} from the model and every view?`)) return;
+  const deleteField = async (f: OdooField) => {
+    if (!await ask(`Delete the field ${f.name} from the model and every view?`)) return;
     onApp(removeField(app, model.id, f.id));
     if (sel === f.id) setSel(null);
   };
@@ -298,9 +299,9 @@ function MenusEditor({ app, onApp }: { app: OdooApp; onApp: (app: OdooApp) => vo
     <aside className="st-props" aria-label="Menu properties">
       {menu ? <>
         <div className="st-props-head"><h3>{menu.name}</h3>
-          <button className="btn ghost small danger-text" onClick={() => {
+          <button className="btn ghost small danger-text" onClick={async () => {
             const gone = new Set([menu.id, ...descendants(menu.id)]);
-            if (gone.size > 1 && !window.confirm(`Delete ${menu.name} and the ${gone.size - 1} menus under it?`)) return;
+            if (gone.size > 1 && !await ask(`Delete ${menu.name} and the ${gone.size - 1} menus under it?`)) return;
             onApp({ ...app, menus: app.menus.filter((m) => !gone.has(m.id)) }); setSel(null);
           }}>Remove</button></div>
         <Prop label="Name"><CommitInput value={menu.name} onCommit={(name) => setMenu({ ...menu, name })} /></Prop>
