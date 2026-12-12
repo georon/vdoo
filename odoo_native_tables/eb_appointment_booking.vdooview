@@ -1,0 +1,394 @@
+{
+  "format": "vdooview",
+  "version": 1,
+  "name": "Online appointment booking",
+  "model": "eb_appointment_booking.vdoomodel",
+  "views": [
+    {
+      "id": "2d9b304c",
+      "model": "eb_serv_providers.eb_service_providers",
+      "type": "form",
+      "arch": {
+        "statusbarFieldId": "",
+        "titleFieldId": "name",
+        "body": [
+          {
+            "id": "30b8110d",
+            "kind": "group",
+            "string": "",
+            "invisible": "",
+            "children": [
+              {
+                "id": "9ba2d270",
+                "kind": "group",
+                "string": "",
+                "invisible": "",
+                "children": [
+                  {
+                    "id": "ab63454b",
+                    "kind": "field",
+                    "fieldId": "phone",
+                    "string": "",
+                    "widget": "",
+                    "placeholder": "",
+                    "nolabel": false,
+                    "invisible": "",
+                    "readonly": "",
+                    "required": ""
+                  },
+                  {
+                    "id": "55a4ab5a",
+                    "kind": "field",
+                    "fieldId": "on_leave",
+                    "string": "",
+                    "widget": "",
+                    "placeholder": "",
+                    "nolabel": false,
+                    "invisible": "",
+                    "readonly": "",
+                    "required": ""
+                  }
+                ]
+              },
+              {
+                "id": "d3dc14bf",
+                "kind": "group",
+                "string": "",
+                "invisible": "",
+                "children": [
+                  {
+                    "id": "faae65bb",
+                    "kind": "field",
+                    "fieldId": "eb_services_id",
+                    "string": "",
+                    "widget": "",
+                    "placeholder": "",
+                    "nolabel": false,
+                    "invisible": "",
+                    "readonly": "",
+                    "required": ""
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "buttons": [
+          {
+            "id": "daf91038",
+            "string": "validated",
+            "method": "action_validated",
+            "primary": true,
+            "invisible": "state != 'new'",
+            "confirm": "",
+            "setField": {
+              "fieldId": "state",
+              "value": "validated"
+            }
+          },
+          {
+            "id": "7b29170d",
+            "string": "inactive",
+            "method": "action_inactive",
+            "primary": true,
+            "invisible": "state != 'validated'",
+            "confirm": "",
+            "setField": {
+              "fieldId": "state",
+              "value": "inactive"
+            }
+          },
+          {
+            "id": "5d25e4fa",
+            "string": "Back to new",
+            "method": "action_new",
+            "primary": false,
+            "invisible": "state == 'new'",
+            "confirm": "",
+            "setField": {
+              "fieldId": "state",
+              "value": "new"
+            }
+          }
+        ],
+        "smartButtons": []
+      }
+    },
+    {
+      "id": "13fb185e",
+      "model": "eb_serv_providers.eb_service_providers",
+      "type": "list",
+      "arch": {
+        "editable": "",
+        "columns": [
+          {
+            "id": "102fb5a9",
+            "fieldId": "name",
+            "string": "",
+            "widget": "",
+            "optional": "",
+            "sum": false,
+            "invisible": "",
+            "readonly": "",
+            "required": ""
+          },
+          {
+            "id": "dcb39041",
+            "fieldId": "phone",
+            "string": "",
+            "widget": "",
+            "optional": "",
+            "sum": false,
+            "invisible": "",
+            "readonly": "",
+            "required": ""
+          },
+          {
+            "id": "da5c2ecb",
+            "fieldId": "on_leave",
+            "string": "",
+            "widget": "",
+            "optional": "",
+            "sum": false,
+            "invisible": "",
+            "readonly": "",
+            "required": ""
+          },
+          {
+            "id": "8123278c",
+            "fieldId": "eb_services_id",
+            "string": "",
+            "widget": "",
+            "optional": "",
+            "sum": false,
+            "invisible": "",
+            "readonly": "",
+            "required": ""
+          },
+          {
+            "id": "1c998913",
+            "fieldId": "state",
+            "string": "",
+            "widget": "badge",
+            "optional": "",
+            "sum": false,
+            "invisible": "",
+            "readonly": "",
+            "required": ""
+          }
+        ],
+        "decorations": {}
+      }
+    },
+    {
+      "id": "2b09cbcb",
+      "model": "eb_serv_providers.eb_service_providers",
+      "type": "search",
+      "arch": {
+        "fieldIds": [
+          "name",
+          "phone",
+          "eb_services_id",
+          "state"
+        ],
+        "groupByFieldIds": [
+          "eb_services_id",
+          "state"
+        ],
+        "filters": []
+      }
+    },
+    {
+      "id": "3a86756d",
+      "model": "eb_serv_providers.eb_service_provider_availability",
+      "type": "form",
+      "arch": {
+        "statusbarFieldId": "",
+        "titleFieldId": "name",
+        "body": [
+          {
+            "id": "b7314e17",
+            "kind": "group",
+            "string": "",
+            "invisible": "",
+            "children": [
+              {
+                "id": "d794c9b8",
+                "kind": "group",
+                "string": "",
+                "invisible": "",
+                "children": [
+                  {
+                    "id": "6f448938",
+                    "kind": "field",
+                    "fieldId": "parent_eb_service_provider_availability_id",
+                    "string": "",
+                    "widget": "",
+                    "placeholder": "",
+                    "nolabel": false,
+                    "invisible": "",
+                    "readonly": "",
+                    "required": ""
+                  }
+                ]
+              },
+              {
+                "id": "5f7a03ac",
+                "kind": "group",
+                "string": "",
+                "invisible": "",
+                "children": []
+              }
+            ]
+          }
+        ],
+        "buttons": [],
+        "smartButtons": []
+      }
+    },
+    {
+      "id": "1b7e878d",
+      "model": "eb_serv_providers.eb_service_provider_availability",
+      "type": "list",
+      "arch": {
+        "editable": "",
+        "columns": [
+          {
+            "id": "b8272b73",
+            "fieldId": "name",
+            "string": "",
+            "widget": "",
+            "optional": "",
+            "sum": false,
+            "invisible": "",
+            "readonly": "",
+            "required": ""
+          },
+          {
+            "id": "5678374d",
+            "fieldId": "parent_eb_service_provider_availability_id",
+            "string": "",
+            "widget": "",
+            "optional": "",
+            "sum": false,
+            "invisible": "",
+            "readonly": "",
+            "required": ""
+          }
+        ],
+        "decorations": {}
+      }
+    },
+    {
+      "id": "43000eca",
+      "model": "eb_serv_providers.eb_service_provider_availability",
+      "type": "search",
+      "arch": {
+        "fieldIds": [
+          "name",
+          "parent_eb_service_provider_availability_id"
+        ],
+        "groupByFieldIds": [
+          "parent_eb_service_provider_availability_id"
+        ],
+        "filters": []
+      }
+    },
+    {
+      "id": "423db53c",
+      "model": "eb_serv_providers.eb_services",
+      "type": "form",
+      "arch": {
+        "statusbarFieldId": "",
+        "titleFieldId": "",
+        "body": [
+          {
+            "id": "a18e2da5",
+            "kind": "group",
+            "string": "",
+            "invisible": "",
+            "children": [
+              {
+                "id": "172a1e8e",
+                "kind": "group",
+                "string": "",
+                "invisible": "",
+                "children": []
+              },
+              {
+                "id": "0703f803",
+                "kind": "group",
+                "string": "",
+                "invisible": "",
+                "children": []
+              }
+            ]
+          },
+          {
+            "id": "188ea14f",
+            "kind": "notebook",
+            "pages": [
+              {
+                "id": "47b65756",
+                "kind": "page",
+                "string": "EB_SERVICE_PROVIDERS",
+                "invisible": "",
+                "children": []
+              }
+            ]
+          }
+        ],
+        "buttons": [],
+        "smartButtons": []
+      }
+    },
+    {
+      "id": "e2b81286",
+      "model": "eb_serv_providers.eb_services",
+      "type": "list",
+      "arch": {
+        "editable": "",
+        "columns": [],
+        "decorations": {}
+      }
+    },
+    {
+      "id": "15b98342",
+      "model": "eb_serv_providers.eb_services",
+      "type": "search",
+      "arch": {
+        "fieldIds": [],
+        "groupByFieldIds": [],
+        "filters": []
+      }
+    }
+  ],
+  "actions": [
+    {
+      "id": "ace547c3",
+      "name": "eb_services",
+      "viewModes": [
+        "list"
+      ],
+      "domain": "",
+      "context": "",
+      "model": "eb_serv_providers.eb_services"
+    }
+  ],
+  "menus": [
+    {
+      "id": "mrb646cf",
+      "name": "Online appointment booking",
+      "parentId": null,
+      "actionId": "ace547c3",
+      "sequence": 10
+    },
+    {
+      "id": "mne547c3",
+      "name": "eb_services",
+      "parentId": "mrb646cf",
+      "actionId": "ace547c3",
+      "sequence": 10
+    }
+  ]
+}

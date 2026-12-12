@@ -2,7 +2,8 @@
 // The Odoo diagrams in odoo_native_tables/ load cleanly, draw in Mermaid, and keep every key through the Mermaid text.
 import { expect, test } from "vitest";
 import mermaid from "mermaid";
-import { deserialize, validate } from "./model";
+import { validate } from "./model";
+import { deserialize } from "./odoo/modelFile";
 import { fromMermaid, toMermaid } from "./mermaid";
 const files = import.meta.glob<string>("../odoo_native_tables/*.vdoomodel", { query: "?raw", import: "default", eager: true });
 for (const [file, source] of Object.entries(files)) {

@@ -1,0 +1,13 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Run the ER diagram extension",
+      "type": "extensionHost",
+      "request": "launch",
+      "args": ["--extensionDevelopmentPath=${workspaceFolder}/vscode", "${workspaceFolder}/odoo_native_tables"],
+      "outFiles": ["${workspaceFolder}/vscode/dist/**/*.cjs"],
+      "preLaunchTask": "npm: vscode:build"
+    }
+  ]
+}

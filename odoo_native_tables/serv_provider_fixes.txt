@@ -1,0 +1,190 @@
+Changes for eb_serv_providers
+
+
+Must do
+1. Add an owner user to the service provider
+On eb_serv_providers.eb_service_providers:
+
+| Setting | Value |
+|---|---|
+| Name | user_id |
+| Label | Owner |
+| Type | many2one → res.users |
+| Index | yes |
+| On delete | restrict |
+| Default | user (current user) |
+| Required | no for now (see the note below) |
+
+Then add the field to the provider's list, form and search views. In the search view, add it as a group-by too.
+
+Providers that already exist have no owner yet, gets the value from "created by" field.Created by should be the default value when a new record is created.
+
+2. One provider per user
+Add a unique constraint to sb_service_provider model:
+
+eb_serv_providers/models/eb_serv_providers_eb_service_providers.py (add to the class)
+
+    user_id = fields.Many2one(
+        "res.users", string="Owner", index=True, ondelete="restrict",
+        default=lambda self: self.env.user,
+    )
+
+    _user_id_unique = models.Constraint(
+        "UNIQUE(user_id)",
+        "A user can own only one service provider.",
+    )
+
+
+3. Owners edit their own provider, everyone reads
+vdoo's "own records" option always filters on create_uid (whoever created the record), and applies to reading too. That is wrong here for two reasons:
+
+a doctor couldn't edit a provider an admin created for them;
+clients couldn't read other people's providers.
+To fix it:
+
+In Studio, on the provider's access for the User role, turn off "own records".
+Add this rule by hand. It limits write and delete to the owner and leaves reading open.
+eb_serv_providers/security/owner_rules.xml
+
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="rule_eb_service_providers_owner" model="ir.rule">
+        <field name="name">Service providers: owners change their own</field>
+        <field name="model_id" ref="model_eb_serv_providers_eb_service_providers"/>
+        <field name="groups" eval="[(4, ref('base.group_user'))]"/>
+        <field name="domain_force">[('user_id', '=', user.id)]</field>
+        <field name="perm_read" eval="False"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+</odoo>
+Add the file to the manifest's data, after the generated security files:
+"security/owner_rules.xml",
+Settings users keep full rights. Odoo combines the rules of a user's groups with OR, so vdoo's "all records" rule for base.group_system still applies to them.
+
+4. Remove the duplicate services link (if the module has it)
+The provider had two links to services:
+
+eb_services_id_2: the real, required many2one;
+eb_services_id: a many2one with no target.
+To fix it:
+
+Delete eb_services_id.
+Rename eb_services_id_2 to eb_services_id. Studio updates the one2many's inverse and the views.
+If providers already hold data, the rename would drop the links on upgrade. Add a migration script and raise the manifest version to match, for example 19.0.1.1:
+
+eb_serv_providers/migrations/19.0.1.1/pre-migrate.py
+
+def migrate(cr, version):
+    cr.execute("ALTER TABLE eb_serv_providers_eb_service_providers DROP COLUMN IF EXISTS eb_services_id")
+    cr.execute("ALTER TABLE eb_serv_providers_eb_service_providers RENAME COLUMN eb_services_id_2 TO eb_services_id")
+5. Fix the provider's sort order (also noticed)
+The model's order is eb_services, but no field has that name. Odoo rejects an order on an unknown field. Set it to eb_services_id, name (after step 4), or just name.
+
+Pending your answers
+Who may change providers? Edits to eb_* models are allowed in eb_serv_providers already. It is read-only in other modules like eb_appointment_booking.
+Upgrade module
+
+
+~/Documents/vdoo_files/eb_service_provider_availability_files/.
+
+Changes for eb_serv_providers
+
+
+Must do
+1. Add an owner user to the service provider
+On eb_serv_providers.eb_service_providers:
+
+| Setting | Value |
+|---|---|
+| Name | user_id |
+| Label | Owner |
+| Type | many2one → res.users |
+| Index | yes |
+| On delete | restrict |
+| Default | user (current user) |
+| Required | no for now (see the note below) |
+
+Then add the field to the provider's list, form and search views. In the search view, add it as a group-by too.
+
+Providers that already exist have no owner yet, gets the value from "created by" field.Created by should be the default value when a new record is created.
+
+2. One provider per user
+Add a unique constraint to sb_service_provider model:
+
+eb_serv_providers/models/eb_serv_providers_eb_service_providers.py (add to the class)
+
+    user_id = fields.Many2one(
+        "res.users", string="Owner", index=True, ondelete="restrict",
+        default=lambda self: self.env.user,
+    )
+
+    _user_id_unique = models.Constraint(
+        "UNIQUE(user_id)",
+        "A user can own only one service provider.",
+    )
+
+
+3. Owners edit their own provider, everyone reads
+vdoo's "own records" option always filters on create_uid (whoever created the record), and applies to reading too. That is wrong here for two reasons:
+
+a doctor couldn't edit a provider an admin created for them;
+clients couldn't read other people's providers.
+To fix it:
+
+In Studio, on the provider's access for the User role, turn off "own records".
+Add this rule by hand. It limits write and delete to the owner and leaves reading open.
+eb_serv_providers/security/owner_rules.xml
+
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="rule_eb_service_providers_owner" model="ir.rule">
+        <field name="name">Service providers: owners change their own</field>
+        <field name="model_id" ref="model_eb_serv_providers_eb_service_providers"/>
+        <field name="groups" eval="[(4, ref('base.group_user'))]"/>
+        <field name="domain_force">[('user_id', '=', user.id)]</field>
+        <field name="perm_read" eval="False"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+</odoo>
+Add the file to the manifest's data, after the generated security files:
+"security/owner_rules.xml",
+Settings users keep full rights. Odoo combines the rules of a user's groups with OR, so vdoo's "all records" rule for base.group_system still applies to them.
+
+4. Remove the duplicate services link (if the module has it)
+The provider had two links to services:
+
+eb_services_id_2: the real, required many2one;
+eb_services_id: a many2one with no target.
+To fix it:
+
+Delete eb_services_id.
+Rename eb_services_id_2 to eb_services_id. Studio updates the one2many's inverse and the views.
+If providers already hold data, the rename would drop the links on upgrade. Add a migration script and raise the manifest version to match, for example 19.0.1.1:
+
+eb_serv_providers/migrations/19.0.1.1/pre-migrate.py
+
+def migrate(cr, version):
+    cr.execute("ALTER TABLE eb_serv_providers_eb_service_providers DROP COLUMN IF EXISTS eb_services_id")
+    cr.execute("ALTER TABLE eb_serv_providers_eb_service_providers RENAME COLUMN eb_services_id_2 TO eb_services_id")
+5. Fix the provider's sort order (also noticed)
+The model's order is eb_services, but no field has that name. Odoo rejects an order on an unknown field. Set it to eb_services_id, name (after step 4), or just name.
+
+Pending your answers
+Who may change providers? Edits to eb_* models are allowed in eb_serv_providers already. It is read-only in other modules like eb_appointment_booking.
+Upgrade module
+
+
+~/Documents/vdoo_files/eb_service_provider_availability_files/.
+
+What to paste
+Each editor file, headed by its path inside the addon. For example:
+views/availability_editor.xml
+static/src/js/availability_editor.js
+static/src/xml/availability_editor.xml
+The data and assets parts of __manifest__.py.
+Any xpath or inherited view that places the editor on the provider form.
+The generated availability model file and the provider form view after the build. These confirm the real names of the provider link and the lines field.

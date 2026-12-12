@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import mermaid from "mermaid";
-import { connect, deserialize, emptySchema, foreignKeysOf, newColumn, newTable, removeTable, replaceTable, serialize, validate, type Schema } from "./model";
+import { connect, emptySchema, foreignKeysOf, newColumn, newTable, removeTable, replaceTable, validate, type Schema } from "./model";
+import { deserialize, serialize } from "./odoo/modelFile";
 import { fromMermaid, toMermaid } from "./mermaid";
 import { toSql } from "./sql";
 

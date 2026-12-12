@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { Modal } from "./Modal";
+import { ask } from "./confirm";
 import { ColorPicker } from "./ColorPicker";
 import { type Column, type Schema, type Table, COLUMN_TYPES, NAME, foreignKeysOf, newColumn, referencesTo, removeTable, replaceTable, tableById } from "./model";
 
@@ -43,7 +44,7 @@ export function TableEditor({ schema, tableId, onSave, onOpenRelation, onClose }
     return { ...t, columns };
   });
   const save = () => { if (!problems.length) { onSave(replaceTable(schema, draft)); onClose(); } };
-  const close = () => { if (!changed || window.confirm("Discard the changes to this table?")) onClose(); };
+  const close = async () => { if (!changed || await ask("Discard the changes to this table?")) onClose(); };
 
   return <Modal wide title={<>Table <code>{original.name}</code></>} onClose={close} footer={<>
     {confirmDelete

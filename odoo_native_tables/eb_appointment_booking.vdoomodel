@@ -1,0 +1,286 @@
+{
+  "format": "vdoomodel",
+  "version": 1,
+  "name": "Untitled",
+  "tables": [
+    {
+      "id": "t_2b627757",
+      "name": "eb_serv_providers_eb_service_providers",
+      "comment": "Eb Service Providers",
+      "color": "",
+      "columns": [
+        {
+          "id": "2b627757.id",
+          "name": "id",
+          "type": "serial",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "comment": "Record id"
+        },
+        {
+          "id": "2b627757.d46d3e69",
+          "name": "state",
+          "type": "varchar",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "comment": "State"
+        },
+        {
+          "id": "2b627757.9a2691b0",
+          "name": "name",
+          "type": "varchar",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "comment": "Name"
+        },
+        {
+          "id": "2b627757.cd9248df",
+          "name": "phone",
+          "type": "varchar",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "comment": "Phone"
+        },
+        {
+          "id": "2b627757.6fb8ba90",
+          "name": "on_leave",
+          "type": "varchar",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "comment": "On Leave"
+        },
+        {
+          "id": "2b627757.e8234955",
+          "name": "eb_services_id",
+          "type": "varchar",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "comment": "Eb Services"
+        }
+      ]
+    },
+    {
+      "id": "t_764e7034",
+      "name": "eb_serv_providers_eb_service_provider_availability",
+      "comment": "Eb Service Provider Availability",
+      "color": "",
+      "columns": [
+        {
+          "id": "764e7034.id",
+          "name": "id",
+          "type": "serial",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "comment": "Record id"
+        },
+        {
+          "id": "764e7034.9c229500",
+          "name": "name",
+          "type": "varchar",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "comment": "Name"
+        },
+        {
+          "id": "764e7034.a075025e",
+          "name": "parent_eb_service_provider_availability_id",
+          "type": "varchar",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "comment": "Parent Eb Service Provider Availability"
+        }
+      ]
+    },
+    {
+      "id": "t_e030e55d",
+      "name": "eb_serv_providers_eb_services",
+      "comment": "Eb Services",
+      "color": "",
+      "columns": [
+        {
+          "id": "e030e55d.id",
+          "name": "id",
+          "type": "serial",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "comment": "Record id"
+        }
+      ]
+    }
+  ],
+  "relations": [],
+  "odoo": {
+    "technicalName": "x_online_appointment_booking",
+    "name": "Online appointment booking",
+    "summary": "",
+    "version": "1.0",
+    "odooVersion": "19.0",
+    "category": "Custom",
+    "author": "",
+    "license": "LGPL-3",
+    "depends": [],
+    "models": [
+      {
+        "id": "2b627757",
+        "name": "eb_serv_providers.eb_service_providers",
+        "description": "Eb Service Providers",
+        "extend": false,
+        "chatter": false,
+        "order": "",
+        "recName": "",
+        "fields": [
+          {
+            "id": "d46d3e69",
+            "name": "state",
+            "string": "State",
+            "ttype": "char",
+            "required": false,
+            "readonly": false,
+            "index": false,
+            "tracking": false,
+            "help": "",
+            "default": "",
+            "selection": [],
+            "comodel": "",
+            "inverseName": "",
+            "ondelete": "set null",
+            "currencyField": ""
+          },
+          {
+            "id": "9a2691b0",
+            "name": "name",
+            "string": "Name",
+            "ttype": "char",
+            "required": false,
+            "readonly": false,
+            "index": false,
+            "tracking": false,
+            "help": "",
+            "default": "",
+            "selection": [],
+            "comodel": "",
+            "inverseName": "",
+            "ondelete": "set null",
+            "currencyField": ""
+          },
+          {
+            "id": "cd9248df",
+            "name": "phone",
+            "string": "Phone",
+            "ttype": "char",
+            "required": false,
+            "readonly": false,
+            "index": false,
+            "tracking": false,
+            "help": "",
+            "default": "",
+            "selection": [],
+            "comodel": "",
+            "inverseName": "",
+            "ondelete": "set null",
+            "currencyField": ""
+          },
+          {
+            "id": "6fb8ba90",
+            "name": "on_leave",
+            "string": "On Leave",
+            "ttype": "char",
+            "required": false,
+            "readonly": false,
+            "index": false,
+            "tracking": false,
+            "help": "",
+            "default": "",
+            "selection": [],
+            "comodel": "",
+            "inverseName": "",
+            "ondelete": "set null",
+            "currencyField": ""
+          },
+          {
+            "id": "e8234955",
+            "name": "eb_services_id",
+            "string": "Eb Services",
+            "ttype": "char",
+            "required": false,
+            "readonly": false,
+            "index": false,
+            "tracking": false,
+            "help": "",
+            "default": "",
+            "selection": [],
+            "comodel": "",
+            "inverseName": "",
+            "ondelete": "set null",
+            "currencyField": ""
+          }
+        ]
+      },
+      {
+        "id": "764e7034",
+        "name": "eb_serv_providers.eb_service_provider_availability",
+        "description": "Eb Service Provider Availability",
+        "extend": false,
+        "chatter": false,
+        "order": "",
+        "recName": "",
+        "fields": [
+          {
+            "id": "9c229500",
+            "name": "name",
+            "string": "Name",
+            "ttype": "char",
+            "required": false,
+            "readonly": false,
+            "index": false,
+            "tracking": false,
+            "help": "",
+            "default": "",
+            "selection": [],
+            "comodel": "",
+            "inverseName": "",
+            "ondelete": "set null",
+            "currencyField": ""
+          },
+          {
+            "id": "a075025e",
+            "name": "parent_eb_service_provider_availability_id",
+            "string": "Parent Eb Service Provider Availability",
+            "ttype": "char",
+            "required": false,
+            "readonly": false,
+            "index": false,
+            "tracking": false,
+            "help": "",
+            "default": "",
+            "selection": [],
+            "comodel": "",
+            "inverseName": "",
+            "ondelete": "set null",
+            "currencyField": ""
+          }
+        ]
+      },
+      {
+        "id": "e030e55d",
+        "name": "eb_serv_providers.eb_services",
+        "description": "Eb Services",
+        "extend": false,
+        "chatter": false,
+        "order": "",
+        "recName": "",
+        "fields": []
+      }
+    ]
+  }
+}

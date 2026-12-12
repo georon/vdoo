@@ -1,0 +1,40 @@
+{
+  "name": "vdoo-er",
+  "displayName": "vdoo ER Diagrams",
+  "description": "Design database tables and relationships as ER diagrams: a visual editor for .vdoomodel files, with Mermaid, SQL and SVG export.",
+  "version": "0.1.0",
+  "publisher": "georon",
+  "license": "MIT",
+  "icon": "icon.png",
+  "repository": { "type": "git", "url": "https://github.com/georon/vdoo.git", "directory": "vscode" },
+  "engines": { "vscode": "^1.90.0" },
+  "categories": ["Visualization", "Other"],
+  "keywords": ["ER diagram", "entity relationship", "database", "schema", "mermaid", "sql"],
+  "main": "./dist/extension.cjs",
+  "contributes": {
+    "customEditors": [
+      {
+        "viewType": "vdoo.erDiagram",
+        "displayName": "vdoo ER Diagram",
+        "selector": [{ "filenamePattern": "*.vdoomodel" }, { "filenamePattern": "*.vdoo" }],
+        "priority": "default"
+      }
+    ],
+    "languages": [{ "id": "json", "extensions": [".vdoomodel", ".vdoo"] }],
+    "commands": [
+      { "command": "vdoo.newErDiagram", "title": "New ER Diagram", "category": "vdoo" },
+      { "command": "vdoo.openAsText", "title": "Show the File as JSON", "category": "vdoo", "icon": "$(json)" },
+      { "command": "vdoo.openAsDiagram", "title": "Show as ER Diagram", "category": "vdoo", "icon": "$(type-hierarchy)" }
+    ],
+    "menus": {
+      "editor/title": [
+        { "command": "vdoo.openAsText", "when": "activeCustomEditorId == vdoo.erDiagram", "group": "navigation" },
+        { "command": "vdoo.openAsDiagram", "when": "resourceExtname == .vdoomodel && !activeCustomEditorId", "group": "navigation" }
+      ],
+      "commandPalette": [
+        { "command": "vdoo.openAsText", "when": "activeCustomEditorId == vdoo.erDiagram" },
+        { "command": "vdoo.openAsDiagram", "when": "resourceExtname == .vdoomodel" }
+      ]
+    }
+  }
+}

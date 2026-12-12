@@ -1,7 +1,7 @@
 // The model vdoo edits: an ER diagram, and (for an Odoo module) its Odoo models. The .vdoomodel file holds it as JSON
 // (older files are .vdoo); the Mermaid text and SQL are generated from it. The module's views live in a .vdooview file.
+// Nothing here may import Odoo code at run time: the VS Code extension's ER editor uses this file on its own.
 import type { OdooApp } from "./odoo/studioModel";
-import { normalizeApp } from "./odoo/normalize";
 
 export interface Column {
   id: string;
@@ -195,22 +195,26 @@ export const isAppSchema = (schema: Schema): schema is Schema & { odoo: NonNulla
 // ── Files ──────────────────────────────────────────────────────────────────────────────────
 export const MODEL_FORMAT = "vdoomodel";
 
-/** A .vdoomodel file: the diagram, plus the Odoo models and module settings without views, actions and menus. */
-export function serialize(schema: Schema) {
-  const { odoo, ...rest } = schema;
-  if (!odoo) return JSON.stringify({ format: MODEL_FORMAT, version: 1, ...rest }, null, 2) + "\n";
-  const { views: _v, actions: _a, menus: _m, ...models } = odoo;
-  return JSON.stringify({ format: MODEL_FORMAT, version: 1, ...rest, odoo: models }, null, 2) + "\n";
+/** Top-level keys of a .vdoomodel that the ER diagram itself is made of; any others (such as `odoo`) are kept as they are. */
+const DIAGRAM_KEYS = new Set(["format", "version", "name", "tables", "relations"]);
+
+/**
+ * A .vdoomodel file's text for the diagram, with `extra` (other top-level keys, e.g. an Odoo module's models, as read by
+ * deserializeDiagram) written back unchanged after it.
+ */
+export function serializeDiagram(schema: Schema, extra: Record<string, unknown> = {}) {
+  const { odoo: _odoo, ...rest } = schema;
+  return JSON.stringify({ format: MODEL_FORMAT, version: 1, ...rest, ...extra }, null, 2) + "\n";
 }
 
 const str = (v: unknown, fallback = "") => (typeof v === "string" ? v : fallback);
 const CARDS = new Set(Object.keys(CARDINALITY));
 
 /**
- * Reads a .vdoomodel file, or an older .vdoo or .vdooapp (format "vdoo", which kept an app's views in the same file),
- * keeping only fields vdoo knows. Throws on anything that isn't one.
+ * Reads the diagram in a .vdoomodel file, or an older .vdoo or .vdooapp, keeping only fields vdoo knows. `extra` holds the
+ * file's other top-level keys untouched (an Odoo module's models among them). Throws on anything that isn't one.
  */
-export function deserialize(text: string): Schema {
+export function deserializeDiagram(text: string): { schema: Schema; extra: Record<string, unknown> } {
   const data = JSON.parse(text);
   if (!data || (data.format !== MODEL_FORMAT && data.format !== "vdoo") || !Array.isArray(data.tables) || !Array.isArray(data.relations))
     throw new Error("This isn't a vdoo model file.");
@@ -229,6 +233,6 @@ export function deserialize(text: string): Schema {
     columns: (Array.isArray(r.columns) ? r.columns : []).filter((p: Record<string, unknown>) => typeof p?.fk === "string" && typeof p?.ref === "string")
       .map((p: KeyPair) => ({ fk: p.fk, ref: p.ref })),
   }));
-  const odoo = data.odoo === undefined ? null : normalizeApp(data.odoo);
-  return { name: str(data.name, "Untitled"), tables, relations, ...(odoo ? { odoo } : {}) };
+  const extra = Object.fromEntries(Object.entries(data).filter(([key]) => !DIAGRAM_KEYS.has(key)));
+  return { schema: { name: str(data.name, "Untitled"), tables, relations }, extra };
 }

@@ -24,13 +24,15 @@ interface Props {
   comments?: boolean;
   /** Changes when another schema is opened: the next drawing is fitted to the window if it is larger. */
   fitKey?: number;
+  /** What the empty diagram suggests doing. */
+  emptyHint?: string;
 }
 
 /**
  * Mermaid lays the diagram out. Its SVG names each entity `entity-<name>-<n>` and numbers each relationship line in the
  * order the lines are written, which is how a click is traced back to the table or relationship it belongs to.
  */
-export function Diagram({ schema, selected, onTable, onRelation, onSvg, comments = true, fitKey = 0 }: Props) {
+export function Diagram({ schema, selected, onTable, onRelation, onSvg, comments = true, fitKey = 0, emptyHint = "Add a table, paste Mermaid in the Source tab, or ask AI to design one." }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const [error, setError] = useState("");
@@ -99,7 +101,7 @@ export function Diagram({ schema, selected, onTable, onRelation, onSvg, comments
       event.preventDefault();
       setZoom((z) => clamp(z * (event.deltaY < 0 ? 1.1 : 1 / 1.1)));
     }}>
-      {!schema.tables.length && <div className="diagram-empty"><p>No tables yet.</p><p>Add a table, paste Mermaid in the Source tab, or ask AI to design one.</p></div>}
+      {!schema.tables.length && <div className="diagram-empty"><p>No tables yet.</p><p>{emptyHint}</p></div>}
       <div className="diagram-sizer" style={size ? { width: size.w * zoom, height: size.h * zoom } : undefined}>
         <div ref={host} className="diagram" style={{ transform: `scale(${zoom})` }} aria-label="ER diagram" role="img" />
       </div>

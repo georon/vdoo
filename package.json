@@ -20,12 +20,16 @@
     "dist:mac": "npm run build && electron-builder --mac --publish never",
     "dist:linux": "npm run build && electron-builder --linux --publish never",
     "test": "vitest run && node --test scripts/test-claude-path.cjs scripts/test-files.cjs scripts/test-pdf.cjs scripts/test-odoo.cjs scripts/test-addon.cjs scripts/test-local-odoo.cjs scripts/test-import-odoo.cjs scripts/test-ai-skills.cjs",
-    "smoke": "node scripts/smoke-test.mjs"
+    "smoke": "node scripts/smoke-test.mjs",
+    "vscode:build": "tsc --noEmit -p vscode && vite build --config vscode/vite.webview.config.mts && vite build --config vscode/vite.host.config.mts",
+    "vscode:package": "npm run vscode:build && cd vscode && vsce package --no-dependencies --out vdoo-er.vsix"
   },
   "devDependencies": {
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
+    "@types/vscode": "1.90.0",
     "@vitejs/plugin-react": "6.1.2",
+    "@vscode/vsce": "4.1.1",
     "dompurify": "3.4.18",
     "electron": "45.2.1",
     "electron-builder": "26.18.0",

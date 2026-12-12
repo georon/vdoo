@@ -9,7 +9,8 @@ import { type ImportNote, ImportReport } from "./ImportReport";
 import { dirName, isAbsolutePath, joinViews, parseViews, relativePath, resolvePath, serializeViews } from "./odoo/viewFile";
 import { applyLinkedViews, copyIntoSpec, refreshLinked } from "./specs/fromModels";
 import { importOdooFiles } from "./odoo/importOdoo";
-import { type Schema, CARDINALITY, deserialize, emptySchema, foreignKeysOf, newTable, serialize, tableById, validate } from "./model";
+import { type Schema, emptySchema, newTable, tableById, validate } from "./model";
+import { deserialize, serialize } from "./odoo/modelFile";
 import { fromMermaid, toMermaid } from "./mermaid";
 import { toSql } from "./sql";
 import { EXAMPLE } from "./example";
@@ -18,7 +19,8 @@ import { type Menu, MenuBar } from "./MenuBar";
 import { Explorer } from "./Explorer";
 import { type Doc, DocEditor, FIND_EVENT } from "./DocEditor";
 import { docToPrintHtml, pdfName, printInBrowser } from "./exportPdf";
-import { highlight } from "./ColorPicker";
+import { Outline } from "./er/Outline";
+import { Source } from "./er/Source";
 import { type DocMode, DEFAULT_NAMES, MODE_LABELS, baseName, isAppPath, isModelFile, isSchemaPath, isSpecsPath, isViewFile, modeForPath } from "./textEdit";
 import { type StudioPage, NewAppDialog, StudioView } from "./studio/StudioView";
 import { type OdooApp, addModel, modelById, newApp, newId } from "./odoo/studioModel";
@@ -855,50 +857,5 @@ export function App() {
       defaultModule={app?.technicalName} onSettings={() => setEditing({ kind: "settings" })} onClose={() => setEditing(null)} />}
     {editing?.kind === "import-report" && <ImportReport title={editing.title} summary={editing.summary} notes={editing.notes} onClose={() => setEditing(null)} />}
     {editing?.kind === "new-app" && <NewAppDialog fromDiagram={editing.fromDiagram} onStepByStep={() => { setEditing(null); newSpecs(); }} onClose={() => setEditing(null)} onCreate={(input) => createApp(input, editing.fromDiagram)} />}
-  </div>;
-}
-
-function Outline({ schema, onTable, onRelation, onExample }: { schema: Schema; onTable: (id: string) => void; onRelation: (id: string) => void; onExample: () => void }) {
-  if (!schema.tables.length) return <div className="outline empty">
-    <p>Add a table with <strong>+ Table</strong>, paste Mermaid in the Mermaid tab, or ask AI to design a schema.</p>
-    <button className="btn ghost" onClick={onExample}>Open an example</button>
-  </div>;
-  return <div className="outline">
-    <h3>Tables</h3>
-    <ul>{schema.tables.map((t) => {
-      const fks = foreignKeysOf(schema, t);
-      return <li key={t.id}><button className="outline-item" style={t.color ? { background: highlight(t.color) } : undefined} onClick={() => onTable(t.id)}>
-        <strong>{t.name}</strong>
-        <span className="outline-cols">{t.columns.map((c) => <span key={c.id} className={c.pk ? "is-pk" : fks.has(c.id) ? "is-fk" : ""}>
-          {c.pk ? "🔑 " : fks.has(c.id) ? "↗ " : ""}{c.name}<small> {c.type}</small></span>)}</span>
-      </button></li>;
-    })}</ul>
-    <h3>Relationships</h3>
-    {schema.relations.length ? <ul>{schema.relations.map((r) => {
-      const p = tableById(schema, r.parent), c = tableById(schema, r.child);
-      return <li key={r.id}><button className="outline-item" onClick={() => onRelation(r.id)}>
-        <strong>{p?.name} → {c?.name}</strong>
-        <small>{r.label ? `${r.label} · ` : ""}{CARDINALITY[r.parentCard].toLowerCase()} to {CARDINALITY[r.childCard].toLowerCase()}</small>
-      </button></li>;
-    })}</ul> : <p className="hint">None yet. Use + Relationship.</p>}
-  </div>;
-}
-
-/** The schema as Mermaid text. Edits apply when you choose Apply, so a half-typed line never breaks the diagram. */
-function Source({ schema, onApply }: { schema: Schema; onApply: (text: string) => string | null }) {
-  const generated = useMemo(() => toMermaid(schema).text, [schema]);
-  const [text, setText] = useState(generated);
-  const [error, setError] = useState<string | null>(null);
-  const [edited, setEdited] = useState(false);
-  useEffect(() => { if (!edited) setText(generated); }, [generated, edited]);
-  return <div className="source">
-    <textarea aria-label="Mermaid source" spellCheck={false} value={text} onChange={(e) => { setText(e.target.value); setEdited(true); setError(null); }}
-      onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); const err = onApply(text); setError(err); if (!err) setEdited(false); } }} />
-    {error && <p className="form-error" role="alert">{error}</p>}
-    <div className="source-actions">
-      <button className="btn primary" disabled={!edited} onClick={() => { const err = onApply(text); setError(err); if (!err) setEdited(false); }}>Apply (Ctrl+Enter)</button>
-      <button className="btn ghost" disabled={!edited} onClick={() => { setText(generated); setEdited(false); setError(null); }}>Revert</button>
-      <button className="link small" onClick={() => void navigator.clipboard.writeText(text)}>Copy</button>
-    </div>
   </div>;
 }

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Modal } from "./Modal";
+import { ask } from "./confirm";
 import { type Cardinality, type Relation, type Schema, type Table, CARDINALITY, foreignKeysOf, newColumn, newId, replaceRelation, tableById } from "./model";
 
 interface Props {
@@ -68,7 +69,7 @@ export function RelationEditor({ schema, relationId, onSave, onOpenTable, onClos
     problems.push("Each foreign key column can be used once.");
 
   const save = () => { if (!problems.length) { onSave(materialize()); onClose(); } };
-  const close = () => { if (!existing || !changed || window.confirm("Discard the changes to this relationship?")) onClose(); };
+  const close = async () => { if (!existing || !changed || await ask("Discard the changes to this relationship?")) onClose(); };
 
   if (schema.tables.length === 0) {
     return <Modal title="New relationship" onClose={onClose}><p>Add a table first.</p></Modal>;

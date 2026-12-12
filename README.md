@@ -63,6 +63,22 @@ npm run app                             # build, then start the desktop app
 `npm start` starts it again without rebuilding. `npm run dev` serves the editor in a browser (no AI there).
 To build installers for this computer's platform: `npm run dist:win`, `npm run dist:mac` or `npm run dist:linux`.
 
+## VS Code extension (ER diagrams only)
+
+`vscode/` is a VS Code extension that opens `.vdoomodel` files in the ER diagram editor, without Odoo, Electron or AI.
+It reuses the editor in `src/er/` and the model in `src/model.ts`. A test (`src/er/isolation.test.ts`) fails if the
+extension starts loading Odoo, Electron or AI code.
+
+```
+npm run vscode:build     # type-check, then bundle the webview and the extension into vscode/dist
+npm run vscode:package   # ...and make vscode/vdoo-er.vsix
+code --install-extension vscode/vdoo-er.vsix
+```
+
+To debug it, open this folder in VS Code and run **Run the ER diagram extension** (F5). VS Code owns the document, so
+Save, Undo and Redo, and source control work as they do for text. Model files with Odoo models open read-only, and
+their `odoo` part is never changed.
+
 ## AI providers
 
 Choose one under **Settings**. Claude is the default and uses your Claude subscription through Claude Code: either a
