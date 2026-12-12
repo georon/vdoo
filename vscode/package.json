@@ -6,35 +6,272 @@
   "publisher": "georon",
   "license": "MIT",
   "icon": "icon.png",
-  "repository": { "type": "git", "url": "https://github.com/georon/vdoo.git", "directory": "vscode" },
-  "engines": { "vscode": "^1.90.0" },
-  "categories": ["Visualization", "Other"],
-  "keywords": ["ER diagram", "entity relationship", "database", "schema", "mermaid", "sql"],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/georon/vdoo.git",
+    "directory": "vscode"
+  },
+  "homepage": "https://github.com/georon/vdoo/tree/main/vscode#readme",
+  "bugs": {
+    "url": "https://github.com/georon/vdoo/issues"
+  },
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Visualization",
+    "Other"
+  ],
+  "keywords": [
+    "ER diagram",
+    "entity relationship",
+    "database",
+    "schema",
+    "mermaid",
+    "sql"
+  ],
   "main": "./dist/extension.cjs",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
   "contributes": {
     "customEditors": [
       {
         "viewType": "vdoo.erDiagram",
         "displayName": "vdoo ER Diagram",
-        "selector": [{ "filenamePattern": "*.vdoomodel" }, { "filenamePattern": "*.vdoo" }],
+        "selector": [
+          {
+            "filenamePattern": "*.vdoomodel"
+          },
+          {
+            "filenamePattern": "*.vdoo"
+          }
+        ],
         "priority": "default"
       }
     ],
-    "languages": [{ "id": "json", "extensions": [".vdoomodel", ".vdoo"] }],
+    "languages": [
+      {
+        "id": "json",
+        "extensions": [
+          ".vdoomodel",
+          ".vdoo"
+        ]
+      }
+    ],
     "commands": [
-      { "command": "vdoo.newErDiagram", "title": "New ER Diagram", "category": "vdoo" },
-      { "command": "vdoo.openAsText", "title": "Show the File as JSON", "category": "vdoo", "icon": "$(json)" },
-      { "command": "vdoo.openAsDiagram", "title": "Show as ER Diagram", "category": "vdoo", "icon": "$(type-hierarchy)" }
+      {
+        "command": "vdoo.newErDiagram",
+        "title": "New ER Diagram",
+        "category": "vdoo",
+        "icon": "$(new-file)"
+      },
+      {
+        "command": "vdoo.newErDiagramFile",
+        "title": "ER Diagram",
+        "category": "vdoo"
+      },
+      {
+        "command": "vdoo.openSample",
+        "title": "Open the Sample ER Diagram",
+        "category": "vdoo"
+      },
+      {
+        "command": "vdoo.openAsText",
+        "title": "Show the File as JSON",
+        "category": "vdoo",
+        "icon": "$(json)"
+      },
+      {
+        "command": "vdoo.openAsDiagram",
+        "title": "Show as ER Diagram",
+        "category": "vdoo",
+        "icon": "$(type-hierarchy)"
+      },
+      {
+        "command": "vdoo.openDiagramFile",
+        "title": "Open a Diagram File…",
+        "category": "vdoo",
+        "icon": "$(folder-opened)"
+      },
+      {
+        "command": "vdoo.exportMermaid",
+        "title": "Export as Mermaid (.mmd)…",
+        "category": "vdoo"
+      },
+      {
+        "command": "vdoo.exportSql",
+        "title": "Export as SQL (.sql)…",
+        "category": "vdoo"
+      },
+      {
+        "command": "vdoo.exportSvg",
+        "title": "Export as Image (.svg)…",
+        "category": "vdoo"
+      },
+      {
+        "command": "vdoo.showMenu",
+        "title": "Show the vdoo Menu",
+        "category": "vdoo"
+      },
+      {
+        "command": "vdoo.refreshDiagrams",
+        "title": "Refresh",
+        "category": "vdoo",
+        "icon": "$(refresh)"
+      }
     ],
     "menus": {
       "editor/title": [
-        { "command": "vdoo.openAsText", "when": "activeCustomEditorId == vdoo.erDiagram", "group": "navigation" },
-        { "command": "vdoo.openAsDiagram", "when": "resourceExtname == .vdoomodel && !activeCustomEditorId", "group": "navigation" }
+        {
+          "submenu": "vdoo.editorMenu",
+          "when": "activeCustomEditorId == vdoo.erDiagram",
+          "group": "navigation@-1"
+        },
+        {
+          "command": "vdoo.openAsText",
+          "when": "activeCustomEditorId == vdoo.erDiagram",
+          "group": "navigation"
+        },
+        {
+          "command": "vdoo.openAsDiagram",
+          "when": "resourceExtname == .vdoomodel && !activeCustomEditorId",
+          "group": "navigation"
+        }
       ],
       "commandPalette": [
-        { "command": "vdoo.openAsText", "when": "activeCustomEditorId == vdoo.erDiagram" },
-        { "command": "vdoo.openAsDiagram", "when": "resourceExtname == .vdoomodel" }
+        {
+          "command": "vdoo.openAsText",
+          "when": "activeCustomEditorId == vdoo.erDiagram"
+        },
+        {
+          "command": "vdoo.openAsDiagram",
+          "when": "resourceExtname == .vdoomodel"
+        },
+        {
+          "command": "vdoo.exportMermaid",
+          "when": "activeCustomEditorId == vdoo.erDiagram"
+        },
+        {
+          "command": "vdoo.exportSql",
+          "when": "activeCustomEditorId == vdoo.erDiagram"
+        },
+        {
+          "command": "vdoo.exportSvg",
+          "when": "activeCustomEditorId == vdoo.erDiagram"
+        },
+        {
+          "command": "vdoo.refreshDiagrams",
+          "when": "false"
+        },
+        {
+          "command": "vdoo.newErDiagramFile",
+          "when": "false"
+        }
+      ],
+      "vdoo.editorMenu": [
+        {
+          "command": "vdoo.newErDiagram",
+          "group": "1_new@1"
+        },
+        {
+          "command": "vdoo.openSample",
+          "group": "1_new@2"
+        },
+        {
+          "command": "vdoo.openDiagramFile",
+          "group": "1_new@3"
+        },
+        {
+          "command": "vdoo.exportMermaid",
+          "group": "2_export@1"
+        },
+        {
+          "command": "vdoo.exportSql",
+          "group": "2_export@2"
+        },
+        {
+          "command": "vdoo.exportSvg",
+          "group": "2_export@3"
+        },
+        {
+          "command": "vdoo.openAsText",
+          "group": "3_view@1"
+        }
+      ],
+      "file/newFile": [
+        {
+          "command": "vdoo.newErDiagramFile",
+          "group": "file"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "vdoo.openAsDiagram",
+          "when": "resourceExtname == .vdoomodel || resourceExtname == .vdoo",
+          "group": "navigation@20"
+        },
+        {
+          "command": "vdoo.openAsText",
+          "when": "resourceExtname == .vdoomodel || resourceExtname == .vdoo",
+          "group": "navigation@21"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "vdoo.newErDiagram",
+          "when": "view == vdoo.diagrams",
+          "group": "navigation@1"
+        },
+        {
+          "command": "vdoo.openDiagramFile",
+          "when": "view == vdoo.diagrams",
+          "group": "navigation@2"
+        },
+        {
+          "command": "vdoo.refreshDiagrams",
+          "when": "view == vdoo.diagrams",
+          "group": "navigation@3"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "vdoo.openAsText",
+          "when": "view == vdoo.diagrams && viewItem == vdoo.diagramFile",
+          "group": "navigation"
+        }
       ]
-    }
+    },
+    "keybindings": [
+      {
+        "command": "vdoo.openSample",
+        "key": "ctrl+alt+shift+d",
+        "mac": "cmd+alt+shift+d"
+      }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "vdoo",
+          "title": "vdoo",
+          "icon": "media/vdoo.svg"
+        }
+      ]
+    },
+    "views": {
+      "vdoo": [
+        {
+          "id": "vdoo.diagrams",
+          "name": "ER Diagrams"
+        }
+      ]
+    },
+    "submenus": [
+      {
+        "id": "vdoo.editorMenu",
+        "label": "vdoo",
+        "icon": "$(type-hierarchy)"
+      }
+    ]
   }
 }

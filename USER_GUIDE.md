@@ -4,6 +4,8 @@ vdoo is a desktop app with three tools in one window: a text editor, a model edi
 designer (Studio) for models and views. An AI assistant works alongside all three. This guide covers what each tool does and where to find its
 controls: a menu item, a toolbar button, a tab, or a link.
 
+vdoo is open source; its code and issue tracker are at [github.com/georon/vdoo](https://github.com/georon/vdoo).
+
 In this guide, **Menu › Item** means "open the menu, then choose the item", and **bold** names the button or link to
 click.
 

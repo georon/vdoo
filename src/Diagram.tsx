@@ -60,8 +60,12 @@ export function Diagram({ schema, selected, onTable, onRelation, onSvg, comments
       handlers.current.onSvg?.(svg);
       const next = { w: el.offsetWidth, h: el.offsetHeight };
       setSize(next);
-      // A newly opened schema starts at 100%, or smaller when that is what it takes to see all of it.
-      if (fitted.current !== fitKey) { fitted.current = fitKey; setZoom(Math.min(1, fitZoom(next) ?? 1)); }
+      // A newly opened schema is fitted to the window's width (from its top), but never drawn larger than 100%.
+      if (fitted.current !== fitKey) {
+        fitted.current = fitKey;
+        setZoom(Math.min(1, fitWidthZoom(next) ?? 1));
+        requestAnimationFrame(() => scroller.current?.scrollTo(0, 0));
+      }
     }).catch((e: unknown) => {
       if (!current) return;
       setError(e instanceof Error ? e.message.split("\n")[0] : "Mermaid couldn't draw this diagram.");
@@ -70,11 +74,16 @@ export function Diagram({ schema, selected, onTable, onRelation, onSvg, comments
     return () => { current = false; };
   }, [schema, dark, comments, fitKey]);
 
-  /** The zoom that shows the whole drawing in the visible area. */
-  const fitZoom = (natural = size) => {
+  /**
+   * The Fit button, and a newly opened diagram: the zoom that makes the drawing as wide as the visible area, shown from its top. The bottom may need scrolling; when it
+   * does, the vertical scrollbar takes its width too.
+   */
+  const fitWidthZoom = (natural = size) => {
     const box = scroller.current;
     if (!box || !natural?.w || !natural.h) return null;
-    return clamp(Math.min(box.clientWidth / natural.w, box.clientHeight / natural.h));
+    const full = box.offsetWidth;
+    const z = full / natural.w;
+    return clamp(natural.h * z > box.clientHeight ? (full - scrollbarWidth()) / natural.w : z);
   };
   // Keep the point under the middle of the view in place when zooming with the buttons.
   const zoomTo = (next: number) => {
@@ -110,13 +119,29 @@ export function Diagram({ schema, selected, onTable, onRelation, onSvg, comments
       <button className="pill-btn" title="Zoom out" aria-label="Zoom out" onClick={() => zoomTo(zoom / 1.2)}>−</button>
       <button className="pill-btn zoom-level" title="Reset zoom" onClick={() => zoomTo(1)}>{Math.round(zoom * 100)}%</button>
       <button className="pill-btn" title="Zoom in" aria-label="Zoom in" onClick={() => zoomTo(zoom * 1.2)}>+</button>
-      <button className="pill-btn zoom-level" title="Fit the whole diagram in the window" disabled={!size} onClick={() => { const z = fitZoom(); if (z) zoomTo(z); }}>Fit</button>
+      <button className="pill-btn zoom-level" title="Fit the diagram's width to the window" disabled={!size} onClick={() => {
+        const z = fitWidthZoom();
+        if (z) { setZoom(z); requestAnimationFrame(() => scroller.current?.scrollTo(0, 0)); }
+      }}>Fit</button>
     </div>
     {error && <div className="diagram-error" role="alert">{error}</div>}
   </div>;
 }
 
 const clamp = (z: number) => Math.min(4, Math.max(0.05, z));
+
+/** How wide a vertical scrollbar is here (0 where scrollbars overlay the content). */
+let scrollbar: number | null = null;
+function scrollbarWidth() {
+  if (scrollbar === null) {
+    const probe = document.createElement("div");
+    probe.style.cssText = "position:absolute;visibility:hidden;width:100px;height:100px;overflow:scroll";
+    document.body.append(probe);
+    scrollbar = probe.offsetWidth - probe.clientWidth;
+    probe.remove();
+  }
+  return scrollbar;
+}
 
 type Handlers = React.RefObject<{ onTable: (id: string) => void; onRelation: (id: string) => void }>;
 

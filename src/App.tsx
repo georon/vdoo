@@ -21,6 +21,7 @@ import { type Doc, DocEditor, FIND_EVENT } from "./DocEditor";
 import { docToPrintHtml, pdfName, printInBrowser } from "./exportPdf";
 import { Outline } from "./er/Outline";
 import { Source } from "./er/Source";
+import { CollapseButton, SidebarRail } from "./er/SidebarRail";
 import { type DocMode, DEFAULT_NAMES, MODE_LABELS, baseName, isAppPath, isModelFile, isSchemaPath, isSpecsPath, isViewFile, modeForPath } from "./textEdit";
 import { type StudioPage, NewAppDialog, StudioView } from "./studio/StudioView";
 import { type OdooApp, addModel, modelById, newApp, newId } from "./odoo/studioModel";
@@ -761,7 +762,7 @@ export function App() {
         <button className="btn primary" onClick={addTable}>{onAppSlot ? "+ Model" : "+ Table"}</button>
         {!onAppSlot && <button className="btn ghost" disabled={!schema.tables.length} onClick={addRelation}>+ Relationship</button>}
         <select className="btn ghost" aria-label="Export" value="" onChange={(e) => { const v = e.target.value; e.target.value = ""; if (v) void exportAs(v as "mermaid" | "sql" | "svg"); }}>
-          <option value="">Export…</option><option value="mermaid">Mermaid (.mmd)</option><option value="sql">SQL (.sql)</option><option value="svg">Image (.svg)</option>
+          <option value="" disabled hidden>Export…</option><option value="mermaid">Mermaid (.mmd)</option><option value="sql">SQL (.sql)</option><option value="svg">Image (.svg)</option>
         </select>
       </>}
       <span className="spacer" />
@@ -771,8 +772,11 @@ export function App() {
 
     <div className="workspace">
       {/* Studio has its own navigation, so the sidebar steps aside to give the designer room. */}
+      {!sideOpen && !onStudio && !onSpecs && <SidebarRail tabs={[{ id: "files", label: "Files" }, { id: "tables", label: "Tables" }, { id: "source", label: "Mermaid" }]}
+        onOpen={(panel) => (panel ? showPanel(panel) : setSideOpen(true))} />}
       {sideOpen && !onStudio && !onSpecs && <aside className="sidebar">
-        <div className="tabs" role="tablist" aria-label="Sidebar">{sideTab("files", "Files")}{sideTab("tables", "Tables")}{sideTab("source", "Mermaid")}</div>
+        <div className="tabs" role="tablist" aria-label="Sidebar">{sideTab("files", "Files")}{sideTab("tables", "Tables")}{sideTab("source", "Mermaid")}
+          <CollapseButton onClick={() => setSideOpen(false)} /></div>
         {tab === "files" ? <Explorer folder={folder} activePath={doc ? doc.path : cur.file?.path ?? null} version={treeVersion}
           onOpenFile={(path) => void openPath(path)} onChooseFolder={() => void openFolder()} onRefresh={() => setTreeVersion((v) => v + 1)} />
           : tab === "tables" ? <Outline schema={curSchema} onTable={(id) => openTable(id)} onRelation={(id) => openRelation(id)}

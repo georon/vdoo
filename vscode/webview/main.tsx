@@ -3,7 +3,7 @@
 import { StrictMode, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { type Schema, deserializeDiagram, emptySchema, serializeDiagram } from "../../src/model";
-import { ErEditor, type ErUiState, DEFAULT_UI } from "../../src/er/ErEditor";
+import { ErEditor, type ErUiState, type ExportKind, DEFAULT_UI } from "../../src/er/ErEditor";
 import { setAsk } from "../../src/confirm";
 import { applyTheme } from "../../src/theme";
 import type { FromWebview, ToWebview } from "./protocol";
@@ -49,11 +49,13 @@ function Main() {
   const [doc, setDoc] = useState<Doc>({ status: "loading" });
   // Texts sent to VS Code that haven't come back yet: when they do, the diagram already shows them.
   const pending = useRef<string[]>([]);
+  const [exportRequest, setExportRequest] = useState<{ kind: ExportKind; seq: number } | null>(null);
 
   useEffect(() => {
     const receive = (event: MessageEvent<ToWebview>) => {
       const message = event.data;
       if (message.type === "confirmed") { answers.get(message.id)?.(message.ok); answers.delete(message.id); return; }
+      if (message.type === "exportRequest") { setExportRequest((r) => ({ kind: message.kind, seq: (r?.seq ?? 0) + 1 })); return; }
       if (message.type !== "update") return;
       const at = pending.current.indexOf(message.text);
       if (at >= 0) { pending.current.splice(0, at + 1); return; }
@@ -81,7 +83,7 @@ function Main() {
   };
   return <ErEditor schema={schema} onChange={change} readOnly={readOnlyReason(extra)}
     onExport={(kind, content) => send({ type: "export", kind, content })}
-    ui={vscode.getState()?.ui ?? DEFAULT_UI} onUi={(ui) => vscode.setState({ ui })} />;
+    ui={vscode.getState()?.ui ?? DEFAULT_UI} onUi={(ui) => vscode.setState({ ui })} exportRequest={exportRequest} />;
 }
 
 createRoot(document.getElementById("root")!).render(<StrictMode><Main /></StrictMode>);

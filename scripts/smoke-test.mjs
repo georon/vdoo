@@ -110,7 +110,7 @@ try {
   await page.waitForFunction(() => !document.querySelector('.diagram [aria-label="Edit table review"]'));
   console.log("ok  undo");
 
-  // View › Column comments hides comments in the drawing only; Fit zooms to show the whole diagram.
+  // View › Column comments hides comments in the drawing only; Fit zooms to the diagram's width.
   const diagramText = () => page.locator(".diagram svg").textContent();
   assert.match(await diagramText(), /Used to sign in/);
   await page.getByRole("menuitem", { name: "View" }).click();
@@ -127,11 +127,11 @@ try {
   const fitted = parseInt(await page.locator(".zoom-level").first().textContent(), 10);
   const fits = await page.evaluate(() => {
     const box = document.querySelector(".diagram-scroll"), sizer = document.querySelector(".diagram-sizer");
-    return sizer.offsetWidth <= box.clientWidth + 1 && sizer.offsetHeight <= box.clientHeight + 1;
+    return sizer.offsetWidth <= box.clientWidth + 1 && sizer.offsetWidth >= box.clientWidth - 3;
   });
-  assert.ok(fitted < 144 && fits, `Fit shows the whole diagram (${fitted}%)`);
+  assert.ok(fitted !== 144 && fits, `Fit makes the diagram as wide as the window (${fitted}%)`);
   await page.locator(".zoom-level").first().click();
-  console.log("ok  column comments can be hidden in the diagram, and Fit shows the whole diagram");
+  console.log("ok  column comments can be hidden in the diagram, and Fit makes it as wide as the window");
 
   // Highlight: the table editor's palette colours one table, see-through, in the diagram and the sidebar.
   await page.locator('.diagram [aria-label="Edit table product"]').click();

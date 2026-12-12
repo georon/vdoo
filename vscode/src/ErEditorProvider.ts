@@ -15,7 +15,17 @@ const EXPORTS = {
 export class ErEditorProvider implements vscode.CustomTextEditorProvider {
   static readonly viewType = "vdoo.erDiagram";
 
+  /** The diagram editor that has the focus, or was the last one to have it; null when none is open. */
+  private active: vscode.WebviewPanel | null = null;
+
   constructor(private readonly context: vscode.ExtensionContext) {}
+
+  /** Asks the diagram that is showing to export itself; false when no diagram editor is open. */
+  requestExport(kind: keyof typeof EXPORTS): boolean {
+    if (!this.active) return false;
+    void this.active.webview.postMessage({ type: "exportRequest", kind } satisfies ToWebview);
+    return true;
+  }
 
   resolveCustomTextEditor(document: vscode.TextDocument, panel: vscode.WebviewPanel): void {
     const dist = vscode.Uri.joinPath(this.context.extensionUri, "dist", "webview");
@@ -43,7 +53,9 @@ export class ErEditorProvider implements vscode.CustomTextEditorProvider {
         }
       }),
     ];
-    panel.onDidDispose(() => subscriptions.forEach((s) => s.dispose()));
+    if (panel.active || !this.active) this.active = panel;
+    subscriptions.push(panel.onDidChangeViewState(() => { if (panel.active) this.active = panel; }));
+    panel.onDidDispose(() => { subscriptions.forEach((s) => s.dispose()); if (this.active === panel) this.active = null; });
   }
 }
 

@@ -1,0 +1,322 @@
+{
+  "format": "vdoomodel",
+  "version": 1,
+  "name": "Example shop",
+  "tables": [
+    {
+      "id": "2bbfc808",
+      "name": "customer",
+      "comment": "",
+      "color": "#40c057",
+      "columns": [
+        {
+          "id": "77541732",
+          "name": "id",
+          "type": "int",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "comment": ""
+        },
+        {
+          "id": "701ff703",
+          "name": "email",
+          "type": "varchar(255)",
+          "pk": false,
+          "nullable": true,
+          "unique": true,
+          "comment": "Used to sign in"
+        },
+        {
+          "id": "848e32ab",
+          "name": "name",
+          "type": "varchar(100)",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "comment": ""
+        },
+        {
+          "id": "0777f80a",
+          "name": "created_at",
+          "type": "timestamp",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "comment": ""
+        }
+      ]
+    },
+    {
+      "id": "5e796cb8",
+      "name": "address",
+      "comment": "",
+      "color": "",
+      "columns": [
+        {
+          "id": "f28656f5",
+          "name": "id",
+          "type": "int",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "comment": ""
+        },
+        {
+          "id": "204fb6eb",
+          "name": "customer_id",
+          "type": "int",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "comment": ""
+        },
+        {
+          "id": "9a3dd69a",
+          "name": "street",
+          "type": "varchar(200)",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "comment": ""
+        },
+        {
+          "id": "0eeaa584",
+          "name": "city",
+          "type": "varchar(100)",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "comment": ""
+        },
+        {
+          "id": "97f8de7a",
+          "name": "country",
+          "type": "char(2)",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "comment": ""
+        }
+      ]
+    },
+    {
+      "id": "a07df077",
+      "name": "orders",
+      "comment": "",
+      "color": "",
+      "columns": [
+        {
+          "id": "902edf9d",
+          "name": "id",
+          "type": "int",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "comment": ""
+        },
+        {
+          "id": "477739ca",
+          "name": "customer_id",
+          "type": "int",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "comment": ""
+        },
+        {
+          "id": "4047ab58",
+          "name": "address_id",
+          "type": "int",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "comment": ""
+        },
+        {
+          "id": "545ba3d2",
+          "name": "placed_at",
+          "type": "timestamp",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "comment": ""
+        },
+        {
+          "id": "df1fc0e1",
+          "name": "total",
+          "type": "decimal(10,2)",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "comment": ""
+        }
+      ]
+    },
+    {
+      "id": "ac54e82e",
+      "name": "product",
+      "comment": "",
+      "color": "",
+      "columns": [
+        {
+          "id": "20e8d41d",
+          "name": "id",
+          "type": "int",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "comment": ""
+        },
+        {
+          "id": "34662b47",
+          "name": "sku",
+          "type": "varchar(64)",
+          "pk": false,
+          "nullable": true,
+          "unique": true,
+          "comment": ""
+        },
+        {
+          "id": "4776d60f",
+          "name": "title",
+          "type": "varchar(200)",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "comment": ""
+        },
+        {
+          "id": "afb1bb64",
+          "name": "price",
+          "type": "decimal(10,2)",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "comment": ""
+        }
+      ]
+    },
+    {
+      "id": "7dcda716",
+      "name": "order_item",
+      "comment": "",
+      "color": "",
+      "columns": [
+        {
+          "id": "4b714515",
+          "name": "orders_id",
+          "type": "int",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "comment": ""
+        },
+        {
+          "id": "a96a57e7",
+          "name": "product_id",
+          "type": "int",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "comment": ""
+        },
+        {
+          "id": "18ca8feb",
+          "name": "quantity",
+          "type": "int",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "comment": ""
+        },
+        {
+          "id": "fd3bd93d",
+          "name": "unit_price",
+          "type": "decimal(10,2)",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "comment": ""
+        }
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "id": "2105b811",
+      "parent": "2bbfc808",
+      "child": "5e796cb8",
+      "parentCard": "one",
+      "childCard": "zeroOrMany",
+      "identifying": false,
+      "label": "lives at",
+      "columns": [
+        {
+          "fk": "204fb6eb",
+          "ref": "77541732"
+        }
+      ]
+    },
+    {
+      "id": "2d80745e",
+      "parent": "2bbfc808",
+      "child": "a07df077",
+      "parentCard": "one",
+      "childCard": "zeroOrMany",
+      "identifying": false,
+      "label": "places",
+      "columns": [
+        {
+          "fk": "477739ca",
+          "ref": "77541732"
+        }
+      ]
+    },
+    {
+      "id": "5473d22d",
+      "parent": "5e796cb8",
+      "child": "a07df077",
+      "parentCard": "zeroOrOne",
+      "childCard": "zeroOrMany",
+      "identifying": false,
+      "label": "ships to",
+      "columns": [
+        {
+          "fk": "4047ab58",
+          "ref": "f28656f5"
+        }
+      ]
+    },
+    {
+      "id": "6be8379c",
+      "parent": "a07df077",
+      "child": "7dcda716",
+      "parentCard": "one",
+      "childCard": "oneOrMany",
+      "identifying": true,
+      "label": "contains",
+      "columns": [
+        {
+          "fk": "4b714515",
+          "ref": "902edf9d"
+        }
+      ]
+    },
+    {
+      "id": "edf35a0a",
+      "parent": "ac54e82e",
+      "child": "7dcda716",
+      "parentCard": "one",
+      "childCard": "zeroOrMany",
+      "identifying": true,
+      "label": "sold in",
+      "columns": [
+        {
+          "fk": "a96a57e7",
+          "ref": "20e8d41d"
+        }
+      ]
+    }
+  ]
+}

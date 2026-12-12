@@ -5,6 +5,8 @@ app's ER diagram and an installable Odoo module. Next to that it is a schema and
 ChatGPT, or any OpenAI-compatible endpoint) to review or change the design. It also has a small tabbed editor for the
 text, Markdown and HTML files that sit next to the model.
 
+Repository: [github.com/georon/vdoo](https://github.com/georon/vdoo). Bugs and ideas go to its [issues](https://github.com/georon/vdoo/issues).
+
 ## Odoo app specs and modules
 
 - **Specs:** **Studio › New views, step by step** walks you through an app's specs in twelve steps of questions
