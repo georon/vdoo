@@ -1,0 +1,952 @@
+{
+  "format": "vdoomodel",
+  "version": 1,
+  "name": "Test app",
+  "tables": [
+    {
+      "id": "t_b184f9d0",
+      "name": "x_example_shop_customer",
+      "comment": "Customer",
+      "color": "",
+      "columns": [
+        {
+          "id": "b184f9d0.id",
+          "name": "id",
+          "type": "serial",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "comment": "Record id"
+        },
+        {
+          "id": "b184f9d0.55eaedef",
+          "name": "email",
+          "type": "varchar",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "comment": "Email"
+        },
+        {
+          "id": "b184f9d0.a4921d29",
+          "name": "name",
+          "type": "varchar",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "comment": "Name"
+        },
+        {
+          "id": "b184f9d0.cb5b840d",
+          "name": "created_at",
+          "type": "timestamp",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "comment": "Created At"
+        }
+      ]
+    },
+    {
+      "id": "t_4366a177",
+      "name": "x_example_shop_address",
+      "comment": "Address",
+      "color": "",
+      "columns": [
+        {
+          "id": "4366a177.id",
+          "name": "id",
+          "type": "serial",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "comment": "Record id"
+        },
+        {
+          "id": "4366a177.8b1cd280",
+          "name": "name",
+          "type": "varchar",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "comment": "Name"
+        },
+        {
+          "id": "4366a177.4c0b22c7",
+          "name": "street",
+          "type": "varchar",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "comment": "Street"
+        },
+        {
+          "id": "4366a177.def34520",
+          "name": "city",
+          "type": "varchar",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "comment": "City"
+        },
+        {
+          "id": "4366a177.25ffac93",
+          "name": "country",
+          "type": "varchar",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "comment": "Country"
+        },
+        {
+          "id": "4366a177.b368ed60",
+          "name": "customer_id",
+          "type": "int",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "comment": "Customer → x_example_shop.customer"
+        }
+      ]
+    },
+    {
+      "id": "t_cccc4b24",
+      "name": "x_example_shop_orders",
+      "comment": "Orders",
+      "color": "",
+      "columns": [
+        {
+          "id": "cccc4b24.id",
+          "name": "id",
+          "type": "serial",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "comment": "Record id"
+        },
+        {
+          "id": "cccc4b24.210bbbca",
+          "name": "name",
+          "type": "varchar",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "comment": "Name"
+        },
+        {
+          "id": "cccc4b24.7cfaf6f4",
+          "name": "placed_at",
+          "type": "timestamp",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "comment": "Placed At"
+        },
+        {
+          "id": "cccc4b24.98747df1",
+          "name": "total",
+          "type": "float8",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "comment": "Total"
+        },
+        {
+          "id": "cccc4b24.d9ec0f2d",
+          "name": "customer_id",
+          "type": "int",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "comment": "Customer → x_example_shop.customer"
+        },
+        {
+          "id": "cccc4b24.a8ef701b",
+          "name": "address_id",
+          "type": "int",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "comment": "Address → x_example_shop.address"
+        }
+      ]
+    },
+    {
+      "id": "t_0d668e80",
+      "name": "x_example_shop_product",
+      "comment": "Product",
+      "color": "",
+      "columns": [
+        {
+          "id": "0d668e80.id",
+          "name": "id",
+          "type": "serial",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "comment": "Record id"
+        },
+        {
+          "id": "0d668e80.b0810538",
+          "name": "name",
+          "type": "varchar",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "comment": "Name"
+        },
+        {
+          "id": "0d668e80.bab60a0e",
+          "name": "sku",
+          "type": "varchar",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "comment": "Sku"
+        },
+        {
+          "id": "0d668e80.141dcac0",
+          "name": "title",
+          "type": "varchar",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "comment": "Title"
+        },
+        {
+          "id": "0d668e80.77d9e61e",
+          "name": "price",
+          "type": "float8",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "comment": "Price"
+        }
+      ]
+    },
+    {
+      "id": "t_ac48168d",
+      "name": "x_example_shop_order_item",
+      "comment": "Order Item",
+      "color": "",
+      "columns": [
+        {
+          "id": "ac48168d.id",
+          "name": "id",
+          "type": "serial",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "comment": "Record id"
+        },
+        {
+          "id": "ac48168d.542e28ad",
+          "name": "name",
+          "type": "varchar",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "comment": "Name"
+        },
+        {
+          "id": "ac48168d.bbf2fe1a",
+          "name": "quantity",
+          "type": "int",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "comment": "Quantity"
+        },
+        {
+          "id": "ac48168d.f22e1e44",
+          "name": "unit_price",
+          "type": "float8",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "comment": "Unit Price"
+        },
+        {
+          "id": "ac48168d.42fdb64a",
+          "name": "orders_id",
+          "type": "int",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "comment": "Orders → x_example_shop.orders"
+        },
+        {
+          "id": "ac48168d.79b66d0b",
+          "name": "product_id",
+          "type": "int",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "comment": "Product → x_example_shop.product"
+        }
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "id": "r_4366a177_b368ed60",
+      "parent": "t_b184f9d0",
+      "child": "t_4366a177",
+      "parentCard": "one",
+      "childCard": "zeroOrMany",
+      "identifying": false,
+      "label": "customer_id",
+      "columns": [
+        {
+          "fk": "4366a177.b368ed60",
+          "ref": "b184f9d0.id"
+        }
+      ]
+    },
+    {
+      "id": "r_cccc4b24_d9ec0f2d",
+      "parent": "t_b184f9d0",
+      "child": "t_cccc4b24",
+      "parentCard": "one",
+      "childCard": "zeroOrMany",
+      "identifying": false,
+      "label": "customer_id",
+      "columns": [
+        {
+          "fk": "cccc4b24.d9ec0f2d",
+          "ref": "b184f9d0.id"
+        }
+      ]
+    },
+    {
+      "id": "r_cccc4b24_a8ef701b",
+      "parent": "t_4366a177",
+      "child": "t_cccc4b24",
+      "parentCard": "one",
+      "childCard": "zeroOrMany",
+      "identifying": false,
+      "label": "address_id",
+      "columns": [
+        {
+          "fk": "cccc4b24.a8ef701b",
+          "ref": "4366a177.id"
+        }
+      ]
+    },
+    {
+      "id": "r_ac48168d_42fdb64a",
+      "parent": "t_cccc4b24",
+      "child": "t_ac48168d",
+      "parentCard": "one",
+      "childCard": "zeroOrMany",
+      "identifying": false,
+      "label": "orders_id",
+      "columns": [
+        {
+          "fk": "ac48168d.42fdb64a",
+          "ref": "cccc4b24.id"
+        }
+      ]
+    },
+    {
+      "id": "r_ac48168d_79b66d0b",
+      "parent": "t_0d668e80",
+      "child": "t_ac48168d",
+      "parentCard": "one",
+      "childCard": "zeroOrMany",
+      "identifying": false,
+      "label": "product_id",
+      "columns": [
+        {
+          "fk": "ac48168d.79b66d0b",
+          "ref": "0d668e80.id"
+        }
+      ]
+    }
+  ],
+  "odoo": {
+    "technicalName": "x_test_app",
+    "name": "Test app",
+    "summary": "",
+    "version": "1.0",
+    "odooVersion": "19.0",
+    "category": "Custom",
+    "author": "",
+    "license": "LGPL-3",
+    "depends": [
+      "contacts"
+    ],
+    "models": [
+      {
+        "id": "b184f9d0",
+        "name": "x_example_shop.customer",
+        "description": "Customer",
+        "extend": false,
+        "chatter": false,
+        "order": "",
+        "recName": "",
+        "fields": [
+          {
+            "id": "55eaedef",
+            "name": "email",
+            "string": "Email",
+            "ttype": "char",
+            "required": false,
+            "readonly": false,
+            "index": false,
+            "tracking": false,
+            "help": "",
+            "default": "",
+            "selection": [],
+            "comodel": "",
+            "inverseName": "",
+            "ondelete": "set null",
+            "currencyField": "",
+            "note": "Used to sign in"
+          },
+          {
+            "id": "a4921d29",
+            "name": "name",
+            "string": "Name",
+            "ttype": "char",
+            "required": false,
+            "readonly": false,
+            "index": false,
+            "tracking": false,
+            "help": "",
+            "default": "",
+            "selection": [],
+            "comodel": "",
+            "inverseName": "",
+            "ondelete": "set null",
+            "currencyField": ""
+          },
+          {
+            "id": "cb5b840d",
+            "name": "created_at",
+            "string": "Created At",
+            "ttype": "datetime",
+            "required": false,
+            "readonly": false,
+            "index": false,
+            "tracking": false,
+            "help": "",
+            "default": "",
+            "selection": [],
+            "comodel": "",
+            "inverseName": "",
+            "ondelete": "set null",
+            "currencyField": "",
+            "editableBy": []
+          },
+          {
+            "id": "mla4c657",
+            "name": "address_ids",
+            "string": "Address",
+            "ttype": "one2many",
+            "required": false,
+            "readonly": false,
+            "index": false,
+            "tracking": false,
+            "help": "",
+            "default": "",
+            "selection": [],
+            "comodel": "x_example_shop.address",
+            "inverseName": "customer_id",
+            "ondelete": "set null",
+            "currencyField": ""
+          },
+          {
+            "id": "ml4b0e90",
+            "name": "orders_ids",
+            "string": "Orders",
+            "ttype": "one2many",
+            "required": false,
+            "readonly": false,
+            "index": false,
+            "tracking": false,
+            "help": "",
+            "default": "",
+            "selection": [],
+            "comodel": "x_example_shop.orders",
+            "inverseName": "customer_id",
+            "ondelete": "set null",
+            "currencyField": ""
+          }
+        ],
+        "access": [
+          {
+            "roleId": "26c3cf4b",
+            "read": true,
+            "write": true,
+            "create": true,
+            "unlink": true
+          }
+        ]
+      },
+      {
+        "id": "4366a177",
+        "name": "x_example_shop.address",
+        "description": "Address",
+        "extend": false,
+        "chatter": false,
+        "order": "",
+        "recName": "",
+        "fields": [
+          {
+            "id": "8b1cd280",
+            "name": "name",
+            "string": "Name",
+            "ttype": "char",
+            "required": true,
+            "readonly": false,
+            "index": false,
+            "tracking": false,
+            "help": "",
+            "default": "",
+            "selection": [],
+            "comodel": "",
+            "inverseName": "",
+            "ondelete": "set null",
+            "currencyField": ""
+          },
+          {
+            "id": "4c0b22c7",
+            "name": "street",
+            "string": "Street",
+            "ttype": "char",
+            "required": false,
+            "readonly": false,
+            "index": false,
+            "tracking": false,
+            "help": "",
+            "default": "",
+            "selection": [],
+            "comodel": "",
+            "inverseName": "",
+            "ondelete": "set null",
+            "currencyField": ""
+          },
+          {
+            "id": "def34520",
+            "name": "city",
+            "string": "City",
+            "ttype": "char",
+            "required": false,
+            "readonly": false,
+            "index": false,
+            "tracking": false,
+            "help": "",
+            "default": "",
+            "selection": [],
+            "comodel": "",
+            "inverseName": "",
+            "ondelete": "set null",
+            "currencyField": ""
+          },
+          {
+            "id": "25ffac93",
+            "name": "country",
+            "string": "Country",
+            "ttype": "char",
+            "required": false,
+            "readonly": false,
+            "index": false,
+            "tracking": false,
+            "help": "",
+            "default": "",
+            "selection": [],
+            "comodel": "",
+            "inverseName": "",
+            "ondelete": "set null",
+            "currencyField": ""
+          },
+          {
+            "id": "b368ed60",
+            "name": "customer_id",
+            "string": "Customer",
+            "ttype": "many2one",
+            "required": true,
+            "readonly": false,
+            "index": false,
+            "tracking": false,
+            "help": "",
+            "default": "",
+            "selection": [],
+            "comodel": "x_example_shop.customer",
+            "inverseName": "",
+            "ondelete": "restrict",
+            "currencyField": ""
+          },
+          {
+            "id": "mla19405",
+            "name": "orders_ids",
+            "string": "Orders",
+            "ttype": "one2many",
+            "required": false,
+            "readonly": false,
+            "index": false,
+            "tracking": false,
+            "help": "",
+            "default": "",
+            "selection": [],
+            "comodel": "x_example_shop.orders",
+            "inverseName": "address_id",
+            "ondelete": "set null",
+            "currencyField": ""
+          }
+        ],
+        "access": [
+          {
+            "roleId": "26c3cf4b",
+            "read": true,
+            "write": true,
+            "create": true,
+            "unlink": true
+          }
+        ]
+      },
+      {
+        "id": "cccc4b24",
+        "name": "x_example_shop.orders",
+        "description": "Orders",
+        "extend": false,
+        "chatter": false,
+        "order": "",
+        "recName": "",
+        "fields": [
+          {
+            "id": "210bbbca",
+            "name": "name",
+            "string": "Name",
+            "ttype": "char",
+            "required": true,
+            "readonly": false,
+            "index": false,
+            "tracking": false,
+            "help": "",
+            "default": "",
+            "selection": [],
+            "comodel": "",
+            "inverseName": "",
+            "ondelete": "set null",
+            "currencyField": ""
+          },
+          {
+            "id": "7cfaf6f4",
+            "name": "placed_at",
+            "string": "Placed At",
+            "ttype": "datetime",
+            "required": false,
+            "readonly": false,
+            "index": false,
+            "tracking": false,
+            "help": "",
+            "default": "",
+            "selection": [],
+            "comodel": "",
+            "inverseName": "",
+            "ondelete": "set null",
+            "currencyField": ""
+          },
+          {
+            "id": "98747df1",
+            "name": "total",
+            "string": "Total",
+            "ttype": "float",
+            "required": false,
+            "readonly": false,
+            "index": false,
+            "tracking": false,
+            "help": "",
+            "default": "",
+            "selection": [],
+            "comodel": "",
+            "inverseName": "",
+            "ondelete": "set null",
+            "currencyField": ""
+          },
+          {
+            "id": "d9ec0f2d",
+            "name": "customer_id",
+            "string": "Customer",
+            "ttype": "many2one",
+            "required": true,
+            "readonly": false,
+            "index": false,
+            "tracking": false,
+            "help": "",
+            "default": "",
+            "selection": [],
+            "comodel": "x_example_shop.customer",
+            "inverseName": "",
+            "ondelete": "restrict",
+            "currencyField": ""
+          },
+          {
+            "id": "a8ef701b",
+            "name": "address_id",
+            "string": "Address",
+            "ttype": "many2one",
+            "required": true,
+            "readonly": false,
+            "index": false,
+            "tracking": false,
+            "help": "",
+            "default": "",
+            "selection": [],
+            "comodel": "x_example_shop.address",
+            "inverseName": "",
+            "ondelete": "restrict",
+            "currencyField": ""
+          },
+          {
+            "id": "mla2311e",
+            "name": "order_item_ids",
+            "string": "Order Item",
+            "ttype": "one2many",
+            "required": false,
+            "readonly": false,
+            "index": false,
+            "tracking": false,
+            "help": "",
+            "default": "",
+            "selection": [],
+            "comodel": "x_example_shop.order_item",
+            "inverseName": "orders_id",
+            "ondelete": "set null",
+            "currencyField": ""
+          }
+        ],
+        "access": [
+          {
+            "roleId": "26c3cf4b",
+            "read": true,
+            "write": true,
+            "create": true,
+            "unlink": true
+          }
+        ]
+      },
+      {
+        "id": "0d668e80",
+        "name": "x_example_shop.product",
+        "description": "Product",
+        "extend": false,
+        "chatter": false,
+        "order": "",
+        "recName": "",
+        "fields": [
+          {
+            "id": "b0810538",
+            "name": "name",
+            "string": "Name",
+            "ttype": "char",
+            "required": true,
+            "readonly": false,
+            "index": false,
+            "tracking": false,
+            "help": "",
+            "default": "",
+            "selection": [],
+            "comodel": "",
+            "inverseName": "",
+            "ondelete": "set null",
+            "currencyField": ""
+          },
+          {
+            "id": "bab60a0e",
+            "name": "sku",
+            "string": "Sku",
+            "ttype": "char",
+            "required": false,
+            "readonly": false,
+            "index": false,
+            "tracking": false,
+            "help": "",
+            "default": "",
+            "selection": [],
+            "comodel": "",
+            "inverseName": "",
+            "ondelete": "set null",
+            "currencyField": ""
+          },
+          {
+            "id": "141dcac0",
+            "name": "title",
+            "string": "Title",
+            "ttype": "char",
+            "required": false,
+            "readonly": false,
+            "index": false,
+            "tracking": false,
+            "help": "",
+            "default": "",
+            "selection": [],
+            "comodel": "",
+            "inverseName": "",
+            "ondelete": "set null",
+            "currencyField": ""
+          },
+          {
+            "id": "77d9e61e",
+            "name": "price",
+            "string": "Price",
+            "ttype": "float",
+            "required": false,
+            "readonly": false,
+            "index": false,
+            "tracking": false,
+            "help": "",
+            "default": "",
+            "selection": [],
+            "comodel": "",
+            "inverseName": "",
+            "ondelete": "set null",
+            "currencyField": ""
+          },
+          {
+            "id": "mlfe50b3",
+            "name": "order_item_ids",
+            "string": "Order Item",
+            "ttype": "one2many",
+            "required": false,
+            "readonly": false,
+            "index": false,
+            "tracking": false,
+            "help": "",
+            "default": "",
+            "selection": [],
+            "comodel": "x_example_shop.order_item",
+            "inverseName": "product_id",
+            "ondelete": "set null",
+            "currencyField": ""
+          }
+        ],
+        "access": [
+          {
+            "roleId": "26c3cf4b",
+            "read": true,
+            "write": true,
+            "create": true,
+            "unlink": true
+          }
+        ]
+      },
+      {
+        "id": "ac48168d",
+        "name": "x_example_shop.order_item",
+        "description": "Order Item",
+        "extend": false,
+        "chatter": false,
+        "order": "",
+        "recName": "",
+        "fields": [
+          {
+            "id": "542e28ad",
+            "name": "name",
+            "string": "Name",
+            "ttype": "char",
+            "required": true,
+            "readonly": false,
+            "index": false,
+            "tracking": false,
+            "help": "",
+            "default": "",
+            "selection": [],
+            "comodel": "",
+            "inverseName": "",
+            "ondelete": "set null",
+            "currencyField": ""
+          },
+          {
+            "id": "bbf2fe1a",
+            "name": "quantity",
+            "string": "Quantity",
+            "ttype": "integer",
+            "required": false,
+            "readonly": false,
+            "index": false,
+            "tracking": false,
+            "help": "",
+            "default": "",
+            "selection": [],
+            "comodel": "",
+            "inverseName": "",
+            "ondelete": "set null",
+            "currencyField": ""
+          },
+          {
+            "id": "f22e1e44",
+            "name": "unit_price",
+            "string": "Unit Price",
+            "ttype": "float",
+            "required": false,
+            "readonly": false,
+            "index": false,
+            "tracking": false,
+            "help": "",
+            "default": "",
+            "selection": [],
+            "comodel": "",
+            "inverseName": "",
+            "ondelete": "set null",
+            "currencyField": ""
+          },
+          {
+            "id": "42fdb64a",
+            "name": "orders_id",
+            "string": "Orders",
+            "ttype": "many2one",
+            "required": true,
+            "readonly": false,
+            "index": false,
+            "tracking": false,
+            "help": "",
+            "default": "",
+            "selection": [],
+            "comodel": "x_example_shop.orders",
+            "inverseName": "",
+            "ondelete": "cascade",
+            "currencyField": ""
+          },
+          {
+            "id": "79b66d0b",
+            "name": "product_id",
+            "string": "Product",
+            "ttype": "many2one",
+            "required": true,
+            "readonly": false,
+            "index": false,
+            "tracking": false,
+            "help": "",
+            "default": "",
+            "selection": [],
+            "comodel": "x_example_shop.product",
+            "inverseName": "",
+            "ondelete": "cascade",
+            "currencyField": ""
+          }
+        ],
+        "access": [
+          {
+            "roleId": "26c3cf4b",
+            "read": true,
+            "write": true,
+            "create": true,
+            "unlink": true
+          }
+        ]
+      }
+    ],
+    "roles": [
+      {
+        "id": "26c3cf4b",
+        "name": "User",
+        "ref": "base.group_user",
+        "implies": [],
+        "admin": false
+      }
+    ]
+  }
+}

@@ -1,0 +1,919 @@
+{
+  "format": "vdooview",
+  "version": 1,
+  "name": "Test app",
+  "model": "x_test_app.vdoomodel",
+  "views": [
+    {
+      "id": "44395887",
+      "model": "x_example_shop.customer",
+      "type": "form",
+      "arch": {
+        "statusbarFieldId": "",
+        "buttons": [],
+        "smartButtons": [],
+        "titleFieldId": "name",
+        "body": [
+          {
+            "id": "2b04c8a9",
+            "kind": "group",
+            "string": "",
+            "invisible": "",
+            "children": [
+              {
+                "id": "5dc18cd0",
+                "kind": "group",
+                "string": "",
+                "invisible": "",
+                "children": [
+                  {
+                    "id": "88a4d820",
+                    "kind": "field",
+                    "fieldId": "email",
+                    "string": "",
+                    "widget": "",
+                    "placeholder": "",
+                    "nolabel": false,
+                    "invisible": "",
+                    "readonly": "",
+                    "required": ""
+                  }
+                ]
+              },
+              {
+                "id": "c027729e",
+                "kind": "group",
+                "string": "",
+                "invisible": "",
+                "children": [
+                  {
+                    "id": "9de34a86",
+                    "kind": "field",
+                    "fieldId": "created_at",
+                    "string": "",
+                    "widget": "",
+                    "placeholder": "",
+                    "nolabel": false,
+                    "invisible": "",
+                    "readonly": "",
+                    "required": ""
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "10ea0afc",
+            "kind": "notebook",
+            "pages": [
+              {
+                "id": "36d8b463",
+                "kind": "page",
+                "string": "Address",
+                "invisible": "",
+                "children": [
+                  {
+                    "id": "c1ee8533",
+                    "kind": "field",
+                    "fieldId": "address_ids",
+                    "string": "",
+                    "widget": "",
+                    "placeholder": "",
+                    "nolabel": true,
+                    "invisible": "",
+                    "readonly": "",
+                    "required": ""
+                  }
+                ]
+              },
+              {
+                "id": "f798eeae",
+                "kind": "page",
+                "string": "Orders",
+                "invisible": "",
+                "children": [
+                  {
+                    "id": "d7479001",
+                    "kind": "field",
+                    "fieldId": "orders_ids",
+                    "string": "",
+                    "widget": "",
+                    "placeholder": "",
+                    "nolabel": true,
+                    "invisible": "",
+                    "readonly": "",
+                    "required": ""
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "c8bae631",
+      "model": "x_example_shop.customer",
+      "type": "list",
+      "arch": {
+        "editable": "",
+        "columns": [
+          {
+            "id": "2db28813",
+            "fieldId": "email",
+            "string": "",
+            "widget": "",
+            "optional": "",
+            "sum": false,
+            "invisible": "",
+            "readonly": "",
+            "required": ""
+          },
+          {
+            "id": "5adbbddd",
+            "fieldId": "name",
+            "string": "",
+            "widget": "",
+            "optional": "",
+            "sum": false,
+            "invisible": "",
+            "readonly": "",
+            "required": ""
+          },
+          {
+            "id": "567b0b58",
+            "fieldId": "created_at",
+            "string": "",
+            "widget": "",
+            "optional": "",
+            "sum": false,
+            "invisible": "",
+            "readonly": "",
+            "required": ""
+          }
+        ],
+        "decorations": {}
+      }
+    },
+    {
+      "id": "f6d42e56",
+      "model": "x_example_shop.address",
+      "type": "form",
+      "arch": {
+        "statusbarFieldId": "",
+        "buttons": [],
+        "smartButtons": [],
+        "titleFieldId": "name",
+        "body": [
+          {
+            "id": "cbe86dae",
+            "kind": "group",
+            "string": "",
+            "invisible": "",
+            "children": [
+              {
+                "id": "8dcc244b",
+                "kind": "group",
+                "string": "",
+                "invisible": "",
+                "children": [
+                  {
+                    "id": "8306cc3c",
+                    "kind": "field",
+                    "fieldId": "street",
+                    "string": "",
+                    "widget": "",
+                    "placeholder": "",
+                    "nolabel": false,
+                    "invisible": "",
+                    "readonly": "",
+                    "required": ""
+                  },
+                  {
+                    "id": "333394c8",
+                    "kind": "field",
+                    "fieldId": "city",
+                    "string": "",
+                    "widget": "",
+                    "placeholder": "",
+                    "nolabel": false,
+                    "invisible": "",
+                    "readonly": "",
+                    "required": ""
+                  }
+                ]
+              },
+              {
+                "id": "a3c11bbd",
+                "kind": "group",
+                "string": "",
+                "invisible": "",
+                "children": [
+                  {
+                    "id": "329aa9f2",
+                    "kind": "field",
+                    "fieldId": "country",
+                    "string": "",
+                    "widget": "",
+                    "placeholder": "",
+                    "nolabel": false,
+                    "invisible": "",
+                    "readonly": "",
+                    "required": ""
+                  },
+                  {
+                    "id": "0cf2a7e9",
+                    "kind": "field",
+                    "fieldId": "customer_id",
+                    "string": "",
+                    "widget": "",
+                    "placeholder": "",
+                    "nolabel": false,
+                    "invisible": "",
+                    "readonly": "",
+                    "required": ""
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "c3fc7236",
+            "kind": "notebook",
+            "pages": [
+              {
+                "id": "b82aa9cf",
+                "kind": "page",
+                "string": "Orders",
+                "invisible": "",
+                "children": [
+                  {
+                    "id": "6a2ee3cb",
+                    "kind": "field",
+                    "fieldId": "orders_ids",
+                    "string": "",
+                    "widget": "",
+                    "placeholder": "",
+                    "nolabel": true,
+                    "invisible": "",
+                    "readonly": "",
+                    "required": ""
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "4e98a329",
+      "model": "x_example_shop.address",
+      "type": "list",
+      "arch": {
+        "editable": "",
+        "columns": [
+          {
+            "id": "aedfa67b",
+            "fieldId": "name",
+            "string": "",
+            "widget": "",
+            "optional": "",
+            "sum": false,
+            "invisible": "",
+            "readonly": "",
+            "required": ""
+          },
+          {
+            "id": "4e795bb9",
+            "fieldId": "street",
+            "string": "",
+            "widget": "",
+            "optional": "",
+            "sum": false,
+            "invisible": "",
+            "readonly": "",
+            "required": ""
+          },
+          {
+            "id": "cb503f36",
+            "fieldId": "city",
+            "string": "",
+            "widget": "",
+            "optional": "",
+            "sum": false,
+            "invisible": "",
+            "readonly": "",
+            "required": ""
+          },
+          {
+            "id": "453ee3ce",
+            "fieldId": "country",
+            "string": "",
+            "widget": "",
+            "optional": "",
+            "sum": false,
+            "invisible": "",
+            "readonly": "",
+            "required": ""
+          },
+          {
+            "id": "2db74cc6",
+            "fieldId": "customer_id",
+            "string": "",
+            "widget": "",
+            "optional": "",
+            "sum": false,
+            "invisible": "",
+            "readonly": "",
+            "required": ""
+          }
+        ],
+        "decorations": {}
+      }
+    },
+    {
+      "id": "b8163031",
+      "model": "x_example_shop.orders",
+      "type": "form",
+      "arch": {
+        "statusbarFieldId": "",
+        "buttons": [],
+        "smartButtons": [],
+        "titleFieldId": "name",
+        "body": [
+          {
+            "id": "2bec5c77",
+            "kind": "group",
+            "string": "",
+            "invisible": "",
+            "children": [
+              {
+                "id": "bb8d40ef",
+                "kind": "group",
+                "string": "",
+                "invisible": "",
+                "children": [
+                  {
+                    "id": "12290abf",
+                    "kind": "field",
+                    "fieldId": "placed_at",
+                    "string": "",
+                    "widget": "",
+                    "placeholder": "",
+                    "nolabel": false,
+                    "invisible": "",
+                    "readonly": "",
+                    "required": ""
+                  },
+                  {
+                    "id": "3e8c1d99",
+                    "kind": "field",
+                    "fieldId": "total",
+                    "string": "",
+                    "widget": "",
+                    "placeholder": "",
+                    "nolabel": false,
+                    "invisible": "",
+                    "readonly": "",
+                    "required": ""
+                  }
+                ]
+              },
+              {
+                "id": "48e3ab68",
+                "kind": "group",
+                "string": "",
+                "invisible": "",
+                "children": [
+                  {
+                    "id": "aceccaaa",
+                    "kind": "field",
+                    "fieldId": "customer_id",
+                    "string": "",
+                    "widget": "",
+                    "placeholder": "",
+                    "nolabel": false,
+                    "invisible": "",
+                    "readonly": "",
+                    "required": ""
+                  },
+                  {
+                    "id": "9a6aeb0c",
+                    "kind": "field",
+                    "fieldId": "address_id",
+                    "string": "",
+                    "widget": "",
+                    "placeholder": "",
+                    "nolabel": false,
+                    "invisible": "",
+                    "readonly": "",
+                    "required": ""
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "5e26f047",
+            "kind": "notebook",
+            "pages": [
+              {
+                "id": "92d6d9e8",
+                "kind": "page",
+                "string": "Order Item",
+                "invisible": "",
+                "children": [
+                  {
+                    "id": "5b3242c4",
+                    "kind": "field",
+                    "fieldId": "order_item_ids",
+                    "string": "",
+                    "widget": "",
+                    "placeholder": "",
+                    "nolabel": true,
+                    "invisible": "",
+                    "readonly": "",
+                    "required": ""
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "d77fe0db",
+      "model": "x_example_shop.orders",
+      "type": "list",
+      "arch": {
+        "editable": "",
+        "columns": [
+          {
+            "id": "0e073334",
+            "fieldId": "name",
+            "string": "",
+            "widget": "",
+            "optional": "",
+            "sum": false,
+            "invisible": "",
+            "readonly": "",
+            "required": ""
+          },
+          {
+            "id": "2089419f",
+            "fieldId": "placed_at",
+            "string": "",
+            "widget": "",
+            "optional": "",
+            "sum": false,
+            "invisible": "",
+            "readonly": "",
+            "required": ""
+          },
+          {
+            "id": "78bdc68e",
+            "fieldId": "total",
+            "string": "",
+            "widget": "",
+            "optional": "",
+            "sum": false,
+            "invisible": "",
+            "readonly": "",
+            "required": ""
+          },
+          {
+            "id": "012c2677",
+            "fieldId": "customer_id",
+            "string": "",
+            "widget": "",
+            "optional": "",
+            "sum": false,
+            "invisible": "",
+            "readonly": "",
+            "required": ""
+          },
+          {
+            "id": "0bc2a539",
+            "fieldId": "address_id",
+            "string": "",
+            "widget": "",
+            "optional": "",
+            "sum": false,
+            "invisible": "",
+            "readonly": "",
+            "required": ""
+          }
+        ],
+        "decorations": {}
+      }
+    },
+    {
+      "id": "7719463a",
+      "model": "x_example_shop.product",
+      "type": "form",
+      "arch": {
+        "statusbarFieldId": "",
+        "buttons": [],
+        "smartButtons": [],
+        "titleFieldId": "name",
+        "body": [
+          {
+            "id": "79fd0f79",
+            "kind": "group",
+            "string": "",
+            "invisible": "",
+            "children": [
+              {
+                "id": "fbd63917",
+                "kind": "group",
+                "string": "",
+                "invisible": "",
+                "children": [
+                  {
+                    "id": "6005f4ec",
+                    "kind": "field",
+                    "fieldId": "sku",
+                    "string": "",
+                    "widget": "",
+                    "placeholder": "",
+                    "nolabel": false,
+                    "invisible": "",
+                    "readonly": "",
+                    "required": ""
+                  },
+                  {
+                    "id": "4b61640d",
+                    "kind": "field",
+                    "fieldId": "title",
+                    "string": "",
+                    "widget": "",
+                    "placeholder": "",
+                    "nolabel": false,
+                    "invisible": "",
+                    "readonly": "",
+                    "required": ""
+                  }
+                ]
+              },
+              {
+                "id": "71d81343",
+                "kind": "group",
+                "string": "",
+                "invisible": "",
+                "children": [
+                  {
+                    "id": "5c3eb63a",
+                    "kind": "field",
+                    "fieldId": "price",
+                    "string": "",
+                    "widget": "",
+                    "placeholder": "",
+                    "nolabel": false,
+                    "invisible": "",
+                    "readonly": "",
+                    "required": ""
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "890222e5",
+            "kind": "notebook",
+            "pages": [
+              {
+                "id": "02167bbf",
+                "kind": "page",
+                "string": "Order Item",
+                "invisible": "",
+                "children": [
+                  {
+                    "id": "c4d59cfa",
+                    "kind": "field",
+                    "fieldId": "order_item_ids",
+                    "string": "",
+                    "widget": "",
+                    "placeholder": "",
+                    "nolabel": true,
+                    "invisible": "",
+                    "readonly": "",
+                    "required": ""
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "4bb816f8",
+      "model": "x_example_shop.product",
+      "type": "list",
+      "arch": {
+        "editable": "",
+        "columns": [
+          {
+            "id": "ac758c29",
+            "fieldId": "name",
+            "string": "",
+            "widget": "",
+            "optional": "",
+            "sum": false,
+            "invisible": "",
+            "readonly": "",
+            "required": ""
+          },
+          {
+            "id": "e252a148",
+            "fieldId": "sku",
+            "string": "",
+            "widget": "",
+            "optional": "",
+            "sum": false,
+            "invisible": "",
+            "readonly": "",
+            "required": ""
+          },
+          {
+            "id": "d7ccd8a1",
+            "fieldId": "title",
+            "string": "",
+            "widget": "",
+            "optional": "",
+            "sum": false,
+            "invisible": "",
+            "readonly": "",
+            "required": ""
+          },
+          {
+            "id": "fb68b880",
+            "fieldId": "price",
+            "string": "",
+            "widget": "",
+            "optional": "",
+            "sum": false,
+            "invisible": "",
+            "readonly": "",
+            "required": ""
+          }
+        ],
+        "decorations": {}
+      }
+    },
+    {
+      "id": "5be39e95",
+      "model": "x_example_shop.order_item",
+      "type": "form",
+      "arch": {
+        "statusbarFieldId": "",
+        "buttons": [],
+        "smartButtons": [],
+        "titleFieldId": "name",
+        "body": [
+          {
+            "id": "b151b660",
+            "kind": "group",
+            "string": "",
+            "invisible": "",
+            "children": [
+              {
+                "id": "0115726f",
+                "kind": "group",
+                "string": "",
+                "invisible": "",
+                "children": [
+                  {
+                    "id": "623f7366",
+                    "kind": "field",
+                    "fieldId": "quantity",
+                    "string": "",
+                    "widget": "",
+                    "placeholder": "",
+                    "nolabel": false,
+                    "invisible": "",
+                    "readonly": "",
+                    "required": ""
+                  },
+                  {
+                    "id": "1c6b5a6c",
+                    "kind": "field",
+                    "fieldId": "unit_price",
+                    "string": "",
+                    "widget": "",
+                    "placeholder": "",
+                    "nolabel": false,
+                    "invisible": "",
+                    "readonly": "",
+                    "required": ""
+                  }
+                ]
+              },
+              {
+                "id": "2453a103",
+                "kind": "group",
+                "string": "",
+                "invisible": "",
+                "children": [
+                  {
+                    "id": "6fc384b5",
+                    "kind": "field",
+                    "fieldId": "orders_id",
+                    "string": "",
+                    "widget": "",
+                    "placeholder": "",
+                    "nolabel": false,
+                    "invisible": "",
+                    "readonly": "",
+                    "required": ""
+                  },
+                  {
+                    "id": "309b489c",
+                    "kind": "field",
+                    "fieldId": "product_id",
+                    "string": "",
+                    "widget": "",
+                    "placeholder": "",
+                    "nolabel": false,
+                    "invisible": "",
+                    "readonly": "",
+                    "required": ""
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "41e8cf1c",
+      "model": "x_example_shop.order_item",
+      "type": "list",
+      "arch": {
+        "editable": "",
+        "columns": [
+          {
+            "id": "7c6653a5",
+            "fieldId": "name",
+            "string": "",
+            "widget": "",
+            "optional": "",
+            "sum": false,
+            "invisible": "",
+            "readonly": "",
+            "required": ""
+          },
+          {
+            "id": "9436a6c6",
+            "fieldId": "quantity",
+            "string": "",
+            "widget": "",
+            "optional": "",
+            "sum": false,
+            "invisible": "",
+            "readonly": "",
+            "required": ""
+          },
+          {
+            "id": "bbfb9cfd",
+            "fieldId": "unit_price",
+            "string": "",
+            "widget": "",
+            "optional": "",
+            "sum": false,
+            "invisible": "",
+            "readonly": "",
+            "required": ""
+          },
+          {
+            "id": "46ffc167",
+            "fieldId": "orders_id",
+            "string": "",
+            "widget": "",
+            "optional": "",
+            "sum": false,
+            "invisible": "",
+            "readonly": "",
+            "required": ""
+          },
+          {
+            "id": "0a2697a2",
+            "fieldId": "product_id",
+            "string": "",
+            "widget": "",
+            "optional": "",
+            "sum": false,
+            "invisible": "",
+            "readonly": "",
+            "required": ""
+          }
+        ],
+        "decorations": {}
+      }
+    }
+  ],
+  "actions": [
+    {
+      "id": "acb184f9",
+      "name": "Customers",
+      "viewModes": [
+        "list",
+        "form"
+      ],
+      "domain": "",
+      "context": "",
+      "model": "x_example_shop.customer"
+    },
+    {
+      "id": "ac4366a1",
+      "name": "Address",
+      "viewModes": [
+        "list",
+        "form"
+      ],
+      "domain": "",
+      "context": "",
+      "model": "x_example_shop.address"
+    },
+    {
+      "id": "accccc4b",
+      "name": "Orders",
+      "viewModes": [
+        "list",
+        "form"
+      ],
+      "domain": "",
+      "context": "",
+      "model": "x_example_shop.orders"
+    },
+    {
+      "id": "ac0d668e",
+      "name": "Products",
+      "viewModes": [
+        "list",
+        "form"
+      ],
+      "domain": "",
+      "context": "",
+      "model": "x_example_shop.product"
+    },
+    {
+      "id": "acac4816",
+      "name": "Order Items",
+      "viewModes": [
+        "list",
+        "form"
+      ],
+      "domain": "",
+      "context": "",
+      "model": "x_example_shop.order_item"
+    }
+  ],
+  "menus": [
+    {
+      "id": "mre3e797",
+      "name": "Test app",
+      "parentId": null,
+      "actionId": "acb184f9",
+      "sequence": 10
+    },
+    {
+      "id": "mnb184f9",
+      "name": "Customers",
+      "parentId": "mre3e797",
+      "actionId": "acb184f9",
+      "sequence": 10
+    },
+    {
+      "id": "mn4366a1",
+      "name": "Address",
+      "parentId": "mre3e797",
+      "actionId": "ac4366a1",
+      "sequence": 20
+    },
+    {
+      "id": "mncccc4b",
+      "name": "Orders",
+      "parentId": "mre3e797",
+      "actionId": "accccc4b",
+      "sequence": 30
+    },
+    {
+      "id": "mn0d668e",
+      "name": "Products",
+      "parentId": "mre3e797",
+      "actionId": "ac0d668e",
+      "sequence": 40
+    },
+    {
+      "id": "mnac4816",
+      "name": "Order Items",
+      "parentId": "mre3e797",
+      "actionId": "acac4816",
+      "sequence": 50
+    }
+  ]
+}

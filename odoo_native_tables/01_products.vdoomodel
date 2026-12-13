@@ -793,6 +793,40 @@
           "comment": "product.tag id"
         }
       ]
+    },
+    {
+      "id": "t_product_ratings",
+      "name": "product_ratings",
+      "columns": [
+        {
+          "id": "product_ratings.id",
+          "name": "id",
+          "type": "serial",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "comment": "Record id"
+        },
+        {
+          "id": "product_ratings.product_tmpl_id",
+          "name": "product_tmpl_id",
+          "type": "int",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "comment": "Product"
+        },
+        {
+          "id": "product_ratings.customer_rating",
+          "name": "customer_rating",
+          "type": "varchar",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "comment": "Customer Rating (1 | 2 | 3 | 4 | 5)"
+        }
+      ],
+      "comment": "product.ratings — Product Rating"
     }
   ],
   "relations": [
@@ -1138,6 +1172,21 @@
         {
           "fk": "product_tag_product_template_rel.product_tag_id",
           "ref": "product_tag.id"
+        }
+      ]
+    },
+    {
+      "id": "r_product_ratings_product_tmpl_id",
+      "parent": "t_product_template",
+      "child": "t_product_ratings",
+      "parentCard": "one",
+      "childCard": "zeroOrMany",
+      "identifying": false,
+      "label": "product_tmpl_id",
+      "columns": [
+        {
+          "fk": "product_ratings.product_tmpl_id",
+          "ref": "product_template.id"
         }
       ]
     }

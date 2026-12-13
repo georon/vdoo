@@ -6,3 +6,11 @@ release/
 *.tsbuildinfo
 vdoo-workspace.code-workspace
 *.vsix
+
+# Environment files with secrets (.env.sample is the committed template)
+.env
+.env.local
+
+# odoo_scripts runtime files
+odoo_scripts/odoo.pid
+odoo_scripts/odoo.out.log
